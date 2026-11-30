@@ -7,10 +7,12 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap">
 <style>
+/* Exact V1 visual architecture: sticky tab bar over five panels — Ringkasan, Konten, Rencana, Bank topik, Ramuan FYP. Brand: faktagigi.id ink + mint. */
 :root{
   --bg:#EEF4F3; --surface:#FFFFFF; --ink:#0E3B43; --muted:#4D6B70; --line:#D3E1DF;
   --mint:#2BB89A; --mint-soft:#D5F1EA; --coral:#FF5A4E; --sun:#FFD45C; --grid:#E3ECEA; --violet:#7B6CF6;
   --display:"Fraunces", Georgia, serif; --body:"Plus Jakarta Sans", system-ui, sans-serif; --mono:"JetBrains Mono", ui-monospace, monospace;
+  color-scheme:light;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#0A2228; --surface:#0F2F36; --ink:#E6F2F0; --muted:#97B5B1; --line:#1F474F;
@@ -21,27 +23,30 @@
   --mint:#3CCBAA; --mint-soft:#123F3B; --coral:#FF7A6E; --sun:#FFD45C; --grid:#173E45; --violet:#9C90FF; color-scheme:dark;
 }
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
-.wrap{max-width:1220px;margin:0 auto;padding:24px 18px 64px;display:grid;gap:20px}
+[hidden]{display:none!important}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1200px;margin:0 auto;padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:20px}
 header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
-h1{font-family:var(--display);font-weight:900;font-size:clamp(28px,4.5vw,42px);line-height:1;margin:0;letter-spacing:-.5px}
+h1{font-family:var(--display);font-weight:900;font-size:clamp(30px,5vw,44px);line-height:1;margin:0;letter-spacing:-.5px}
 h1 em{font-style:normal;color:var(--mint)}
 .sub{color:var(--muted);margin:6px 0 0}
-h2{font-family:var(--display);font-weight:700;font-size:21px;margin:0}
+h2{font-family:var(--display);font-weight:700;font-size:21px;margin:0;text-wrap:balance}
 h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
 .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface)}
 .seg button{all:unset;cursor:pointer;padding:7px 14px;font-weight:700;font-size:13px;color:var(--muted)}
 .seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
-select{font:inherit;font-weight:700;font-size:13px;padding:7px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
+select{font:inherit;font-weight:700;font-size:13px;padding:7px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);max-width:100%}
 .btn{font:inherit;font-weight:700;font-size:13px;padding:8px 16px;border-radius:999px;border:0;background:var(--mint);color:#06302A;cursor:pointer}
 .btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
 .btn[disabled]{opacity:.5;cursor:default}
-nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding-block:8px;border-bottom:1.5px solid var(--line)}
+:is(.seg button,.btn,select,.tab,.step,th button):focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding-block:8px;border-bottom:1.5px solid var(--line)}
 .tab{all:unset;cursor:pointer;white-space:nowrap;padding:8px 14px;border-radius:12px;font-weight:800;font-size:14px;color:var(--muted)}
 .tab[aria-selected="true"]{background:var(--ink);color:var(--bg)}
 .panel{display:grid;gap:20px}
-.panel[hidden]{display:none}
 .card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;min-width:0}
 .card-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:14px}
 .note{color:var(--muted);font-size:13px}
@@ -64,7 +69,7 @@ nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6
 .grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px}
 @media (max-width:860px){.grid2{grid-template-columns:1fr}}
 .chart{width:100%;overflow-x:auto}
-.chart svg{display:block;width:100%;min-width:540px;height:auto}
+.chart svg{display:block;width:100%;min-width:560px;height:auto}
 .legend{display:flex;gap:16px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
 .hbar{display:grid;grid-template-columns:110px 1fr 70px;gap:10px;align-items:center;margin:8px 0;font-size:13.5px}
@@ -82,34 +87,36 @@ table.t th{text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:
 table.t td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
 table.t td.num,table.t th.num{text-align:right;font-variant-numeric:tabular-nums}
 th button{all:unset;cursor:pointer}
-th button[aria-sort="descending"]::after{content:" ↓"}
-.cap{max-width:340px}
+th button[aria-sort]::after{content:" ↕";opacity:.4}
+th button[aria-sort="descending"]::after{content:" ↓";opacity:1}
+.cap{max-width:320px}
 .cap a{color:var(--ink);font-weight:700;text-decoration:none}
 .cap a:hover{text-decoration:underline}
 small.m{display:block;color:var(--muted);font-weight:500}
 .tag{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;margin-right:6px;background:var(--grid)}
 .score{display:inline-block;min-width:44px;text-align:center;font-weight:900;padding:3px 8px;border-radius:8px;background:var(--grid)}
 .score.hi{background:var(--mint);color:#06302A} .score.mid{background:color-mix(in srgb,var(--sun) 45%,transparent)}
-td.ep{font-family:var(--display);font-weight:900;font-size:19px;white-space:nowrap}
+td.ep{font-family:var(--display);font-weight:900;font-size:20px;white-space:nowrap}
 .bidang{display:inline-block;font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap;color:#0B2B30}
 .steps{display:flex;flex-wrap:wrap;gap:5px}
 .step{all:unset;cursor:pointer;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;border:1.5px solid var(--line);color:var(--muted)}
 .step[aria-pressed="true"]{background:var(--mint);border-color:var(--mint);color:#06302A}
 .step.auto{outline:2px dashed var(--mint);outline-offset:1px}
+.step[disabled]{opacity:.5;cursor:default}
 .bar{height:6px;border-radius:3px;background:var(--grid);margin-top:6px;overflow:hidden}
 .bar i{display:block;height:100%;background:var(--mint)}
 tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
 .weeks{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
-.week{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--surface)}
+.week{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--surface);min-width:0}
 .week h4{margin:0 0 4px;font-size:15px}
 .week ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
-.week li{display:grid;grid-template-columns:38px 1fr;gap:8px;font-size:13.5px}
+.week li{display:grid;grid-template-columns:34px 1fr;gap:8px;font-size:13.5px}
 .week li b{font-family:var(--display);font-weight:900}
 .recipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
 .recipe .card h3{color:var(--mint)}
 .recipe ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px}
 .empty{padding:24px;text-align:center;color:var(--muted)}
-.outlook{white-space:pre-wrap;line-height:1.65;background:color-mix(in srgb,var(--mint) 8%,var(--surface));border:1px solid var(--line);border-radius:14px;padding:16px}
+.outlook{white-space:pre-wrap;line-height:1.65}
 .skel{height:14px;border-radius:7px;background:var(--grid);margin:8px 0}
 .mono{font-family:var(--mono);font-size:12px}
 .filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
@@ -120,7 +127,7 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
   <header>
     <div>
       <h1>Insight <em>faktagigi</em></h1>
-      <p class="sub">Pusat kendali realtime @faktagigi.id (IG &amp; TikTok via Zernio) · <span class="mono">V2 · Vercel Ready</span></p>
+      <p class="sub">Pusat kendali @faktagigi.id: performa IG &amp; TikTok, rencana produksi, rotasi bidang, dan ramuan FYP. <span class="mono">v2</span></p>
     </div>
     <div class="controls">
       <label class="note" for="acct">Akun</label>
@@ -130,15 +137,14 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
         <button type="button" data-range="30" aria-pressed="true">30 hari</button>
         <button type="button" data-range="90" aria-pressed="false">90 hari</button>
       </div>
-      <button class="btn ghost" id="themeBtn" type="button">Tema</button>
-      <button class="btn" id="refresh" type="button">Muat ulang</button>
+      <button class="btn ghost" id="refresh" type="button">Muat ulang</button>
     </div>
   </header>
 
   <div class="status" id="status"><span class="pill warn"><span class="dot"></span>Menghubungkan ke Zernio…</span></div>
   <div id="banner"></div>
 
-  <nav class="tabs" role="tablist">
+  <nav class="tabs" role="tablist" aria-label="Bagian dashboard">
     <button class="tab" role="tab" data-tab="ringkasan" type="button">Ringkasan</button>
     <button class="tab" role="tab" data-tab="konten" type="button">Konten</button>
     <button class="tab" role="tab" data-tab="rencana" type="button">Rencana</button>
@@ -146,85 +152,98 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
     <button class="tab" role="tab" data-tab="fyp" type="button">Ramuan FYP</button>
   </nav>
 
+  <!-- RINGKASAN -->
   <section class="panel" id="p-ringkasan" role="tabpanel">
-    <div class="kpis" id="kpis"><div class="kpi hero"><div class="l">Tayangan</div><div class="v">—</div><div class="h">menunggu data Zernio</div></div></div>
+    <div class="kpis" id="kpis"><div class="kpi hero"><div class="l">Tayangan</div><div class="v">—</div><div class="h">menunggu data</div></div></div>
     <div class="grid2">
-      <section class="card">
-        <div class="card-head"><h2>Per hari</h2><span class="note">Tayangan &amp; engagement rate harian.</span></div>
+      <section class="card" aria-labelledby="h-daily">
+        <div class="card-head"><h2 id="h-daily">Per hari</h2><span class="note">Dihitung dari tanggal tayang konten.</span></div>
         <div class="legend"><span><i style="background:var(--mint)"></i>Tayangan</span><span><i style="background:var(--coral)"></i>Engagement rate</span></div>
         <div class="chart" id="daily"><div class="skel"></div><div class="skel"></div></div>
       </section>
-      <section class="card">
-        <div class="card-head"><h2>Jadwal tayang</h2><span class="note">Dari Zernio &amp; Bank Topik</span></div>
+      <section class="card" aria-labelledby="h-next">
+        <div class="card-head"><h2 id="h-next">Jadwal tayang</h2></div>
         <div id="upcoming"><div class="skel"></div></div>
         <h3 style="margin-top:18px">Per platform</h3>
         <div id="split"><div class="skel"></div></div>
       </section>
     </div>
-    <section class="card">
-      <div class="card-head"><h2>Jam terbaik posting</h2><span class="note">Rata-rata engagement per slot, waktu WITA.</span></div>
+    <section class="card" aria-labelledby="h-best">
+      <div class="card-head"><h2 id="h-best">Jam terbaik posting</h2><span class="note">Rata-rata engagement per slot, waktu WITA.</span></div>
       <div class="heat" id="heat"><div class="skel"></div></div>
       <div class="tops" id="tops"></div>
     </section>
   </section>
 
+  <!-- KONTEN -->
   <section class="panel" id="p-konten" role="tabpanel" hidden>
-    <section class="card">
-      <div class="card-head"><h2>Per konten</h2><div class="controls"><span class="note" id="posts-note"></span><button class="btn ghost" id="csv" type="button">Unduh CSV</button></div></div>
+    <section class="card" aria-labelledby="h-posts">
+      <div class="card-head"><h2 id="h-posts">Per konten</h2><div class="controls"><span class="note" id="posts-note"></span><button class="btn ghost" id="csv" type="button">Unduh CSV</button></div></div>
       <div class="tbl" id="posts"><div class="skel"></div><div class="skel"></div></div>
-      <p class="note" style="margin-top:12px"><b>Skor FYP</b> = (simpan×3 + bagikan×3 + komentar×2 + suka) ÷ tayangan × 100.</p>
+      <p class="note" style="margin-top:12px"><b>Skor FYP</b> = (simpan×3 + bagikan×3 + komentar×2 + suka) ÷ tayangan × 100. Simpan dan bagikan diberi bobot terbesar karena paling menandakan konten edukasi bernilai. Ini indikator internal untuk membandingkan konten sendiri, bukan rumus algoritma platform.</p>
     </section>
   </section>
 
+  <!-- RENCANA -->
   <section class="panel" id="p-rencana" role="tabpanel" hidden>
-    <section class="card">
-      <div class="card-head"><h2>Rencana produksi</h2><span class="note">Centang tersimpan di browser (`localStorage`); "Tayang" terdeteksi otomatis dari Zernio.</span></div>
+    <section class="card" aria-labelledby="h-plan">
+      <div class="card-head"><h2 id="h-plan">Rencana produksi</h2><span class="note">Centang tiap tahap. "Tayang" tercentang otomatis (garis putus-putus) saat Zernio mendeteksi postingannya.</span></div>
       <div class="status" id="plan-sum" style="margin-bottom:12px"></div>
       <div class="filters">
-        <select id="f-week"><option value="">Semua minggu</option></select>
-        <select id="f-bidang"><option value="">Semua bidang</option></select>
-        <select id="f-status"><option value="">Semua status</option><option value="todo">Belum terjadwal</option><option value="sched">Terjadwal</option><option value="live">Tayang</option></select>
-        <button class="btn ghost" id="resetPlan" type="button">Reset centang lokal</button>
+        <select id="f-week" aria-label="Filter minggu"><option value="">Semua minggu</option></select>
+        <select id="f-bidang" aria-label="Filter bidang"><option value="">Semua bidang</option></select>
+        <select id="f-status" aria-label="Filter status"><option value="">Semua status</option><option value="todo">Belum terjadwal</option><option value="sched">Terjadwal</option><option value="live">Tayang</option></select>
       </div>
-      <div class="tbl" id="plan"><div class="skel"></div></div>
+      <div class="tbl" id="plan"><div class="skel"></div><div class="skel"></div></div>
     </section>
   </section>
 
+  <!-- BANK -->
   <section class="panel" id="p-bank" role="tabpanel" hidden>
-    <section class="card">
-      <div class="card-head"><h2>Rotasi bidang per minggu</h2><span class="note">Menampilkan 12 minggu pertama dari Bank Topik (`BANK-TOPIK-2027.csv`).</span></div>
+    <section class="card" aria-labelledby="h-rot">
+      <div class="card-head"><h2 id="h-rot">Rotasi bidang per minggu</h2><span class="note">Aturan: 3–5 bidang berbeda per minggu, tanpa mitos duplikat, tiap topik wajib jurnal internasional + nasional + textbook, naskah lewat humanizer.</span></div>
       <div class="status" id="guard" style="margin-bottom:14px"></div>
       <div class="weeks" id="weeks"><div class="skel"></div></div>
     </section>
-    <section class="card">
-      <div class="card-head"><h2>Cakupan bidang</h2><span class="note">Total topik per bidang.</span></div>
+    <section class="card" aria-labelledby="h-cov">
+      <div class="card-head"><h2 id="h-cov">Cakupan bidang</h2><span class="note">Jumlah topik per bidang (tayang + terencana).</span></div>
       <div id="coverage"></div>
+    </section>
+    <section class="card" aria-labelledby="h-src">
+      <div class="card-head"><h2 id="h-src">Kesiapan sumber</h2><span class="note">Jurnal internasional · nasional · textbook per topik.</span></div>
+      <div class="tbl" id="sources"></div>
     </section>
   </section>
 
+  <!-- FYP -->
   <section class="panel" id="p-fyp" role="tabpanel" hidden>
     <div class="recipe">
       <section class="card"><h3>Sebelum unggah</h3><ol>
-        <li>Kata kunci utama terucap ≤ 5 detik &amp; tampil di layar ≤ 2 detik.</li>
-        <li>Baris pertama caption ≤ 125 karakter, memuat kata kunci &amp; angka studi.</li>
-        <li>Satu CTA fokus (pertanyaan pengalaman di komentar).</li>
-        <li>3–5 hashtag spesifik, tanpa label AI, tanpa `#fyp`/`#viral`.</li>
-        <li>Audio: VO Selina bersih + SFX halus dinamis (tanpa BGM berisik).</li>
+        <li>Kata kunci utama terucap ≤ 5 detik dan tampil sebagai teks ≤ 2 detik.</li>
+        <li>Judul sampul = kata kunci yang dicari orang (3–5 kata).</li>
+        <li>Kalimat pertama caption memuat kata kunci (≤ 150 karakter).</li>
+        <li>3–5 hashtag: 1 kata kunci, 1–2 niche, #faktagigi.</li>
+        <li>Unggah 5–15 menit sebelum jam ramai.</li>
       </ol></section>
       <section class="card"><h3>Satu jam pertama</h3><ol>
-        <li>Sematkan (*pin*) komentar sendiri: sumber jurnal + pertanyaan 1-kata.</li>
-        <li>Balas semua komentar awal dengan jawaban berisi.</li>
-        <li>Bagikan ke IG Story + kaitkan dengan episode sebelumnya yang relevan.</li>
+        <li>Balas semua komentar dengan jawaban yang berisi.</li>
+        <li>Sematkan komentar sendiri: sumber jurnal + pertanyaan lanjutan.</li>
+        <li>Bagikan ke Story/IG dan grup yang relevan.</li>
       </ol></section>
       <section class="card"><h3>Evaluasi 48 jam</h3><ol>
-        <li>Cek Skor FYP, simpan, bagikan, dan skip rate di tab Konten.</li>
-        <li>Target durasi ringkas 55–70 detik untuk menjaga retensi.</li>
-        <li>Bandingkan slot siang (12:50 WITA) vs sore (16:00 WITA).</li>
+        <li>Lihat Skor FYP, simpan, dan bagikan di tab Konten.</li>
+        <li>Skor tinggi → buat lanjutan atau versi pendalaman.</li>
+        <li>Skor rendah → uji hook atau jam tayang lain di episode berikutnya.</li>
       </ol></section>
     </div>
-    <section class="card">
-      <div class="card-head"><h2>Ringkasan Insight Otomatis</h2><span class="note">Dihitung langsung dari angka live Zernio.</span></div>
-      <div class="outlook" id="outlook">Menunggu data Zernio…</div>
+    <section class="card" aria-labelledby="h-fypc">
+      <div class="card-head"><h2 id="h-fypc">Checklist ramuan per episode</h2><span class="note">Episode yang sudah terjadwal atau tayang.</span></div>
+      <div class="tbl" id="fyplist"><div class="skel"></div></div>
+    </section>
+    <section class="card" aria-labelledby="h-ai">
+      <div class="card-head"><h2 id="h-ai">Analisis Performa</h2><span class="note">Membaca angka live Zernio di halaman ini lalu memberi rekomendasi. Saran, bukan prediksi pasti.</span></div>
+      <button class="btn" id="ask" type="button" disabled>Minta analisis data</button>
+      <div class="outlook" id="outlook" style="margin-top:14px"></div>
     </section>
   </section>
 </div>
@@ -232,7 +251,7 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
 <script>
 (() => {
   const TZ = "Asia/Makassar";
-  const STORAGE_KEY = "faktagigi_plan_overrides_v2";
+  const STORAGE_KEY = "faktagigi_plan_v2_state";
   const $ = (id) => document.getElementById(id);
   const fmt = (n) => (n == null || isNaN(n)) ? "—" : new Intl.NumberFormat("id-ID", { notation: n >= 10000 ? "compact" : "standard", maximumFractionDigits: 1 }).format(n);
   const pct = (n, d = 2) => (n == null || isNaN(n)) ? "—" : n.toLocaleString("id-ID", { maximumFractionDigits: d }) + "%";
@@ -246,19 +265,12 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
   };
   const bcol = (b) => { const k = Object.keys(BIDANG_COLOR).find((x) => String(b || "").startsWith(x)); return k ? BIDANG_COLOR[k] : "#D3E1DF"; };
 
-  let accounts = [], acctId = null, range = 30, sortKey = "score", plan = [];
+  let accounts = [], acctId = null, range = 30, loadedKey = "";
   const state = { daily: null, prev: null, posts: null, best: null, followers: null };
+  let sortKey = "score";
+  let plan = [];
 
-  // Theme toggle
-  const savedTheme = localStorage.getItem("fg_theme");
-  if (savedTheme) document.documentElement.dataset.theme = savedTheme;
-  $("themeBtn").addEventListener("click", () => {
-    const cur = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-    document.documentElement.dataset.theme = cur;
-    localStorage.setItem("fg_theme", cur);
-  });
-
-  // Tabs
+  // ---------- tabs (hash routing) ----------
   const TABS = ["ringkasan", "konten", "rencana", "bank", "fyp"];
   function showTab() {
     const h = location.hash.slice(1);
@@ -270,8 +282,8 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
   window.addEventListener("hashchange", showTab);
   showTab();
 
-  // Direct backend proxy call (/api/zernio — works on Vercel & local dev-server.mjs)
-  async function zernio(tool, args = {}) {
+  // ---------- Zernio live proxy (/api/zernio) ----------
+  async function callZernio(tool, args = {}) {
     const resp = await fetch("/api/zernio", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -281,22 +293,67 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
     if (!resp.ok || !json.ok) throw new Error(json.error || `HTTP ${resp.status}`);
     return json.data;
   }
+  const setStatus = (html) => { $("status").innerHTML = html; };
+  const sectionError = (id, err) => { $(id).innerHTML = `<div class="empty">${esc(err?.message || "Zernio belum menjawab. Coba Muat ulang.")}</div>`; };
 
-  const eng = (t) => t ? (t.likes || 0) + (t.comments || 0) + (t.shares || 0) + (t.saves || 0) : 0;
-  const fypScore = (a) => a && a.views ? ((3 * (a.saves || 0) + 3 * (a.shares || 0) + 2 * (a.comments || 0) + (a.likes || 0)) / a.views) * 100 : null;
-  function postRows() {
-    return (state.posts?.posts || []).filter((p) => p.mediaProductType !== "STORY").map((p) => {
-      const a = p.analytics || {};
-      return { p, ...a, score: fypScore(a), saveRate: a.views ? (a.saves / a.views) * 100 : null, shareRate: a.views ? (a.shares / a.views) * 100 : null, watch: a.igReelsAvgWatchTime ? a.igReelsAvgWatchTime / 1000 : null };
-    });
+  function renderAccounts(payload) {
+    const list = (payload && Array.isArray(payload.accounts)) ? payload.accounts : Array.isArray(payload) ? payload : [];
+    accounts = list.filter((a) => ["instagram", "tiktok"].includes(String(a.platform || "").toLowerCase()));
+    if (!accounts.length) {
+      $("acct").innerHTML = "<option>Akun belum terbaca</option>";
+      setStatus(`<span class="pill warn"><span class="dot"></span>Zernio menjawab, tapi daftar akun IG/TikTok tidak terbaca. Tekan Muat ulang.</span>`);
+      return;
+    }
+    const fg = accounts.filter((a) => /faktagigi/i.test(a.username || ""));
+    const combo = fg.length > 1 && fg.every((a) => a.profileId === fg[0].profileId) ? "profile:" + fg[0].profileId : null;
+    $("acct").innerHTML = (combo ? `<option value="${esc(combo)}">IG + TikTok · @faktagigi.id</option>` : "")
+      + accounts.map((a) => `<option value="${esc(a.accountId)}">${a.platform === "instagram" ? "Instagram" : "TikTok"} · @${esc(a.username)}</option>`).join("");
+    const valid = (id) => id && (id === combo || accounts.some((a) => a.accountId === id));
+    if (!valid(acctId)) acctId = combo || (fg[0] || accounts[0]).accountId;
+    $("acct").value = acctId;
+    const sync = accounts.map((a) => a.analyticsSync?.lastSyncedAt).filter(Boolean).sort().pop();
+    setStatus(accounts.map((a) => `<span class="pill ${a.status === "healthy" ? "" : a.status === "warning" ? "warn" : "bad"}"><span class="dot"></span>${a.platform === "instagram" ? "IG" : "TikTok"} @${esc(a.username)}</span>`).join("")
+      + (sync ? `<span class="note">Sinkron: ${new Date(sync).toLocaleString("id-ID", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" })} WITA</span>` : ""));
+    $("banner").innerHTML = fg.length ? "" : `<div class="banner"><b>Akun @faktagigi.id belum terhubung ke Zernio.</b> Hubungkan di dashboard Zernio, lalu tekan Muat ulang.</div>`;
+    const key = acctId + "|" + range;
+    if (key !== loadedKey) { loadedKey = key; loadAccount(); }
   }
 
+  async function loadAccount() {
+    Object.keys(state).forEach((k) => (state[k] = null));
+    ["daily", "posts"].forEach((id) => ($(id).innerHTML = '<div class="skel"></div><div class="skel"></div>'));
+    $("heat").innerHTML = '<div class="skel"></div>'; $("tops").innerHTML = ""; $("outlook").textContent = "";
+    const isCombo = acctId.startsWith("profile:");
+    const scope = isCombo ? { profile_id: acctId.slice(8) } : { account_id: acctId };
+    const followerIds = isCombo ? accounts.filter((a) => a.profileId === acctId.slice(8)).map((a) => a.accountId).join(",") : acctId;
+
+    const jobs = [
+      callZernio("analytics_get_daily_metrics", { ...scope, from_date: isoDay(range), to_date: isoDay(0) })
+        .then((p) => { state.daily = p; renderDaily(); renderKpis(); renderSplit(); })
+        .catch((e) => sectionError("daily", e)),
+      callZernio("analytics_get_daily_metrics", { ...scope, from_date: isoDay(range * 2), to_date: isoDay(range + 1) })
+        .then((p) => { state.prev = p; renderKpis(); })
+        .catch(() => {}),
+      callZernio("analytics_get_analytics", { ...scope, from_date: isoDay(range), to_date: isoDay(0), limit: 40, sort_by: "date", order: "desc" })
+        .then((p) => { state.posts = p; renderPosts(); renderKpis(); renderPlanAll(); })
+        .catch((e) => sectionError("posts", e)),
+      callZernio("analytics_get_best_time_to_post", { ...scope })
+        .then((p) => { state.best = p; renderHeat(); })
+        .catch((e) => sectionError("heat", e)),
+      callZernio("accounts_get_follower_stats", { account_ids: followerIds, from_date: isoDay(range), to_date: isoDay(0) })
+        .then((p) => { state.followers = p; renderKpis(); })
+        .catch(() => {}),
+    ];
+    await Promise.allSettled(jobs);
+  }
+
+  // ---------- KPIs with period comparison ----------
+  const eng = (t) => t ? (t.likes || 0) + (t.comments || 0) + (t.shares || 0) + (t.saves || 0) : 0;
   function delta(cur, prev) {
     if (cur == null || prev == null || !prev) return "";
     const d = ((cur - prev) / prev) * 100;
-    return `<div class="d ${d >= 0 ? "up" : "down"}">${d >= 0 ? "▲" : "▼"} ${pct(Math.abs(d), 0)} vs ${range} hari lalu</div>`;
+    return `<div class="d ${d >= 0 ? "up" : "down"}">${d >= 0 ? "▲" : "▼"} ${pct(Math.abs(d), 0)} vs ${range} hari sebelumnya</div>`;
   }
-
   function renderKpis() {
     const t = state.daily?.totals, p = state.prev?.totals;
     const fa = state.followers?.accounts || [];
@@ -307,14 +364,15 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
     const saveRate = t?.views ? (t.saves / t.views) * 100 : null;
     const cells = [
       ["hero", "Tayangan", fmt(t?.views), t ? `${fmt(t.postCount)} konten` : "menunggu data", delta(t?.views, p?.views)],
-      ["", "Engagement rate", pct(er), "interaksi ÷ tayangan", delta(er, erp)],
-      ["", "Tingkat simpan", pct(saveRate), "sinyal edukasi bernilai", ""],
+      ["", "Engagement rate", pct(er), "(suka+komentar+bagikan+simpan) ÷ tayangan", delta(er, erp)],
+      ["", "Tingkat simpan", pct(saveRate), "sinyal konten edukasi bernilai", ""],
       ["", "Komentar", fmt(t?.comments), "", delta(t?.comments, p?.comments)],
       ["", "Dibagikan", fmt(t?.shares), "", delta(t?.shares, p?.shares)],
       ["", "Disimpan", fmt(t?.saves), "", delta(t?.saves, p?.saves)],
-      ["", "Pengikut", fmt(fol), grow != null ? `${grow >= 0 ? "+" : ""}${fmt(grow)} periode ini` : "", ""],
+      ["", "Pengikut", fmt(fol), grow != null ? `${grow >= 0 ? "+" : ""}${fmt(grow)} di rentang ini` : "", ""],
     ];
     $("kpis").innerHTML = cells.map(([c, l, v, h, d]) => `<div class="kpi ${c}"><div class="l">${l}</div><div class="v">${v}</div>${h ? `<div class="h">${h}</div>` : ""}${d}</div>`).join("");
+    $("ask").disabled = !(state.daily || state.posts);
   }
 
   function renderSplit() {
@@ -329,7 +387,7 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
 
   function renderDaily() {
     const rows = state.daily?.dailyData || [];
-    if (!rows.length) { $("daily").innerHTML = '<div class="empty">Belum ada data harian di rentang ini.</div>'; return; }
+    if (!rows.length) { $("daily").innerHTML = '<div class="empty">Belum ada konten yang tayang di rentang ini. Grafik terisi setelah unggahan pertama tersinkron.</div>'; return; }
     const W = 900, H = 280, L = 52, R = 52, T = 16, B = 34, iw = W - L - R, ih = H - T - B;
     const ers = rows.map((r) => { const m = r.metrics || {}; return m.views ? (eng(m) / m.views) * 100 : 0; });
     const nice = (m) => { const p = Math.pow(10, Math.floor(Math.log10(Math.max(m, 1)))); return Math.ceil(m / p) * p; };
@@ -343,20 +401,30 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
     rows.forEach((r, i) => { const h = (ih * (r.metrics?.views || 0)) / vTop; g += `<rect x="${(L + i * bw + bw * 0.18).toFixed(1)}" y="${(T + ih - h).toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="var(--mint)"><title>${day(r.date)}: ${fmt(r.metrics?.views)} tayangan</title></rect>`; });
     g += `<polyline points="${ers.map((e, i) => `${x(i).toFixed(1)},${(T + ih - (ih * e) / eTop).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--coral)" stroke-width="2.5" stroke-linejoin="round"/>`;
     const li = ers.length - 1, step = Math.max(1, Math.ceil(rows.length / 10));
+    g += `<circle cx="${x(li)}" cy="${T + ih - (ih * ers[li]) / eTop}" r="4.5" fill="var(--coral)" stroke="var(--surface)" stroke-width="2"/>`;
     rows.forEach((r, i) => { if (i % step === 0 || i === li) g += `<text x="${x(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--muted)">${day(r.date)}</text>`; });
-    $("daily").innerHTML = `<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+    $("daily").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tayangan dan engagement rate per hari">${g}</svg>`;
   }
 
+  // ---------- per content with FYP score ----------
+  const fypScore = (a) => a && a.views ? ((3 * (a.saves || 0) + 3 * (a.shares || 0) + 2 * (a.comments || 0) + (a.likes || 0)) / a.views) * 100 : null;
+  function postRows() {
+    return (state.posts?.posts || []).map((p) => {
+      const a = p.analytics || {};
+      return { p, ...a, score: fypScore(a), saveRate: a.views ? (a.saves / a.views) * 100 : null, shareRate: a.views ? (a.shares / a.views) * 100 : null, watch: a.igReelsAvgWatchTime ? a.igReelsAvgWatchTime / 1000 : null };
+    });
+  }
   const COLS = [["score", "Skor FYP"], ["views", "Tayangan"], ["saveRate", "Simpan %"], ["shareRate", "Bagikan %"], ["comments", "Komentar"], ["likes", "Suka"], ["engagementRate", "ER"], ["watch", "Tonton rata²"]];
   function renderPosts() {
     const rows = postRows();
-    if (!rows.length) { $("posts").innerHTML = '<div class="empty">Belum ada konten di rentang ini.</div>'; $("posts-note").textContent = ""; return; }
+    if (!rows.length) { $("posts").innerHTML = '<div class="empty">Belum ada konten tayang di rentang ini.</div>'; $("posts-note").textContent = ""; return; }
     rows.sort((a, b) => (b[sortKey] ?? -1) - (a[sortKey] ?? -1));
     const scores = rows.map((r) => r.score).filter((v) => v != null).sort((a, b) => a - b);
-    const hi = scores[Math.floor((scores.length - 1) * 0.75)] ?? 0, mid = scores[Math.floor((scores.length - 1) * 0.4)] ?? 0;
+    const q = (f) => scores[Math.floor((scores.length - 1) * f)] ?? 0;
+    const hi = q(0.75), mid = q(0.4);
     const head = `<tr><th>Konten</th>${COLS.map(([k, l]) => `<th class="num"><button type="button" data-sort="${k}" aria-sort="${k === sortKey ? "descending" : "none"}">${l}</button></th>`).join("")}</tr>`;
     const body = rows.map((r) => {
-      const p = r.p, cap = (p.content || "(tanpa caption)").replace(/\s+/g, " ").slice(0, 82);
+      const p = r.p, cap = (p.content || "(tanpa caption)").replace(/\s+/g, " ").slice(0, 80);
       const cls = r.score == null ? "" : r.score >= hi ? "hi" : r.score >= mid ? "mid" : "";
       return `<tr><td class="cap"><span class="tag">${p.platform === "instagram" ? "IG" : "TikTok"}</span>${p.platformPostUrl ? `<a href="${esc(p.platformPostUrl)}" target="_blank" rel="noopener">${esc(cap)}</a>` : esc(cap)}<small class="m">${new Date(p.publishedAt).toLocaleString("id-ID", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" })} WITA</small></td>`
         + `<td class="num"><span class="score ${cls}">${r.score == null ? "—" : r.score.toLocaleString("id-ID", { maximumFractionDigits: 1 })}</span></td>`
@@ -368,189 +436,206 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
   $("posts").addEventListener("click", (e) => { const b = e.target.closest("button[data-sort]"); if (b) { sortKey = b.dataset.sort; renderPosts(); } });
   $("csv").addEventListener("click", () => {
     const rows = postRows();
-    if (!rows.length) return;
-    const head = ["tanggal_wita", "platform", "caption", "url", "tayangan", "suka", "komentar", "bagikan", "simpan", "er_persen", "skor_fyp"];
+    if (!rows.length) { $("posts-note").textContent = "Belum ada data untuk diunduh."; return; }
+    const head = ["tanggal_wita", "platform", "caption", "url", "tayangan", "suka", "komentar", "bagikan", "simpan", "er_persen", "skor_fyp", "tonton_rata_detik"];
     const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
-    const csv = [head.join(",")].concat(rows.map((r) => [new Date(r.p.publishedAt).toLocaleString("sv-SE", { timeZone: TZ }), r.p.platform, (r.p.content || "").replace(/\s+/g, " ").slice(0, 200), r.p.platformPostUrl, r.views, r.likes, r.comments, r.shares, r.saves, r.engagementRate, r.score?.toFixed(2)].map(q).join(","))).join("\n");
+    const lines = [head.join(",")].concat(rows.map((r) => [new Date(r.p.publishedAt).toLocaleString("sv-SE", { timeZone: TZ }), r.p.platform, (r.p.content || "").replace(/\s+/g, " ").slice(0, 200), r.p.platformPostUrl, r.views, r.likes, r.comments, r.shares, r.saves, r.engagementRate, r.score?.toFixed(2), r.watch?.toFixed(1)].map(q).join(",")));
     const a = document.createElement("a");
-    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" }));
     a.download = `faktagigi-konten-${isoDay(0)}.csv`;
     a.click();
   });
 
+  // ---------- best time ----------
   const DAYS = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
   const wita = (s) => { let h = s.hour + 8, d = s.day_of_week; if (h >= 24) { h -= 24; d = (d + 1) % 7; } return [d, h]; };
   function renderHeat() {
     const slots = state.best?.slots || [];
-    if (!slots.length) { $("heat").innerHTML = '<div class="empty">Belum cukup data jam terbaik.</div>'; return; }
+    if (!slots.length) { $("heat").innerHTML = '<div class="empty">Belum cukup data. Butuh beberapa unggahan di jam berbeda.</div>'; return; }
     const grid = Array.from({ length: 7 }, () => Array(24).fill(null));
     slots.forEach((s) => { const [d, h] = wita(s); grid[d][h] = s; });
     const max = Math.max(1, ...slots.map((s) => s.avg_engagement || 0));
     let html = "<table><thead><tr><th></th>" + Array.from({ length: 24 }, (_, h) => `<th>${h % 3 === 0 ? String(h).padStart(2, "0") : ""}</th>`).join("") + "</tr></thead><tbody>";
-    grid.forEach((row, d) => { html += `<tr><th>${DAYS[d]}</th>` + row.map((s) => s ? `<td style="background:color-mix(in srgb,var(--mint) ${Math.round(18 + Math.sqrt((s.avg_engagement || 0) / max) * 82)}%,var(--grid))" title="${DAYS[d]} · avg ${fmt(s.avg_engagement)} (${s.post_count} konten)"></td>` : "<td></td>").join("") + "</tr>"; });
+    grid.forEach((row, d) => { html += `<tr><th>${DAYS[d]}</th>` + row.map((s, h) => s ? `<td style="background:color-mix(in srgb,var(--mint) ${Math.round(18 + Math.sqrt((s.avg_engagement || 0) / max) * 82)}%,var(--grid))" title="${DAYS[d]} ${String(h).padStart(2, "0")}.00 · ${fmt(s.avg_engagement)} · ${s.post_count} konten"></td>` : "<td></td>").join("") + "</tr>"; });
     $("heat").innerHTML = html + "</tbody></table>";
-    $("tops").innerHTML = slots.slice(0, 4).map((s) => { const [d, h] = wita(s); return `<span class="pill"><span class="dot"></span>${DAYS[d]} ${String(h).padStart(2, "0")}.00 WITA</span>`; }).join("");
+    $("tops").innerHTML = slots.slice(0, 3).map((s) => { const [d, h] = wita(s); return `<span class="pill"><span class="dot"></span>${DAYS[d]} ${String(h).padStart(2, "0")}.00 WITA</span>`; }).join("") + '<span class="note">Makin banyak unggahan, makin akurat.</span>';
   }
 
-  function renderOutlook() {
-    const rows = postRows();
-    if (!rows.length) { $("outlook").textContent = "Belum ada data konten untuk diringkas."; return; }
-    const topViews = [...rows].sort((a, b) => (b.views || 0) - (a.views || 0))[0];
-    const topFyp = [...rows].sort((a, b) => (b.score || 0) - (a.score || 0))[0];
-    const igRows = rows.filter((r) => r.p.platform === "instagram");
-    const avgSkip = igRows.length ? igRows.reduce((s, r) => s + (r.reelsSkipRate || 0), 0) / igRows.length : 0;
-    const zeroComm = igRows.filter((r) => !(r.comments > 0)).length;
-    const topSlots = (state.best?.slots || []).slice(0, 3).map((s) => { const [d, h] = wita(s); return `${DAYS[d]} ${String(h).padStart(2, "0")}.00 WITA`; }).join(", ");
-    const nextQueue = plan.filter((r) => statusOf(r) === "todo").slice(0, 3).map((r) => `Ep.${r.ep} "${r.judul}" (${r.bidang})`).join("\n  - ");
-    $("outlook").textContent =
-      `1. Konten terkuat (tayangan): [${topViews.p.platform.toUpperCase()}] ${fmt(topViews.views)} views · "${(topViews.p.content || "").slice(0, 60)}…"\n`
-      + `2. Skor FYP tertinggi: [${topFyp.p.platform.toUpperCase()}] skor ${topFyp.score?.toFixed(1)} · "${(topFyp.p.content || "").slice(0, 60)}…"\n`
-      + `3. Catatan retensi & interaksi IG: rata-rata skip rate ${avgSkip.toFixed(1)}%, dan ${zeroComm}/${igRows.length} Reels masih 0 komentar (wajib sematkan komentar pancingan 1-kata di jam pertama).\n`
-      + `4. Jam terbaik Zernio (WITA): ${topSlots || "—"}\n`
-      + `5. Antrean topik berikutnya:\n  - ${nextQueue || "—"}`;
-  }
-
-  // Plan & Bank Topik (local JSON + localStorage overrides + Zernio auto-live detection)
+  // ---------- plan (bank-topik.json + localStorage + Zernio auto-live) ----------
   const STEPS = [["riset", "Riset"], ["naskah", "Naskah"], ["humanizer", "Humanizer"], ["vo", "VO"], ["video", "Video"], ["cover", "Sampul"], ["jadwal", "Jadwal"], ["tayang", "Tayang"]];
-  const loadOverrides = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { return {}; } };
-  const saveOverrides = (o) => localStorage.setItem(STORAGE_KEY, JSON.stringify(o));
-  const autoLive = (r) => {
-    const kw = String(r.keyword || "").toLowerCase();
-    return kw ? (state.posts?.posts || []).find((p) => (p.content || "").toLowerCase().includes(kw)) || null : null;
-  };
-  const statusOf = (r) => (r.checks?.tayang || autoLive(r)) ? "live" : r.checks?.jadwal ? "sched" : "todo";
+  const FYP = [["hook", "Hook ≤2 dtk"], ["kunci", "Kata kunci"], ["hashtag", "3–5 hashtag"], ["jam", "Jam ramai"], ["balas", "Balas ≤1 jam"], ["sematan", "Komentar sematan"], ["eval", "Evaluasi 48 jam"]];
+  const autoLive = (r) => { const kw = String(r.keyword || "").toLowerCase(); return kw ? (state.posts?.posts || []).find((p) => (p.content || "").toLowerCase().includes(kw)) || null : null; };
+  const status = (r) => (r.checks?.tayang || autoLive(r)) ? "live" : r.checks?.jadwal ? "sched" : "todo";
   const whenTxt = (r) => r.jadwal ? new Date(r.jadwal).toLocaleString("id-ID", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " WITA" : "—";
   const bidangPill = (b) => `<span class="bidang" style="background:${bcol(b)}">${esc(b || "—")}</span>`;
-
-  function renderPlan() {
-    if (!plan.length) { $("plan").innerHTML = '<div class="empty">Bank topik tidak ditemukan.</div>'; return; }
-    const fw = $("f-week").value, fb = $("f-bidang").value, fs = $("f-status").value;
-    const rows = plan.filter((r) => (!fw || String(r.week) === fw) && (!fb || r.bidang === fb) && (!fs || statusOf(r) === fs));
-    const counts = { live: 0, sched: 0, todo: 0 }; plan.forEach((r) => counts[statusOf(r)]++);
-    $("plan-sum").innerHTML = `<span class="pill"><span class="dot"></span>${counts.live} tayang</span><span class="pill warn"><span class="dot"></span>${counts.sched} terjadwal</span><span class="pill flat"><span class="dot"></span>${counts.todo} antrean</span><span class="note">${plan.length} topik total</span>`;
-    $("plan").innerHTML = `<table class="t" style="min-width:1000px"><thead><tr><th>Ep</th><th>Topik</th><th>Bidang</th><th>Jadwal</th><th>Checklist</th></tr></thead><tbody>`
-      + rows.slice(0, 60).map((r) => {
-        const c = r.checks || {}, hit = autoLive(r);
-        const done = STEPS.filter(([k]) => k === "tayang" ? (c.tayang || hit) : c[k]).length;
-        const chips = STEPS.map(([k, l]) => {
-          const on = k === "tayang" ? !!(c.tayang || hit) : !!c[k];
-          return `<button type="button" class="step${hit && k === "tayang" && !c.tayang ? " auto" : ""}" data-id="${esc(r.id)}" data-k="${k}" aria-pressed="${on}">${l}</button>`;
-        }).join("");
-        return `<tr class="${statusOf(r) === "live" ? "done" : ""}"><td class="ep">${esc(String(r.ep).padStart(2, "0"))}</td><td><b>${esc(r.judul)}</b><small class="m">${esc(r.alur || "")} · ${esc(r.minggu || "")}</small></td><td>${bidangPill(r.bidang)}</td><td style="white-space:nowrap">${esc(whenTxt(r))}</td><td><div class="steps">${chips}</div><div class="bar"><i style="width:${Math.round((done / STEPS.length) * 100)}%"></i></div></td></tr>`;
-      }).join("") + "</tbody></table>" + (rows.length > 60 ? `<p class="note" style="margin-top:8px">Menampilkan 60 dari ${rows.length} topik. Gunakan filter minggu/bidang untuk melihat sisanya.</p>` : "");
-  }
-
-  function renderUpcoming() {
-    const upcoming = plan.filter((r) => statusOf(r) !== "live").slice(0, 5);
-    $("upcoming").innerHTML = upcoming.length
-      ? upcoming.map((r) => `<div class="hbar" style="grid-template-columns:46px 1fr"><b style="text-align:left;font-family:var(--display);font-size:18px">${esc(String(r.ep).padStart(2, "0"))}</b><div><b>${esc(r.judul)}</b><small class="m">${esc(r.bidang)} · ${statusOf(r) === "sched" ? "terjadwal" : "antrean"}</small></div></div>`).join("")
-      : '<p class="note">Belum ada antrean.</p>';
-  }
-
-  function renderBank() {
-    if (!plan.length) return;
-    const byWeek = {};
-    plan.forEach((r) => { if (r.week >= 1 && r.week <= 12) (byWeek[r.week] ||= []).push(r); });
-    $("weeks").innerHTML = Object.keys(byWeek).sort((a, b) => a - b).map((w) => {
-      const rows = byWeek[w];
-      const uniq = new Set(rows.map((r) => r.bidang));
-      return `<div class="week"><h4>${esc(rows[0].minggu || "Minggu " + w)}</h4><span class="pill"><span class="dot"></span>${uniq.size} bidang · ${rows.length} ep</span><ul>${rows.map((r) => `<li><b>${esc(String(r.ep).padStart(2, "0"))}</b><div>${esc(r.judul)}<br>${bidangPill(r.bidang)}</div></li>`).join("")}</ul></div>`;
+  function chips(r, list, field) {
+    const c = r[field] || {}, hit = field === "checks" ? autoLive(r) : null;
+    return list.map(([k, l]) => {
+      const on = field === "checks" && k === "tayang" ? !!(c.tayang || hit) : !!c[k];
+      return `<button type="button" class="step${hit && k === "tayang" && !c.tayang ? " auto" : ""}" data-id="${esc(r.id)}" data-f="${field}" data-k="${k}" aria-pressed="${on}">${l}</button>`;
     }).join("");
+  }
+  function renderPlan() {
+    if (!plan.length) { $("plan").innerHTML = '<div class="empty">Belum ada rencana konten.</div>'; return; }
+    const fw = $("f-week").value, fb = $("f-bidang").value, fs = $("f-status").value;
+    const rows = plan.filter((r) => (!fw || String(r.week) === fw) && (!fb || r.bidang === fb) && (!fs || status(r) === fs));
+    const counts = { live: 0, sched: 0, todo: 0 }; plan.forEach((r) => counts[status(r)]++);
+    $("plan-sum").innerHTML = `<span class="pill"><span class="dot"></span>${counts.live} tayang</span><span class="pill warn"><span class="dot"></span>${counts.sched} terjadwal</span><span class="pill flat"><span class="dot"></span>${counts.todo} dalam pengerjaan</span><span class="note">${plan.length} topik total</span>`;
+    $("plan").innerHTML = rows.length ? `<table class="t" style="min-width:1040px"><thead><tr><th>Ep</th><th>Topik</th><th>Bidang</th><th>Minggu</th><th>Jadwal</th><th>Checklist produksi</th></tr></thead><tbody>` + rows.map((r) => {
+      const c = r.checks || {}, hit = autoLive(r);
+      const done = STEPS.filter(([k]) => k === "tayang" ? (c.tayang || hit) : c[k]).length;
+      return `<tr class="${status(r) === "live" ? "done" : ""}"><td class="ep">${String(r.ep).padStart(2, "0")}</td><td><b>${esc(r.judul)}</b><small class="m">${esc(r.alur || "")} · ${esc(r.audiens || "")}</small></td><td>${bidangPill(r.bidang)}</td><td><small class="m" style="color:var(--ink)">${esc(r.minggu || "—")}</small></td><td style="white-space:nowrap">${esc(whenTxt(r))}${hit?.platformPostUrl ? `<small class="m"><a href="${esc(hit.platformPostUrl)}" target="_blank" rel="noopener">lihat postingan</a></small>` : ""}</td><td><div class="steps">${chips(r, STEPS, "checks")}</div><div class="bar"><i style="width:${Math.round((done / STEPS.length) * 100)}%"></i></div></td></tr>`;
+    }).join("") + "</tbody></table>" : '<div class="empty">Tidak ada topik yang cocok dengan filter.</div>';
+  }
+  function renderUpcoming() {
+    const now = Date.now();
+    const up = plan.filter((r) => r.jadwal && new Date(r.jadwal).getTime() > now).sort((a, b) => new Date(a.jadwal) - new Date(b.jadwal)).slice(0, 5);
+    $("upcoming").innerHTML = up.length ? up.map((r) => `<div class="hbar" style="grid-template-columns:44px 1fr"><b style="text-align:left;font-family:var(--display);font-size:18px">${String(r.ep).padStart(2, "0")}</b><div><b>${esc(r.judul)}</b><small class="m">${esc(whenTxt(r))} · ${esc(r.bidang)}</small></div></div>`).join("") : '<p class="note">Belum ada jadwal mendatang.</p>';
+  }
+
+  // duplicate-myth guard: exact V1 overlap detector
+  const STOP = new Set("gigi ke di yang dan atau untuk saat sudah bikin bisa boleh tidak perlu lebih dari sama mana kapan karena berasal harus sebelum sampai seefektif dengan pada itu ini".split(" "));
+  const words = (t) => new Set((String(t).toLowerCase().match(/[a-z]+/g) || []).filter((w) => w.length > 2 && !STOP.has(w)));
+  function dupes() {
+    const out = [];
+    for (let i = 0; i < plan.length; i++) for (let j = i + 1; j < plan.length; j++) {
+      const a = words(plan[i].judul), b = words(plan[j].judul);
+      const inter = [...a].filter((w) => b.has(w));
+      if (a.size && b.size && inter.length / Math.min(a.size, b.size) >= 0.6) out.push([plan[i], plan[j]]);
+    }
+    return out;
+  }
+  function renderBank() {
+    if (!plan.length) { $("weeks").innerHTML = '<div class="empty">Belum ada bank topik.</div>'; return; }
+    const byWeek = {};
+    plan.forEach((r) => { (byWeek[r.week || 0] ||= []).push(r); });
+    const warn = [];
+    $("weeks").innerHTML = Object.keys(byWeek).sort((a, b) => a - b).map((w) => {
+      const rows = byWeek[w].sort((a, b) => a.ep - b.ep);
+      const bid = rows.map((r) => r.bidang), uniq = new Set(bid);
+      const locked = rows.every((r) => status(r) !== "todo");
+      const okCount = locked || (uniq.size >= 3 && uniq.size <= 5), okDistinct = locked || uniq.size === bid.length;
+      if (!okCount || !okDistinct) warn.push(`${rows[0].minggu || "Minggu " + w}: ${uniq.size} bidang${okDistinct ? "" : ", ada bidang dobel"}`);
+      return `<div class="week"><h4>${esc(rows[0].minggu || "Minggu " + w)}</h4><span class="pill ${locked ? "flat" : okCount && okDistinct ? "" : "warn"}"><span class="dot"></span>${uniq.size} bidang${locked ? " · sudah terjadwal" : okDistinct ? "" : " · ada yang dobel"}</span><ul>${rows.map((r) => `<li><b>${String(r.ep).padStart(2, "0")}</b><div>${esc(r.judul)}<br>${bidangPill(r.bidang)} <small class="m" style="display:inline">${status(r) === "live" ? "tayang" : status(r) === "sched" ? "terjadwal" : ""}</small></div></li>`).join("")}</ul></div>`;
+    }).join("");
+    const d = dupes();
+    $("guard").innerHTML = (d.length ? d.map(([a, b]) => `<span class="pill bad"><span class="dot"></span>Mirip: Ep.${a.ep} "${esc(a.judul)}" ↔ Ep.${b.ep} "${esc(b.judul)}"</span>`).join("") : '<span class="pill"><span class="dot"></span>Tidak ada mitos duplikat</span>')
+      + (warn.length ? warn.map((w) => `<span class="pill warn"><span class="dot"></span>${esc(w)}</span>`).join("") : '<span class="pill"><span class="dot"></span>Semua minggu 3–5 bidang berbeda</span>');
     const cnt = {}; plan.forEach((r) => { cnt[r.bidang] = (cnt[r.bidang] || 0) + 1; });
     const max = Math.max(1, ...Object.values(cnt));
-    $("coverage").innerHTML = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([b, n]) => `<div class="hbar" style="grid-template-columns:minmax(130px,220px) 1fr 48px"><span>${esc(b)}</span><div class="track"><div class="fill" style="width:${(n / max) * 100}%;background:${bcol(b)}"></div></div><b>${n}</b></div>`).join("");
-    $("guard").innerHTML = `<span class="pill"><span class="dot"></span>${plan.length} topik aktif dari BANK-TOPIK-2027.csv</span>`;
+    $("coverage").innerHTML = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([b, n]) => `<div class="hbar" style="grid-template-columns:minmax(120px,220px) 1fr 40px"><span>${esc(b)}</span><div class="track"><div class="fill" style="width:${(n / max) * 100}%;background:${bcol(b)}"></div></div><b>${n}</b></div>`).join("");
+    const mark = (v, todo) => !v ? '<span class="pill bad"><span class="dot"></span>belum</span>' : todo.test(v) ? '<span class="pill warn"><span class="dot"></span>dicari</span>' : `<small class="m" style="color:var(--ink)">${esc(v)}</small>`;
+    $("sources").innerHTML = `<table class="t" style="min-width:880px"><thead><tr><th>Ep</th><th>Topik</th><th>Internasional</th><th>Nasional</th><th>Textbook</th></tr></thead><tbody>` + plan.map((r) => `<tr><td class="ep">${String(r.ep).padStart(2, "0")}</td><td>${esc(r.judul)}</td><td>${mark(r.bukti, /diriset/i)}</td><td>${mark(r.nasional, /dicari/i)}</td><td>${mark(r.textbook, /^$/)}</td></tr>`).join("") + "</tbody></table>";
   }
-
-  document.addEventListener("click", (e) => {
-    const b = e.target.closest("button.step");
-    if (!b) return;
-    const row = plan.find((r) => r.id === b.dataset.id);
-    if (!row) return;
-    const k = b.dataset.k;
-    row.checks = { ...(row.checks || {}), [k]: b.getAttribute("aria-pressed") !== "true" };
-    const ov = loadOverrides();
-    ov[row.id] = row.checks;
-    saveOverrides(ov);
-    renderPlan(); renderUpcoming();
-  });
+  function renderFyp() {
+    const rows = plan.filter((r) => status(r) !== "todo");
+    $("fyplist").innerHTML = rows.length ? `<table class="t" style="min-width:860px"><thead><tr><th>Ep</th><th>Topik</th><th>Jadwal</th><th>Ramuan</th></tr></thead><tbody>` + rows.map((r) => {
+      const n = FYP.filter(([k]) => r.fyp?.[k]).length;
+      return `<tr><td class="ep">${String(r.ep).padStart(2, "0")}</td><td><b>${esc(r.judul)}</b></td><td style="white-space:nowrap">${esc(whenTxt(r))}</td><td><div class="steps">${chips(r, FYP, "fyp")}</div><div class="bar"><i style="width:${Math.round((n / FYP.length) * 100)}%"></i></div></td></tr>`;
+    }).join("") + "</tbody></table>" : '<div class="empty">Belum ada episode terjadwal.</div>';
+  }
+  function fillFilters() {
+    const weeks = [...new Map(plan.map((r) => [r.week, r.minggu])).entries()].filter(([w]) => w != null).sort((a, b) => a[0] - b[0]);
+    const bids = [...new Set(plan.map((r) => r.bidang).filter(Boolean))].sort();
+    const keep = (id, opts, first) => { const el = $(id), v = el.value; el.innerHTML = `<option value="">${first}</option>` + opts; el.value = v; };
+    keep("f-week", weeks.map(([w, m]) => `<option value="${w}">${esc(m || "Minggu " + w)}</option>`).join(""), "Semua minggu");
+    keep("f-bidang", bids.map((b) => `<option>${esc(b)}</option>`).join(""), "Semua bidang");
+  }
+  function renderPlanAll() { renderPlan(); renderUpcoming(); renderBank(); renderFyp(); }
   ["f-week", "f-bidang", "f-status"].forEach((id) => $(id).addEventListener("change", renderPlan));
-  $("resetPlan").addEventListener("click", () => { localStorage.removeItem(STORAGE_KEY); bootPlan(); });
+
+  const loadLocal = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { return {}; } };
+  const saveLocal = (o) => localStorage.setItem(STORAGE_KEY, JSON.stringify(o));
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button.step"); if (!b) return;
+    const id = b.dataset.id, f = b.dataset.f, k = b.dataset.k;
+    const row = plan.find((r) => r.id === id); if (!row) return;
+    const next = { ...(row[f] || {}) }; next[k] = b.getAttribute("aria-pressed") !== "true";
+    row[f] = next;
+    const saved = loadLocal();
+    saved[id] = { ...(saved[id] || {}), [f]: next };
+    saveLocal(saved);
+    renderPlanAll();
+  });
 
   async function bootPlan() {
     try {
       const resp = await fetch("/data/bank-topik.json");
       const raw = await resp.json();
-      const ov = loadOverrides();
-      plan = raw.map((r) => ({ ...r, checks: { ...(r.checks || {}), ...(ov[r.id] || {}) } }));
-      const weeks = [...new Map(plan.map((r) => [r.week, r.minggu])).entries()].filter(([w]) => w > 0).sort((a, b) => a[0] - b[0]);
-      const bids = [...new Set(plan.map((r) => r.bidang).filter(Boolean))].sort();
-      $("f-week").innerHTML = '<option value="">Semua minggu</option>' + weeks.map(([w, m]) => `<option value="${w}">${esc(m || "Minggu " + w)}</option>`).join("");
-      $("f-bidang").innerHTML = '<option value="">Semua bidang</option>' + bids.map((b) => `<option>${esc(b)}</option>`).join("");
-      renderPlan(); renderUpcoming(); renderBank(); renderOutlook();
+      const saved = loadLocal();
+      plan = raw.map((r) => ({
+        ...r,
+        checks: { ...(r.checks || {}), ...(saved[r.id]?.checks || {}) },
+        fyp: { ...(r.fyp || {}), ...(saved[r.id]?.fyp || {}) },
+      }));
+      fillFilters(); renderPlanAll();
     } catch {
-      $("plan").innerHTML = '<div class="empty">Gagal memuat /data/bank-topik.json.</div>';
+      ["plan", "weeks", "fyplist"].forEach((id) => ($(id).innerHTML = '<div class="empty">Rencana konten belum termuat (/data/bank-topik.json).</div>'));
     }
   }
 
-  async function loadAccountData() {
-    if (!acctId) return;
-    const isCombo = acctId.startsWith("profile:");
-    const scope = isCombo ? { profile_id: acctId.slice(8) } : { account_id: acctId };
-    const followerIds = isCombo ? accounts.filter((a) => a.profileId === acctId.slice(8)).map((a) => a.accountId).join(",") : acctId;
-    const [daily, prev, posts, best, followers] = await Promise.allSettled([
-      zernio("analytics_get_daily_metrics", { ...scope, from_date: isoDay(range), to_date: isoDay(0) }),
-      zernio("analytics_get_daily_metrics", { ...scope, from_date: isoDay(range * 2), to_date: isoDay(range + 1) }),
-      zernio("analytics_get_analytics", { ...scope, from_date: isoDay(range), to_date: isoDay(0), limit: 40, sort_by: "date", order: "desc" }),
-      zernio("analytics_get_best_time_to_post", { ...scope }),
-      zernio("accounts_get_follower_stats", { account_ids: followerIds, from_date: isoDay(range), to_date: isoDay(0) }),
-    ]);
-    state.daily = daily.status === "fulfilled" ? daily.value : null;
-    state.prev = prev.status === "fulfilled" ? prev.value : null;
-    state.posts = posts.status === "fulfilled" ? posts.value : null;
-    state.best = best.status === "fulfilled" ? best.value : null;
-    state.followers = followers.status === "fulfilled" ? followers.value : null;
-    renderKpis(); renderSplit(); renderDaily(); renderPosts(); renderHeat(); renderPlan(); renderUpcoming(); renderOutlook();
-  }
+  // ---------- Instant data analysis (replaces claude.sample) ----------
+  $("ask").addEventListener("click", () => {
+    const rows = postRows().filter((r) => r.p.mediaProductType !== "STORY");
+    if (!rows.length) { $("outlook").textContent = "Data konten di rentang ini masih terlalu sedikit untuk dianalisis."; return; }
+    const topViews = [...rows].sort((a, b) => (b.views || 0) - (a.views || 0))[0];
+    const topFyp = [...rows].sort((a, b) => (b.score || 0) - (a.score || 0))[0];
+    const igRows = rows.filter((r) => r.p.platform === "instagram");
+    const avgSkip = igRows.length ? igRows.reduce((s, r) => s + (r.reelsSkipRate || 0), 0) / igRows.length : 0;
+    const zeroComm = igRows.filter((r) => !(r.comments > 0)).length;
+    const slots = (state.best?.slots || []).slice(0, 3).map((s) => { const [d, h] = wita(s); return `${DAYS[d]} ${String(h).padStart(2, "0")}.00 WITA`; });
+    const next = plan.filter((r) => status(r) === "todo").slice(0, 3);
+    $("outlook").textContent = [
+      `1. Yang berhasil:`,
+      `   • Tayangan tertinggi: [${topViews.p.platform.toUpperCase()}] ${fmt(topViews.views)} views, ${fmt(topViews.saves)} simpan, ${fmt(topViews.shares)} bagikan — "${(topViews.p.content || "").replace(/\s+/g, " ").slice(0, 68)}…"`,
+      `   • Skor FYP tertinggi: [${topFyp.p.platform.toUpperCase()}] skor ${topFyp.score?.toFixed(1)} — "${(topFyp.p.content || "").replace(/\s+/g, " ").slice(0, 68)}…"`,
+      ``,
+      `2. Yang masih lemah:`,
+      `   • ${zeroComm} dari ${igRows.length} Reels IG masih 0 komentar (wajib sematkan komentar pertanyaan 1-kata dalam 1 jam pertama).`,
+      `   • Rata-rata skip rate Reels IG: ${avgSkip.toFixed(1)}% — jaga durasi episode selanjutnya di 55–70 detik dengan hook visual ≤ 2 detik.`,
+      ``,
+      `3. Urutan 3 topik antrean prioritas:`,
+      ...next.map((r, i) => `   ${i + 1}. Ep.${String(r.ep).padStart(2, "0")} "${r.judul}" (${r.bidang}) — ide hook: langsung tampilkan konsekuensi nyata 2 detik pertama + angka jurnal.`),
+      ``,
+      `4. Rekomendasi jadwal minggu depan (WITA):`,
+      `   • Slot terbaik Zernio saat ini: ${slots.length ? slots.join(" · ") : "Siang 12:50 WITA & Sore 16:00 WITA"}.`,
+    ].join("\n");
+  });
 
-  async function loadAll() {
-    $("refresh").disabled = true;
-    $("refresh").textContent = "Memuat…";
-    try {
-      const health = await zernio("accounts_get_all_accounts_health", {});
-      const list = Array.isArray(health?.accounts) ? health.accounts : Array.isArray(health) ? health : [];
-      accounts = list.filter((a) => ["instagram", "tiktok"].includes(String(a.platform || "").toLowerCase()));
-      if (!accounts.length) throw new Error("Akun IG/TikTok tidak ditemukan di Zernio.");
-      const fg = accounts.filter((a) => /faktagigi/i.test(a.username || ""));
-      const combo = fg.length > 1 && fg.every((a) => a.profileId === fg[0].profileId) ? "profile:" + fg[0].profileId : null;
-      $("acct").innerHTML = (combo ? `<option value="${esc(combo)}">IG + TikTok · @faktagigi.id</option>` : "")
-        + accounts.map((a) => `<option value="${esc(a.accountId)}">${a.platform === "instagram" ? "Instagram" : "TikTok"} · @${esc(a.username)}</option>`).join("");
-      if (!acctId) acctId = combo || (fg[0] || accounts[0]).accountId;
-      $("acct").value = acctId;
-      const nowTxt = new Date().toLocaleTimeString("id-ID", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
-      $("status").innerHTML = accounts.map((a) => `<span class="pill ${a.status === "healthy" ? "" : "warn"}"><span class="dot"></span>${a.platform === "instagram" ? "IG" : "TikTok"} @${esc(a.username)}</span>`).join("")
-        + `<span class="note">Realtime aktif · Diperbarui ${nowTxt} WITA</span>`;
-      await loadAccountData();
-    } catch (err) {
-      $("status").innerHTML = `<span class="pill bad"><span class="dot"></span>Gagal terhubung ke /api/zernio: ${esc(err.message)}</span>`;
-      $("banner").innerHTML = `<div class="banner"><b>Cara aktifkan realtime:</b> jalankan <code>node dev-server.mjs</code> di folder <code>insight-faktagigi-v2</code> (buka <code>http://localhost:3456</code>), atau deploy ke Vercel lalu isi Environment Variable <code>ZERNIO_API_KEY</code>.</div>`;
-    } finally {
-      $("refresh").disabled = false;
-      $("refresh").textContent = "Muat ulang";
-    }
-  }
-
-  $("acct").addEventListener("change", (e) => { acctId = e.target.value; loadAccountData(); });
+  // ---------- controls & boot ----------
+  $("acct").addEventListener("change", (e) => { acctId = e.target.value; loadedKey = acctId + "|" + range; loadAccount(); });
   document.querySelectorAll("[data-range]").forEach((b) => b.addEventListener("click", () => {
     range = +b.dataset.range;
     document.querySelectorAll("[data-range]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
-    loadAccountData();
+    if (acctId) { loadedKey = acctId + "|" + range; loadAccount(); }
   }));
-  $("refresh").addEventListener("click", loadAll);
+
+  async function refreshAll(showTime = false) {
+    const btn = $("refresh");
+    btn.disabled = true; btn.textContent = "Memuat…";
+    try {
+      const health = await callZernio("accounts_get_all_accounts_health", {});
+      loadedKey = "";
+      renderAccounts(health);
+      if (showTime) {
+        btn.textContent = "Diperbarui " + new Date().toLocaleTimeString("id-ID", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+        setTimeout(() => { btn.textContent = "Muat ulang"; }, 4000);
+      } else {
+        btn.textContent = "Muat ulang";
+      }
+    } catch (e) {
+      setStatus(`<span class="pill bad"><span class="dot"></span>${esc(e.message || "Gagal menghubungi Zernio")}</span>`);
+      $("banner").innerHTML = `<div class="banner"><b>Koneksi Zernio belum aktif:</b> pastikan server lokal (<code>node dev-server.mjs</code>) jalan atau <code>ZERNIO_API_KEY</code> sudah diisi di Environment Variables Vercel.</div>`;
+      btn.textContent = "Muat ulang";
+    } finally {
+      btn.disabled = false;
+    }
+  }
+  $("refresh").addEventListener("click", () => refreshAll(true));
 
   bootPlan();
-  loadAll();
-  setInterval(loadAll, 5 * 60 * 1000);
+  refreshAll(false);
+  setInterval(() => refreshAll(false), 5 * 60 * 1000);
 })();
 </script>
 </body>
