@@ -124,16 +124,32 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
 .mono{font-family:var(--mono);font-size:12px}
 .filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
 
-.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
-@media (max-width:980px){.grid3{grid-template-columns:1fr}}
+.grid3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+@media (max-width:860px){.grid3{grid-template-columns:1fr}}
 .donut-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center}
-.donut-wrap svg{width:172px;height:172px;flex:0 0 auto}
-.donut-leg{display:grid;gap:8px;font-size:13px;min-width:0;flex:1 1 140px}
-.donut-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.donut-wrap svg{width:172px;height:172px;flex:0 0 auto;overflow:visible}
+.donut-leg{display:grid;gap:8px;font-size:13px;min-width:0;flex:1 1 150px}
+.donut-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;padding:4px 8px;border-radius:10px;transition:background .12s}
+.donut-row.tip-target:hover,.donut-row.tip-active{background:var(--grid)}
 .donut-row span{display:inline-flex;align-items:center;gap:7px;color:var(--ink);font-weight:600;min-width:0;overflow-wrap:anywhere}
 .donut-row i{width:10px;height:10px;border-radius:3px;display:inline-block;flex:0 0 auto}
 .donut-row b{font-variant-numeric:tabular-nums;flex:0 0 auto;white-space:nowrap}
-.top-row{display:grid;gap:4px;margin:10px 0;min-width:0}
+.donut-arc{cursor:pointer;transition:stroke-width .15s ease,opacity .15s ease}
+.donut-arc:hover,.donut-arc.tip-active{stroke-width:29;opacity:1}
+.donut-wrap.has-active .donut-arc:not(.tip-active){opacity:.48}
+.tip-target{cursor:pointer}
+.daily-hit{fill:transparent;cursor:pointer;transition:fill .12s}
+.daily-hit:hover,.daily-hit.tip-active{fill:color-mix(in srgb,var(--mint) 12%,transparent)}
+.heat td.tip-target{cursor:pointer;transition:transform .12s,box-shadow .12s}
+.heat td.tip-target:hover,.heat td.tip-active{box-shadow:inset 0 0 0 2px var(--ink)}
+.top-row{display:grid;gap:4px;margin:6px 0;padding:5px 8px;border-radius:10px;min-width:0;transition:background .12s}
+.top-row.tip-target:hover,.top-row.tip-active{background:var(--grid)}
+.hbar.tip-target{padding:4px 6px;border-radius:10px;transition:background .12s}
+.hbar.tip-target:hover,.hbar.tip-active{background:var(--grid)}
+.ctip{position:fixed;z-index:60;pointer-events:none;max-width:min(280px,calc(100vw - 24px));background:var(--ink);color:var(--bg);padding:10px 13px;border-radius:12px;box-shadow:0 12px 28px rgba(0,0,0,.28);font-size:12.5px;line-height:1.45;overflow-wrap:anywhere;word-break:break-word;transition:opacity .1s ease}
+.ctip-t{font-weight:800;font-size:13px;margin-bottom:2px}
+.ctip-v{font-family:var(--display);font-weight:900;font-size:17px;color:var(--mint);line-height:1.2}
+.ctip-s{opacity:.85;margin-top:3px;font-size:12px}
 .top-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;min-width:0}
 .top-meta > span{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .top-meta b{flex:0 0 auto;white-space:nowrap}
@@ -291,6 +307,10 @@ nav.tabs::-webkit-scrollbar{display:none}
       </section>
     </div>
     <div class="grid3">
+      <section class="card" aria-labelledby="h-pie-fol">
+        <div class="card-head"><h2 id="h-pie-fol">Pengikut IG vs TikTok</h2><span class="note">Realtime dari Zernio · arahkan/tap grafik</span></div>
+        <div id="pie-fol"><div class="skel"></div><div class="skel"></div></div>
+      </section>
       <section class="card" aria-labelledby="h-pie-plat">
         <div class="card-head"><h2 id="h-pie-plat">Porsi platform</h2><span class="note">Tayangan IG vs TikTok</span></div>
         <div id="pie-plat"><div class="skel"></div><div class="skel"></div></div>
@@ -452,6 +472,7 @@ nav.tabs::-webkit-scrollbar{display:none}
     </div>
   </section>
 </div>
+<div id="ctip" class="ctip" role="tooltip" hidden></div>
 
 <script>
 (() => {
@@ -478,6 +499,7 @@ nav.tabs::-webkit-scrollbar{display:none}
   // ---------- tabs (hash routing) ----------
   const TABS = ["ringkasan", "konten", "komentar", "rencana", "bank", "fyp", "alur"];
   let activePin = "", commPosts = [], selectedPost = null, commReqSeq = 0;
+  let activeTipEl = null;
   function lockComments() {
     commReqSeq++;
     activePin = "";
@@ -491,12 +513,14 @@ nav.tabs::-webkit-scrollbar{display:none}
     if ($("c-detail")) $("c-detail").innerHTML = '<div class="empty">Pilih salah satu konten untuk melihat dan membalas komentar live.</div>';
   }
   function showTab() {
+    if (typeof hideTip === "function") hideTip();
     const h = location.hash.slice(1);
     const cur = TABS.includes(h) ? h : "ringkasan";
     if (cur !== "komentar") lockComments();
     else if (!activePin) {
-      lockComments();
-      setTimeout(() => { try { $("pinInput").focus(); } catch {} }, 40);
+      if ($("comm-lock-card")) $("comm-lock-card").hidden = false;
+      if ($("comm-app-card")) $("comm-app-card").hidden = true;
+      setTimeout(() => { try { if (!$("pinInput").value) $("pinInput").focus(); } catch {} }, 40);
     }
     TABS.forEach((t) => { $("p-" + t).hidden = t !== cur; });
     document.querySelectorAll(".tab").forEach((b) => { const el = /** @type {HTMLElement} */ (b); el.setAttribute("aria-selected", String(el.dataset.tab === cur)); });
@@ -551,7 +575,7 @@ nav.tabs::-webkit-scrollbar{display:none}
 
   async function loadAccount() {
     Object.keys(state).forEach((k) => (state[k] = null));
-    ["daily", "posts", "pie-plat", "pie-eng", "top5"].forEach((id) => ($(id).innerHTML = '<div class="skel"></div><div class="skel"></div>'));
+    ["daily", "posts", "pie-fol", "pie-plat", "pie-eng", "top5"].forEach((id) => ($(id).innerHTML = '<div class="skel"></div><div class="skel"></div>'));
     $("heat").innerHTML = '<div class="skel"></div>'; $("tops").innerHTML = ""; $("outlook").textContent = "";
     const isCombo = acctId.startsWith("profile:");
     const scope = isCombo ? { profile_id: acctId.slice(8) } : { account_id: acctId };
@@ -571,8 +595,8 @@ nav.tabs::-webkit-scrollbar{display:none}
         .then((p) => { state.best = p; renderHeat(); })
         .catch((e) => sectionError("heat", e)),
       callZernio("accounts_get_follower_stats", { account_ids: followerIds, from_date: isoDay(range), to_date: isoDay(0) })
-        .then((p) => { state.followers = p; renderKpis(); })
-        .catch(() => {}),
+        .then((p) => { state.followers = p; renderKpis(); renderFollowerPie(); })
+        .catch((e) => sectionError("pie-fol", e)),
     ];
     await Promise.allSettled(jobs);
   }
@@ -606,41 +630,140 @@ nav.tabs::-webkit-scrollbar{display:none}
   }
 
 
+  // ---------- Interactive Chart Tooltip (hover, tap/touch, focus) ----------
+  function clearTipHighlight() {
+    document.querySelectorAll(".tip-active").forEach((n) => n.classList.remove("tip-active"));
+    document.querySelectorAll(".donut-wrap.has-active").forEach((n) => n.classList.remove("has-active"));
+  }
+  function hideTip() {
+    clearTipHighlight();
+    activeTipEl = null;
+    const tip = $("ctip");
+    if (tip) tip.hidden = true;
+  }
+  function showTip(el, clientX, clientY) {
+    const tip = $("ctip");
+    if (!tip || !el) return;
+    const title = el.dataset.tipTitle || "";
+    const val = el.dataset.tipVal || "";
+    const sub = el.dataset.tipSub || "";
+    if (!title && !val) return;
+    clearTipHighlight();
+    el.classList.add("tip-active");
+    // Sync highlight between donut arc and legend row
+    const dwrap = el.closest(".donut-wrap");
+    if (dwrap && el.dataset.arcIdx != null) {
+      dwrap.classList.add("has-active");
+      dwrap.querySelectorAll(`[data-arc-idx="${el.dataset.arcIdx}"]`).forEach((n) => n.classList.add("tip-active"));
+    }
+    activeTipEl = el;
+    tip.innerHTML = `${title ? `<div class="ctip-t">${esc(title)}</div>` : ""}${val ? `<div class="ctip-v">${esc(val)}</div>` : ""}${sub ? `<div class="ctip-s">${esc(sub)}</div>` : ""}`;
+    tip.hidden = false;
+    const rect = el.getBoundingClientRect();
+    const tw = tip.offsetWidth || 200, th = tip.offsetHeight || 64;
+    const ax = clientX != null ? clientX : rect.left + rect.width / 2;
+    const ay = clientY != null ? clientY : rect.top;
+    const left = Math.max(12, Math.min(window.innerWidth - tw - 12, ax - tw / 2));
+    const top = (ay - th - 14) >= 12 ? (ay - th - 14) : Math.min(window.innerHeight - th - 12, rect.bottom + 10);
+    tip.style.left = Math.round(left) + "px";
+    tip.style.top = Math.round(top) + "px";
+  }
+  document.addEventListener("pointermove", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const t = e.target instanceof Element ? /** @type {HTMLElement | null} */ (e.target.closest(".tip-target")) : null;
+    if (t) showTip(t, e.clientX, e.clientY);
+    else if (activeTipEl) hideTip();
+  });
+  document.addEventListener("click", (e) => {
+    const t = e.target instanceof Element ? /** @type {HTMLElement | null} */ (e.target.closest(".tip-target")) : null;
+    if (t) {
+      const r = t.getBoundingClientRect();
+      showTip(t, r.left + r.width / 2, r.top);
+    } else if (activeTipEl) {
+      hideTip();
+    }
+  });
+  document.addEventListener("focusin", (e) => {
+    const t = e.target instanceof Element ? /** @type {HTMLElement | null} */ (e.target.closest(".tip-target")) : null;
+    if (t) {
+      const r = t.getBoundingClientRect();
+      showTip(t, r.left + r.width / 2, r.top);
+    }
+  });
+  document.addEventListener("focusout", (e) => {
+    if (e.target instanceof Element && e.target.closest(".tip-target")) hideTip();
+  });
+  window.addEventListener("scroll", () => { if (activeTipEl) hideTip(); }, { passive: true });
+
   // ---------- Pie / Donut & Top 5 charts (Ringkasan) ----------
   function donutSvg(items, totalLabel, centerSub) {
     const total = items.reduce((s, x) => s + (x.value || 0), 0);
     if (!total) return '<div class="empty">Belum ada data di rentang ini.</div>';
     const R = 64, C = 2 * Math.PI * R;
     let off = 0;
-    const arcs = items.filter((x) => x.value > 0).map((x) => {
+    const arcs = items.map((x, idx) => {
+      if (!(x.value > 0)) return "";
       const frac = x.value / total, len = frac * C;
-      const seg = `<circle cx="86" cy="86" r="${R}" fill="none" stroke="${x.color}" stroke-width="24" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 86 86)"><title>${esc(x.label)}: ${fmt(x.value)} (${pct(frac * 100, 1)})</title></circle>`;
+      const tipVal = `${fmt(x.value)} (${pct(frac * 100, 1)})`;
+      const tipSub = x.sub || `Dari total ${totalLabel} ${centerSub}`;
+      const seg = `<circle class="donut-arc tip-target" tabindex="0" data-arc-idx="${idx}" data-tip-title="${esc(x.label)}" data-tip-val="${esc(tipVal)}" data-tip-sub="${esc(tipSub)}" cx="86" cy="86" r="${R}" fill="none" stroke="${x.color}" stroke-width="24" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 86 86)"/>`;
       off += len;
       return seg;
     }).join("");
-    const leg = items.map((x) => {
+    const leg = items.map((x, idx) => {
       const p = total ? (x.value / total) * 100 : 0;
-      return `<div class="donut-row"><span><i style="background:${x.color}"></i>${esc(x.label)}</span><b>${fmt(x.value)} <small class="m" style="display:inline">(${pct(p, 0)})</small></b></div>`;
+      const tipVal = `${fmt(x.value)} (${pct(p, 1)})`;
+      const tipSub = x.sub || `Dari total ${totalLabel} ${centerSub}`;
+      return `<div class="donut-row tip-target" tabindex="0" data-arc-idx="${idx}" data-tip-title="${esc(x.label)}" data-tip-val="${esc(tipVal)}" data-tip-sub="${esc(tipSub)}"><span><i style="background:${x.color}"></i>${esc(x.label)}</span><b>${fmt(x.value)} <small class="m" style="display:inline">(${pct(p, 0)})</small></b></div>`;
     }).join("");
     return `<div class="donut-wrap"><svg viewBox="0 0 172 172" role="img" aria-label="${esc(centerSub)}"><circle cx="86" cy="86" r="${R}" fill="none" stroke="var(--grid)" stroke-width="24"/>${arcs}<text x="86" y="84" text-anchor="middle" font-family="var(--display)" font-weight="900" font-size="22" fill="var(--ink)">${esc(totalLabel)}</text><text x="86" y="102" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">${esc(centerSub)}</text></svg><div class="donut-leg">${leg}</div></div>`;
   }
 
+  function renderFollowerPie() {
+    const fa = state.followers?.accounts || [];
+    if (!fa.length) { $("pie-fol").innerHTML = '<div class="empty">Belum ada data pengikut dari Zernio.</div>'; return; }
+    const ig = fa.find((a) => a.platform === "instagram");
+    const tt = fa.find((a) => a.platform === "tiktok");
+    const items = [];
+    if (ig) {
+      const g = ig.growth || 0;
+      const gp = ig.growthPercentage != null ? ` (${g >= 0 ? "+" : ""}${pct(ig.growthPercentage, 1)})` : "";
+      items.push({ label: "Instagram", value: ig.currentFollowers || 0, color: "var(--mint)", sub: `@${ig.username || "faktagigi.id"} · ${g >= 0 ? "+" : ""}${fmt(g)} pengikut${gp} dalam ${range} hari` });
+    }
+    if (tt) {
+      const g = tt.growth || 0;
+      const gp = tt.growthPercentage != null ? ` (${g >= 0 ? "+" : ""}${pct(tt.growthPercentage, 1)})` : "";
+      items.push({ label: "TikTok", value: tt.currentFollowers || 0, color: "var(--ink)", sub: `@${tt.username || "faktagigi.id"} · ${g >= 0 ? "+" : ""}${fmt(g)} pengikut${gp} dalam ${range} hari` });
+    }
+    const tot = items.reduce((s, x) => s + x.value, 0);
+    const totGrow = fa.reduce((s, a) => s + (a.growth || 0), 0);
+    $("pie-fol").innerHTML = donutSvg(items, fmt(tot), "pengikut")
+      + `<p class="note" style="margin:10px 0 0;text-align:center">Pertumbuhan ${range} hari terakhir: <b>${totGrow >= 0 ? "+" : ""}${fmt(totGrow)} pengikut</b>${ig && tt ? ` (IG ${ig.growth >= 0 ? "+" : ""}${fmt(ig.growth)} · TikTok ${tt.growth >= 0 ? "+" : ""}${fmt(tt.growth)})` : ""}</p>`;
+  }
+
   function renderPies() {
     const pb = state.daily?.platformBreakdown || [];
-    const igV = pb.find((x) => x.platform === "instagram")?.views || 0;
-    const ttV = pb.find((x) => x.platform === "tiktok")?.views || 0;
+    const igObj = pb.find((x) => x.platform === "instagram");
+    const ttObj = pb.find((x) => x.platform === "tiktok");
+    const igV = igObj?.views || 0;
+    const ttV = ttObj?.views || 0;
+    const igEr = igV ? pct((eng(igObj) / igV) * 100) : "—";
+    const ttEr = ttV ? pct((eng(ttObj) / ttV) * 100) : "—";
     $("pie-plat").innerHTML = donutSvg(
-      [{ label: "Instagram", value: igV, color: "var(--mint)" }, { label: "TikTok", value: ttV, color: "var(--ink)" }],
+      [
+        { label: "Instagram", value: igV, color: "var(--mint)", sub: `ER ${igEr} · ${fmt(igObj?.postCount || 0)} konten · ${fmt(eng(igObj))} interaksi` },
+        { label: "TikTok", value: ttV, color: "var(--ink)", sub: `ER ${ttEr} · ${fmt(ttObj?.postCount || 0)} konten · ${fmt(eng(ttObj))} interaksi` },
+      ],
       fmt(igV + ttV), "tayangan"
     );
     const t = state.daily?.totals || {};
     const totEng = eng(t);
     $("pie-eng").innerHTML = donutSvg(
       [
-        { label: "Suka", value: t.likes || 0, color: "var(--mint)" },
-        { label: "Bagikan", value: t.shares || 0, color: "var(--violet)" },
-        { label: "Disimpan", value: t.saves || 0, color: "var(--sun)" },
-        { label: "Komentar", value: t.comments || 0, color: "var(--coral)" },
+        { label: "Suka", value: t.likes || 0, color: "var(--mint)", sub: `Total suka di rentang ${range} hari` },
+        { label: "Bagikan", value: t.shares || 0, color: "var(--violet)", sub: `Sinyal viral tertinggi (bobot 3× di Skor FYP)` },
+        { label: "Disimpan", value: t.saves || 0, color: "var(--sun)", sub: `Sinyal edukasi bernilai (bobot 3× di Skor FYP)` },
+        { label: "Komentar", value: t.comments || 0, color: "var(--coral)", sub: `Interaksi diskusi (bobot 2× di Skor FYP)` },
       ],
       fmt(totEng), "interaksi"
     );
@@ -652,9 +775,13 @@ nav.tabs::-webkit-scrollbar{display:none}
     if (!rows.length) { $("top5").innerHTML = '<div class="empty">Belum ada data konten.</div>'; return; }
     const max = Math.max(1, rows[0].views || 1);
     $("top5").innerHTML = rows.map((r) => {
-      const p = r.p, cap = (p.content || "(tanpa caption)").replace(/\s+/g, " ").slice(0, 38);
+      const p = r.p, fullCap = (p.content || "(tanpa caption)").replace(/\s+/g, " ");
+      const cap = fullCap.slice(0, 44);
       const col = p.platform === "tiktok" ? "var(--ink)" : "var(--mint)";
-      return `<div class="top-row"><div class="top-meta"><span><span class="tag">${p.platform === "instagram" ? "IG" : "TT"}</span>${esc(cap)}</span><b>${fmt(r.views)}</b></div><div class="top-bar"><i style="width:${((r.views || 0) / max) * 100}%;background:${col}"></i></div></div>`;
+      const plat = p.platform === "instagram" ? "Instagram" : "TikTok";
+      const tipVal = `${fmt(r.views)} tayangan · Skor FYP ${r.score == null ? "—" : r.score.toLocaleString("id-ID", { maximumFractionDigits: 1 })}`;
+      const tipSub = `Suka ${fmt(r.likes)} · Simpan ${fmt(r.saves)} · Bagikan ${fmt(r.shares)} · Komentar ${fmt(r.comments)}`;
+      return `<div class="top-row tip-target" tabindex="0" data-tip-title="${esc(`[${plat}] ${fullCap.slice(0, 88)}`)}" data-tip-val="${esc(tipVal)}" data-tip-sub="${esc(tipSub)}"><div class="top-meta"><span><span class="tag">${p.platform === "instagram" ? "IG" : "TT"}</span>${esc(cap)}</span><b>${fmt(r.views)}</b></div><div class="top-bar"><i style="width:${((r.views || 0) / max) * 100}%;background:${col}"></i></div></div>`;
     }).join("");
   }
 
@@ -664,7 +791,9 @@ nav.tabs::-webkit-scrollbar{display:none}
     const max = Math.max(1, ...pb.map((x) => x.views || 0));
     $("split").innerHTML = pb.map((x) => {
       const er = x.views ? (eng(x) / x.views) * 100 : null;
-      return `<div class="hbar"><span>${x.platform === "instagram" ? "Instagram" : x.platform === "tiktok" ? "TikTok" : esc(x.platform)}</span><div class="track"><div class="fill" style="width:${((x.views || 0) / max) * 100}%;background:${x.platform === "tiktok" ? "var(--ink)" : "var(--mint)"}"></div></div><b>${fmt(x.views)}</b></div><small class="split-sub">ER ${pct(er)} · ${fmt(x.postCount)} konten</small>`;
+      const pname = x.platform === "instagram" ? "Instagram" : x.platform === "tiktok" ? "TikTok" : x.platform;
+      const tipSub = `ER ${pct(er)} · ${fmt(x.postCount)} konten · Suka ${fmt(x.likes)} · Simpan ${fmt(x.saves)} · Bagikan ${fmt(x.shares)}`;
+      return `<div class="hbar tip-target" tabindex="0" data-tip-title="${esc(pname)}" data-tip-val="${esc(fmt(x.views) + " tayangan")}" data-tip-sub="${esc(tipSub)}"><span>${esc(pname)}</span><div class="track"><div class="fill" style="width:${((x.views || 0) / max) * 100}%;background:${x.platform === "tiktok" ? "var(--ink)" : "var(--mint)"}"></div></div><b>${fmt(x.views)}</b></div><small class="split-sub">ER ${pct(er)} · ${fmt(x.postCount)} konten</small>`;
     }).join("");
   }
 
@@ -681,11 +810,25 @@ nav.tabs::-webkit-scrollbar{display:none}
       const y = T + ih - (ih * k) / 4;
       g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${L - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${fmt((vTop * k) / 4)}</text><text x="${W - R + 8}" y="${y + 4}" font-size="11" fill="var(--coral)">${((eTop * k) / 4).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%</text>`;
     }
-    rows.forEach((r, i) => { const h = (ih * (r.metrics?.views || 0)) / vTop; g += `<rect x="${(L + i * bw + bw * 0.18).toFixed(1)}" y="${(T + ih - h).toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="var(--mint)"><title>${day(r.date)}: ${fmt(r.metrics?.views)} tayangan</title></rect>`; });
+    rows.forEach((r, i) => {
+      const h = (ih * (r.metrics?.views || 0)) / vTop;
+      g += `<rect x="${(L + i * bw + bw * 0.18).toFixed(1)}" y="${(T + ih - h).toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="var(--mint)"/>`;
+    });
     g += `<polyline points="${ers.map((e, i) => `${x(i).toFixed(1)},${(T + ih - (ih * e) / eTop).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--coral)" stroke-width="2.5" stroke-linejoin="round"/>`;
     const li = ers.length - 1, step = Math.max(1, Math.ceil(rows.length / 10));
-    g += `<circle cx="${x(li)}" cy="${T + ih - (ih * ers[li]) / eTop}" r="4.5" fill="var(--coral)" stroke="var(--surface)" stroke-width="2"/>`;
+    rows.forEach((r, i) => {
+      const ey = T + ih - (ih * ers[i]) / eTop;
+      g += `<circle cx="${x(i).toFixed(1)}" cy="${ey.toFixed(1)}" r="${i === li ? 4.5 : 3.2}" fill="var(--coral)" stroke="var(--surface)" stroke-width="1.8"/>`;
+    });
     rows.forEach((r, i) => { if (i % step === 0 || i === li) g += `<text x="${x(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--muted)">${day(r.date)}</text>`; });
+    // Interactive full-column hover/tap targets per day
+    rows.forEach((r, i) => {
+      const m = r.metrics || {};
+      const tipTitle = day(r.date);
+      const tipVal = `${fmt(m.views || 0)} tayangan · ER ${pct(ers[i])}`;
+      const tipSub = `Suka ${fmt(m.likes || 0)} · Komentar ${fmt(m.comments || 0)} · Bagikan ${fmt(m.shares || 0)} · Simpan ${fmt(m.saves || 0)}`;
+      g += `<rect class="daily-hit tip-target" tabindex="0" x="${(L + i * bw).toFixed(1)}" y="${T}" width="${bw.toFixed(1)}" height="${ih}" data-tip-title="${esc(tipTitle)}" data-tip-val="${esc(tipVal)}" data-tip-sub="${esc(tipSub)}"/>`;
+    });
     $("daily").innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Tayangan dan engagement rate per hari">${g}</svg>`;
   }
 
@@ -739,7 +882,7 @@ nav.tabs::-webkit-scrollbar{display:none}
     slots.forEach((s) => { const [d, h] = wita(s); grid[d][h] = s; });
     const max = Math.max(1, ...slots.map((s) => s.avg_engagement || 0));
     let html = "<table><thead><tr><th></th>" + Array.from({ length: 24 }, (_, h) => `<th>${h % 3 === 0 ? String(h).padStart(2, "0") : ""}</th>`).join("") + "</tr></thead><tbody>";
-    grid.forEach((row, d) => { html += `<tr><th>${DAYS[d]}</th>` + row.map((s, h) => s ? `<td style="background:color-mix(in srgb,var(--mint) ${Math.round(18 + Math.sqrt((s.avg_engagement || 0) / max) * 82)}%,var(--grid))" title="${DAYS[d]} ${String(h).padStart(2, "0")}.00 · ${fmt(s.avg_engagement)} · ${s.post_count} konten"></td>` : "<td></td>").join("") + "</tr>"; });
+    grid.forEach((row, d) => { html += `<tr><th>${DAYS[d]}</th>` + row.map((s, h) => s ? `<td class="tip-target" tabindex="0" style="background:color-mix(in srgb,var(--mint) ${Math.round(18 + Math.sqrt((s.avg_engagement || 0) / max) * 82)}%,var(--grid))" data-tip-title="${DAYS[d]} · ${String(h).padStart(2, "0")}.00 WITA" data-tip-val="${esc(fmt(s.avg_engagement) + " rata² interaksi")}" data-tip-sub="${s.post_count} konten terukur di slot ini"></td>` : "<td></td>").join("") + "</tr>"; });
     $("heat").innerHTML = html + "</tbody></table>";
     $("tops").innerHTML = slots.slice(0, 3).map((s) => { const [d, h] = wita(s); return `<span class="pill"><span class="dot"></span>${DAYS[d]} ${String(h).padStart(2, "0")}.00 WITA</span>`; }).join("") + '<span class="note">Makin banyak unggahan, makin akurat.</span>';
   }
@@ -806,7 +949,7 @@ nav.tabs::-webkit-scrollbar{display:none}
       + (warn.length ? warn.map((w) => `<span class="pill warn"><span class="dot"></span>${esc(w)}</span>`).join("") : '<span class="pill"><span class="dot"></span>Semua minggu 3–5 bidang berbeda</span>');
     const cnt = {}; plan.forEach((r) => { cnt[r.bidang] = (cnt[r.bidang] || 0) + 1; });
     const max = Math.max(1, ...Object.values(cnt));
-    $("coverage").innerHTML = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([b, n]) => `<div class="hbar" style="grid-template-columns:minmax(100px,190px) minmax(0,1fr) auto"><span>${esc(b)}</span><div class="track"><div class="fill" style="width:${(n / max) * 100}%;background:${bcol(b)}"></div></div><b>${n}</b></div>`).join("");
+    $("coverage").innerHTML = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([b, n]) => `<div class="hbar tip-target" tabindex="0" style="grid-template-columns:minmax(100px,190px) minmax(0,1fr) auto" data-tip-title="${esc(b)}" data-tip-val="${n} topik" data-tip-sub="${pct((n / plan.length) * 100, 1)} dari total ${plan.length} episode di bank topik"><span>${esc(b)}</span><div class="track"><div class="fill" style="width:${(n / max) * 100}%;background:${bcol(b)}"></div></div><b>${n}</b></div>`).join("");
     const mark = (v, todo) => !v ? '<span class="pill bad"><span class="dot"></span>belum</span>' : todo.test(v) ? '<span class="pill warn"><span class="dot"></span>dicari</span>' : `<small class="m" style="color:var(--ink)">${esc(v)}</small>`;
     $("sources").innerHTML = `<table class="t" style="min-width:880px"><thead><tr><th>Ep</th><th>Topik</th><th>Internasional</th><th>Nasional</th><th>Textbook</th></tr></thead><tbody>` + plan.map((r) => `<tr><td class="ep">${String(r.ep).padStart(2, "0")}</td><td>${esc(r.judul)}</td><td>${mark(r.bukti, /diriset/i)}</td><td>${mark(r.nasional, /dicari/i)}</td><td>${mark(r.textbook, /^$/)}</td></tr>`).join("") + "</tbody></table>";
   }

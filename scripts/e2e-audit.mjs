@@ -156,6 +156,44 @@ try {
       await page.screenshot({path: path.join(SCREENSHOT_DIR, `ringkasan-${vp.name}.png`), fullPage: false});
     }
 
+    // Verify realtime follower pie chart + interactive hover/tap tooltip on Ringkasan
+    await page.waitForSelector('#pie-fol .donut-arc', {timeout: 20000});
+    const folTxt = await page.locator('#pie-fol').textContent();
+    if (!/Instagram/i.test(folTxt || '') || !/TikTok/i.test(folTxt || '')) {
+      fail(`[${vp.name}] Follower pie missing IG/TikTok labels`);
+    } else {
+      console.log(`PASS: Realtime follower pie rendered [${vp.name}]`);
+    }
+
+    // Test interactive tooltip via hover (desktop) or click/tap (mobile/tablet) on follower donut & daily chart
+    const folRow = page.locator('#pie-fol .donut-row').first();
+    await folRow.scrollIntoViewIfNeeded();
+    if (vp.name === 'desktop') await folRow.hover();
+    else await folRow.click();
+    await page.waitForSelector('#ctip:not([hidden])', {timeout: 5000});
+    const tipBox = await page.locator('#ctip').boundingBox();
+    if (!tipBox || tipBox.x < 0 || tipBox.x + tipBox.width > vp.width + 1) {
+      fail(`[${vp.name}] Interactive tooltip offside viewport: ${JSON.stringify(tipBox)}`);
+    } else {
+      console.log(`PASS: Interactive chart tooltip visible & clamped [${vp.name}]`);
+    }
+    if (SCREENSHOT_DIR && (vp.name === 'desktop' || vp.name === 'mobile')) {
+      const card = page.locator('#pie-fol').locator('..');
+      await card.screenshot({path: path.join(SCREENSHOT_DIR, `follower-pie-${vp.name}.png`)});
+    }
+
+    // Test interactive daily chart hit bar
+    const dailyHit = page.locator('#daily .daily-hit').first();
+    if (await dailyHit.count()) {
+      await dailyHit.scrollIntoViewIfNeeded();
+      await dailyHit.click({force: true});
+      const tipVis = await page.locator('#ctip:not([hidden])').isVisible();
+      if (!tipVis) fail(`[${vp.name}] Daily chart click did not open tooltip`);
+      else console.log(`PASS: Daily chart interactive tooltip works [${vp.name}]`);
+    }
+    // Dismiss tooltip cleanly
+    await page.click('header h1');
+
     for (const tab of TABS) {
       await page.click(`.tab[data-tab="${tab}"]`);
       await page.waitForSelector(`#p-${tab}:not([hidden])`);
@@ -226,6 +264,14 @@ try {
         else console.log(`PASS: Komentar auto-relocked on re-entry [${vp.name}]`);
       } else {
         await sleep(120);
+        if (tab === 'bank' && vp.name === 'desktop') {
+          const guardTxt = await page.locator('#guard').textContent();
+          if (!/Semua minggu 3–5 bidang berbeda/.test(guardTxt || '')) {
+            fail(`[desktop:bank] Schedule rotation guard warning: ${guardTxt}`);
+          } else {
+            console.log('PASS: Bank topik rotation guard clean (all weeks 3–5 distinct bidang)');
+          }
+        }
         await auditGeometry(page, `${vp.name}:${tab}`);
       }
     }
