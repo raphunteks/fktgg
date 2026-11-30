@@ -280,13 +280,30 @@
   "week": 3,
   "alur": "Bongkar mitos",
   "audiens": "Orang tua",
-  "bukti": "Riley dkk. 2015, Cochrane",
-  "nasional": "Dicari (SINTA/Garuda)",
+  "bukti": "Riley dkk. 2015 (Cochrane CD010743); AAPD",
+  "nasional": "Kusumaningsari & Handajani 2011 (MKGI FKG UGM)",
   "textbook": "McDonald & Avery's Dentistry for the Child and Adolescent",
   "jadwal": "2026-12-02T12:50:00+08:00",
   "keyword": "xylitol mencegah gigi berlubang",
-  "checks": {},
-  "fyp": {}
+  "checks": {
+   "riset": true,
+   "naskah": true,
+   "humanizer": true,
+   "vo": true,
+   "video": true,
+   "cover": true,
+   "jadwal": true,
+   "tayang": false
+  },
+  "fyp": {
+   "hook": true,
+   "kunci": true,
+   "hashtag": true,
+   "jam": true,
+   "balas": false,
+   "sematan": false,
+   "eval": false
+  }
  },
  {
   "id": "ep-10",
