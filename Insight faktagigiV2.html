@@ -890,7 +890,22 @@ nav.tabs::-webkit-scrollbar{display:none}
   // ---------- plan (bank-topik.json + localStorage + Zernio auto-live) ----------
   const STEPS = [["riset", "Riset"], ["naskah", "Naskah"], ["humanizer", "Humanizer"], ["vo", "VO"], ["video", "Video"], ["cover", "Sampul"], ["jadwal", "Jadwal"], ["tayang", "Tayang"]];
   const FYP = [["hook", "Hook ≤2 dtk"], ["kunci", "Kata kunci"], ["hashtag", "3–5 hashtag"], ["jam", "Jam ramai"], ["balas", "Balas ≤1 jam"], ["sematan", "Komentar sematan"], ["eval", "Evaluasi 48 jam"]];
-  const autoLive = (r) => { const kw = String(r.keyword || "").toLowerCase(); return kw ? (state.posts?.posts || []).find((p) => (p.content || "").toLowerCase().includes(kw)) || null : null; };
+  const autoLive = (r) => {
+    const kw = String(r.keyword || "").trim().toLowerCase();
+    if (!kw) return null;
+    const schedMs = r.jadwal ? new Date(r.jadwal).getTime() : NaN;
+    const MAX_DIFF_MS = 14 * 864e5;
+    return (state.posts?.posts || []).find((p) => {
+      if (p.mediaProductType === "STORY") return false;
+      const txt = String(p.content || "").toLowerCase();
+      if (!txt.includes(kw)) return false;
+      if (!r.checks?.tayang && !isNaN(schedMs) && p.publishedAt) {
+        const pubMs = new Date(p.publishedAt).getTime();
+        if (!isNaN(pubMs) && Math.abs(pubMs - schedMs) > MAX_DIFF_MS) return false;
+      }
+      return true;
+    }) || null;
+  };
   const status = (r) => (r.checks?.tayang || autoLive(r)) ? "live" : r.checks?.jadwal ? "sched" : "todo";
   const whenTxt = (r) => r.jadwal ? new Date(r.jadwal).toLocaleString("id-ID", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " WITA" : "—";
   const bidangPill = (b) => `<span class="bidang" style="background:${bcol(b)}">${esc(b || "—")}</span>`;

@@ -264,12 +264,42 @@ try {
         else console.log(`PASS: Komentar auto-relocked on re-entry [${vp.name}]`);
       } else {
         await sleep(120);
+        if (tab === 'rencana' && vp.name === 'desktop') {
+          const falseLive = await page.evaluate(() => {
+            const bad = [];
+            for (const tr of document.querySelectorAll('#plan tbody tr')) {
+              const ep = Number(tr.querySelector('td.ep')?.textContent?.trim() || 0);
+              const isDone = tr.classList.contains('done');
+              if (ep >= 9 && isDone) bad.push(ep);
+            }
+            return bad;
+          });
+          if (falseLive.length) {
+            fail(`[desktop:rencana] Future episodes falsely marked Tayang: ${falseLive.join(', ')}`);
+          } else {
+            console.log('PASS: Rencana has zero false Tayang status on Ep 9–60');
+          }
+        }
         if (tab === 'bank' && vp.name === 'desktop') {
           const guardTxt = await page.locator('#guard').textContent();
           if (!/Semua minggu 3–5 bidang berbeda/.test(guardTxt || '')) {
             fail(`[desktop:bank] Schedule rotation guard warning: ${guardTxt}`);
           } else {
             console.log('PASS: Bank topik rotation guard clean (all weeks 3–5 distinct bidang)');
+          }
+          const badBank = await page.evaluate(() => {
+            const bad = [];
+            for (const li of document.querySelectorAll('#weeks li')) {
+              const ep = Number(li.querySelector('b')?.textContent?.trim() || 0);
+              const txt = li.querySelector('small.m')?.textContent?.trim() || '';
+              if (ep >= 9 && /tayang/i.test(txt)) bad.push(ep);
+            }
+            return bad;
+          });
+          if (badBank.length) {
+            fail(`[desktop:bank] Future episodes falsely marked tayang in Bank topik: ${badBank.join(', ')}`);
+          } else {
+            console.log('PASS: Bank topik has zero false tayang badges on Ep 9–60');
           }
         }
         await auditGeometry(page, `${vp.name}:${tab}`);
