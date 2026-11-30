@@ -1,0 +1,557 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Insight faktagigi V2 — Realtime Zernio Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,700;9..144,900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+:root{
+  --bg:#EEF4F3; --surface:#FFFFFF; --ink:#0E3B43; --muted:#4D6B70; --line:#D3E1DF;
+  --mint:#2BB89A; --mint-soft:#D5F1EA; --coral:#FF5A4E; --sun:#FFD45C; --grid:#E3ECEA; --violet:#7B6CF6;
+  --display:"Fraunces", Georgia, serif; --body:"Plus Jakarta Sans", system-ui, sans-serif; --mono:"JetBrains Mono", ui-monospace, monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0A2228; --surface:#0F2F36; --ink:#E6F2F0; --muted:#97B5B1; --line:#1F474F;
+  --mint:#3CCBAA; --mint-soft:#123F3B; --coral:#FF7A6E; --sun:#FFD45C; --grid:#173E45; --violet:#9C90FF; color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --bg:#0A2228; --surface:#0F2F36; --ink:#E6F2F0; --muted:#97B5B1; --line:#1F474F;
+  --mint:#3CCBAA; --mint-soft:#123F3B; --coral:#FF7A6E; --sun:#FFD45C; --grid:#173E45; --violet:#9C90FF; color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:1220px;margin:0 auto;padding:24px 18px 64px;display:grid;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+h1{font-family:var(--display);font-weight:900;font-size:clamp(28px,4.5vw,42px);line-height:1;margin:0;letter-spacing:-.5px}
+h1 em{font-style:normal;color:var(--mint)}
+.sub{color:var(--muted);margin:6px 0 0}
+h2{font-family:var(--display);font-weight:700;font-size:21px;margin:0}
+h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.seg{display:inline-flex;border:1.5px solid var(--line);border-radius:999px;overflow:hidden;background:var(--surface)}
+.seg button{all:unset;cursor:pointer;padding:7px 14px;font-weight:700;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+select{font:inherit;font-weight:700;font-size:13px;padding:7px 12px;border-radius:999px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
+.btn{font:inherit;font-weight:700;font-size:13px;padding:8px 16px;border-radius:999px;border:0;background:var(--mint);color:#06302A;cursor:pointer}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px solid var(--line)}
+.btn[disabled]{opacity:.5;cursor:default}
+nav.tabs{position:sticky;top:0;z-index:5;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding-block:8px;border-bottom:1.5px solid var(--line)}
+.tab{all:unset;cursor:pointer;white-space:nowrap;padding:8px 14px;border-radius:12px;font-weight:800;font-size:14px;color:var(--muted)}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.panel{display:grid;gap:20px}
+.panel[hidden]{display:none}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:20px;min-width:0}
+.card-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:14px}
+.note{color:var(--muted);font-size:13px}
+.status{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;font-weight:700;font-size:12.5px;background:var(--mint-soft);color:var(--ink)}
+.pill .dot{width:8px;height:8px;border-radius:50%;background:var(--mint)}
+.pill.warn{background:color-mix(in srgb,var(--sun) 30%,transparent)} .pill.warn .dot{background:#C99A00}
+.pill.bad{background:color-mix(in srgb,var(--coral) 22%,transparent)} .pill.bad .dot{background:var(--coral)}
+.pill.flat{background:var(--grid)} .pill.flat .dot{background:var(--muted)}
+.banner{border-left:5px solid var(--sun);background:color-mix(in srgb,var(--sun) 16%,var(--surface));border-radius:14px;padding:14px 18px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
+.kpi .l{font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.kpi .v{font-family:var(--display);font-weight:900;font-size:30px;line-height:1.1;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi .h{font-size:12.5px;color:var(--muted)}
+.kpi .d{font-size:12.5px;font-weight:800}
+.d.up{color:var(--mint)} .d.down{color:var(--coral)}
+.kpi.hero{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.kpi.hero .l,.kpi.hero .h{color:color-mix(in srgb,var(--bg) 70%,transparent)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:20px}
+@media (max-width:860px){.grid2{grid-template-columns:1fr}}
+.chart{width:100%;overflow-x:auto}
+.chart svg{display:block;width:100%;min-width:540px;height:auto}
+.legend{display:flex;gap:16px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.hbar{display:grid;grid-template-columns:110px 1fr 70px;gap:10px;align-items:center;margin:8px 0;font-size:13.5px}
+.hbar .track{height:14px;border-radius:7px;background:var(--grid);overflow:hidden}
+.hbar .fill{height:100%;border-radius:7px}
+.hbar b{font-variant-numeric:tabular-nums;text-align:right}
+.heat{overflow-x:auto}
+.heat table{border-collapse:separate;border-spacing:3px;font-size:11px;min-width:620px}
+.heat th{font-weight:700;color:var(--muted);text-align:center;padding:0 2px}
+.heat td{width:22px;height:22px;border-radius:5px;background:var(--grid)}
+.tops{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.tbl{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+table.t th{text-align:left;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);border-bottom:1.5px solid var(--line);padding:8px 10px;white-space:nowrap}
+table.t td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+table.t td.num,table.t th.num{text-align:right;font-variant-numeric:tabular-nums}
+th button{all:unset;cursor:pointer}
+th button[aria-sort="descending"]::after{content:" ↓"}
+.cap{max-width:340px}
+.cap a{color:var(--ink);font-weight:700;text-decoration:none}
+.cap a:hover{text-decoration:underline}
+small.m{display:block;color:var(--muted);font-weight:500}
+.tag{display:inline-block;font-size:11px;font-weight:800;padding:2px 8px;border-radius:6px;margin-right:6px;background:var(--grid)}
+.score{display:inline-block;min-width:44px;text-align:center;font-weight:900;padding:3px 8px;border-radius:8px;background:var(--grid)}
+.score.hi{background:var(--mint);color:#06302A} .score.mid{background:color-mix(in srgb,var(--sun) 45%,transparent)}
+td.ep{font-family:var(--display);font-weight:900;font-size:19px;white-space:nowrap}
+.bidang{display:inline-block;font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap;color:#0B2B30}
+.steps{display:flex;flex-wrap:wrap;gap:5px}
+.step{all:unset;cursor:pointer;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;border:1.5px solid var(--line);color:var(--muted)}
+.step[aria-pressed="true"]{background:var(--mint);border-color:var(--mint);color:#06302A}
+.step.auto{outline:2px dashed var(--mint);outline-offset:1px}
+.bar{height:6px;border-radius:3px;background:var(--grid);margin-top:6px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--mint)}
+tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
+.weeks{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.week{border:1px solid var(--line);border-radius:16px;padding:14px;background:var(--surface)}
+.week h4{margin:0 0 4px;font-size:15px}
+.week ul{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}
+.week li{display:grid;grid-template-columns:38px 1fr;gap:8px;font-size:13.5px}
+.week li b{font-family:var(--display);font-weight:900}
+.recipe{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.recipe .card h3{color:var(--mint)}
+.recipe ol{margin:0;padding-left:20px;display:grid;gap:6px;font-size:14px}
+.empty{padding:24px;text-align:center;color:var(--muted)}
+.outlook{white-space:pre-wrap;line-height:1.65;background:color-mix(in srgb,var(--mint) 8%,var(--surface));border:1px solid var(--line);border-radius:14px;padding:16px}
+.skel{height:14px;border-radius:7px;background:var(--grid);margin:8px 0}
+.mono{font-family:var(--mono);font-size:12px}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Insight <em>faktagigi</em></h1>
+      <p class="sub">Pusat kendali realtime @faktagigi.id (IG &amp; TikTok via Zernio) · <span class="mono">V2 · Vercel Ready</span></p>
+    </div>
+    <div class="controls">
+      <label class="note" for="acct">Akun</label>
+      <select id="acct" aria-label="Pilih akun"><option>Memuat akun…</option></select>
+      <div class="seg" role="group" aria-label="Rentang waktu">
+        <button type="button" data-range="7" aria-pressed="false">7 hari</button>
+        <button type="button" data-range="30" aria-pressed="true">30 hari</button>
+        <button type="button" data-range="90" aria-pressed="false">90 hari</button>
+      </div>
+      <button class="btn ghost" id="themeBtn" type="button">Tema</button>
+      <button class="btn" id="refresh" type="button">Muat ulang</button>
+    </div>
+  </header>
+
+  <div class="status" id="status"><span class="pill warn"><span class="dot"></span>Menghubungkan ke Zernio…</span></div>
+  <div id="banner"></div>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab" role="tab" data-tab="ringkasan" type="button">Ringkasan</button>
+    <button class="tab" role="tab" data-tab="konten" type="button">Konten</button>
+    <button class="tab" role="tab" data-tab="rencana" type="button">Rencana</button>
+    <button class="tab" role="tab" data-tab="bank" type="button">Bank topik</button>
+    <button class="tab" role="tab" data-tab="fyp" type="button">Ramuan FYP</button>
+  </nav>
+
+  <section class="panel" id="p-ringkasan" role="tabpanel">
+    <div class="kpis" id="kpis"><div class="kpi hero"><div class="l">Tayangan</div><div class="v">—</div><div class="h">menunggu data Zernio</div></div></div>
+    <div class="grid2">
+      <section class="card">
+        <div class="card-head"><h2>Per hari</h2><span class="note">Tayangan &amp; engagement rate harian.</span></div>
+        <div class="legend"><span><i style="background:var(--mint)"></i>Tayangan</span><span><i style="background:var(--coral)"></i>Engagement rate</span></div>
+        <div class="chart" id="daily"><div class="skel"></div><div class="skel"></div></div>
+      </section>
+      <section class="card">
+        <div class="card-head"><h2>Jadwal tayang</h2><span class="note">Dari Zernio &amp; Bank Topik</span></div>
+        <div id="upcoming"><div class="skel"></div></div>
+        <h3 style="margin-top:18px">Per platform</h3>
+        <div id="split"><div class="skel"></div></div>
+      </section>
+    </div>
+    <section class="card">
+      <div class="card-head"><h2>Jam terbaik posting</h2><span class="note">Rata-rata engagement per slot, waktu WITA.</span></div>
+      <div class="heat" id="heat"><div class="skel"></div></div>
+      <div class="tops" id="tops"></div>
+    </section>
+  </section>
+
+  <section class="panel" id="p-konten" role="tabpanel" hidden>
+    <section class="card">
+      <div class="card-head"><h2>Per konten</h2><div class="controls"><span class="note" id="posts-note"></span><button class="btn ghost" id="csv" type="button">Unduh CSV</button></div></div>
+      <div class="tbl" id="posts"><div class="skel"></div><div class="skel"></div></div>
+      <p class="note" style="margin-top:12px"><b>Skor FYP</b> = (simpan×3 + bagikan×3 + komentar×2 + suka) ÷ tayangan × 100.</p>
+    </section>
+  </section>
+
+  <section class="panel" id="p-rencana" role="tabpanel" hidden>
+    <section class="card">
+      <div class="card-head"><h2>Rencana produksi</h2><span class="note">Centang tersimpan di browser (`localStorage`); "Tayang" terdeteksi otomatis dari Zernio.</span></div>
+      <div class="status" id="plan-sum" style="margin-bottom:12px"></div>
+      <div class="filters">
+        <select id="f-week"><option value="">Semua minggu</option></select>
+        <select id="f-bidang"><option value="">Semua bidang</option></select>
+        <select id="f-status"><option value="">Semua status</option><option value="todo">Belum terjadwal</option><option value="sched">Terjadwal</option><option value="live">Tayang</option></select>
+        <button class="btn ghost" id="resetPlan" type="button">Reset centang lokal</button>
+      </div>
+      <div class="tbl" id="plan"><div class="skel"></div></div>
+    </section>
+  </section>
+
+  <section class="panel" id="p-bank" role="tabpanel" hidden>
+    <section class="card">
+      <div class="card-head"><h2>Rotasi bidang per minggu</h2><span class="note">Menampilkan 12 minggu pertama dari Bank Topik (`BANK-TOPIK-2027.csv`).</span></div>
+      <div class="status" id="guard" style="margin-bottom:14px"></div>
+      <div class="weeks" id="weeks"><div class="skel"></div></div>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Cakupan bidang</h2><span class="note">Total topik per bidang.</span></div>
+      <div id="coverage"></div>
+    </section>
+  </section>
+
+  <section class="panel" id="p-fyp" role="tabpanel" hidden>
+    <div class="recipe">
+      <section class="card"><h3>Sebelum unggah</h3><ol>
+        <li>Kata kunci utama terucap ≤ 5 detik &amp; tampil di layar ≤ 2 detik.</li>
+        <li>Baris pertama caption ≤ 125 karakter, memuat kata kunci &amp; angka studi.</li>
+        <li>Satu CTA fokus (pertanyaan pengalaman di komentar).</li>
+        <li>3–5 hashtag spesifik, tanpa label AI, tanpa `#fyp`/`#viral`.</li>
+        <li>Audio: VO Selina bersih + SFX halus dinamis (tanpa BGM berisik).</li>
+      </ol></section>
+      <section class="card"><h3>Satu jam pertama</h3><ol>
+        <li>Sematkan (*pin*) komentar sendiri: sumber jurnal + pertanyaan 1-kata.</li>
+        <li>Balas semua komentar awal dengan jawaban berisi.</li>
+        <li>Bagikan ke IG Story + kaitkan dengan episode sebelumnya yang relevan.</li>
+      </ol></section>
+      <section class="card"><h3>Evaluasi 48 jam</h3><ol>
+        <li>Cek Skor FYP, simpan, bagikan, dan skip rate di tab Konten.</li>
+        <li>Target durasi ringkas 55–70 detik untuk menjaga retensi.</li>
+        <li>Bandingkan slot siang (12:50 WITA) vs sore (16:00 WITA).</li>
+      </ol></section>
+    </div>
+    <section class="card">
+      <div class="card-head"><h2>Ringkasan Insight Otomatis</h2><span class="note">Dihitung langsung dari angka live Zernio.</span></div>
+      <div class="outlook" id="outlook">Menunggu data Zernio…</div>
+    </section>
+  </section>
+</div>
+
+<script>
+(() => {
+  const TZ = "Asia/Makassar";
+  const STORAGE_KEY = "faktagigi_plan_overrides_v2";
+  const $ = (id) => document.getElementById(id);
+  const fmt = (n) => (n == null || isNaN(n)) ? "—" : new Intl.NumberFormat("id-ID", { notation: n >= 10000 ? "compact" : "standard", maximumFractionDigits: 1 }).format(n);
+  const pct = (n, d = 2) => (n == null || isNaN(n)) ? "—" : n.toLocaleString("id-ID", { maximumFractionDigits: d }) + "%";
+  const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const day = (d) => new Date(d).toLocaleDateString("id-ID", { timeZone: TZ, day: "numeric", month: "short" });
+  const isoDay = (offset) => new Date(Date.now() - offset * 864e5).toISOString().slice(0, 10);
+  const BIDANG_COLOR = {
+    "Konservasi Gigi": "#9FD8F5", "Kedokteran Gigi Anak": "#FFD45C", "Periodonsia": "#F59AAE", "Prostodonsia": "#C9B8FF",
+    "Ortodonsia": "#8FE3C8", "Bedah Mulut & Maksilofasial": "#FFB38A", "Penyakit Mulut": "#F7A6D9", "Radiologi KG": "#B8C4CA",
+    "Odontologi Forensik": "#D9C08F", "Kesehatan Gigi Masyarakat": "#A8E06B",
+  };
+  const bcol = (b) => { const k = Object.keys(BIDANG_COLOR).find((x) => String(b || "").startsWith(x)); return k ? BIDANG_COLOR[k] : "#D3E1DF"; };
+
+  let accounts = [], acctId = null, range = 30, sortKey = "score", plan = [];
+  const state = { daily: null, prev: null, posts: null, best: null, followers: null };
+
+  // Theme toggle
+  const savedTheme = localStorage.getItem("fg_theme");
+  if (savedTheme) document.documentElement.dataset.theme = savedTheme;
+  $("themeBtn").addEventListener("click", () => {
+    const cur = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
+    document.documentElement.dataset.theme = cur;
+    localStorage.setItem("fg_theme", cur);
+  });
+
+  // Tabs
+  const TABS = ["ringkasan", "konten", "rencana", "bank", "fyp"];
+  function showTab() {
+    const h = location.hash.slice(1);
+    const cur = TABS.includes(h) ? h : "ringkasan";
+    TABS.forEach((t) => { $("p-" + t).hidden = t !== cur; });
+    document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === cur)));
+  }
+  document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => { location.hash = b.dataset.tab; }));
+  window.addEventListener("hashchange", showTab);
+  showTab();
+
+  // Direct backend proxy call (/api/zernio — works on Vercel & local dev-server.mjs)
+  async function zernio(tool, args = {}) {
+    const resp = await fetch("/api/zernio", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ tool, args }),
+    });
+    const json = await resp.json().catch(() => ({}));
+    if (!resp.ok || !json.ok) throw new Error(json.error || `HTTP ${resp.status}`);
+    return json.data;
+  }
+
+  const eng = (t) => t ? (t.likes || 0) + (t.comments || 0) + (t.shares || 0) + (t.saves || 0) : 0;
+  const fypScore = (a) => a && a.views ? ((3 * (a.saves || 0) + 3 * (a.shares || 0) + 2 * (a.comments || 0) + (a.likes || 0)) / a.views) * 100 : null;
+  function postRows() {
+    return (state.posts?.posts || []).filter((p) => p.mediaProductType !== "STORY").map((p) => {
+      const a = p.analytics || {};
+      return { p, ...a, score: fypScore(a), saveRate: a.views ? (a.saves / a.views) * 100 : null, shareRate: a.views ? (a.shares / a.views) * 100 : null, watch: a.igReelsAvgWatchTime ? a.igReelsAvgWatchTime / 1000 : null };
+    });
+  }
+
+  function delta(cur, prev) {
+    if (cur == null || prev == null || !prev) return "";
+    const d = ((cur - prev) / prev) * 100;
+    return `<div class="d ${d >= 0 ? "up" : "down"}">${d >= 0 ? "▲" : "▼"} ${pct(Math.abs(d), 0)} vs ${range} hari lalu</div>`;
+  }
+
+  function renderKpis() {
+    const t = state.daily?.totals, p = state.prev?.totals;
+    const fa = state.followers?.accounts || [];
+    const fol = fa.length ? fa.reduce((s, a) => s + (a.currentFollowers || 0), 0) : null;
+    const grow = fa.length ? fa.reduce((s, a) => s + (a.growth || 0), 0) : null;
+    const er = t?.views ? (eng(t) / t.views) * 100 : null;
+    const erp = p?.views ? (eng(p) / p.views) * 100 : null;
+    const saveRate = t?.views ? (t.saves / t.views) * 100 : null;
+    const cells = [
+      ["hero", "Tayangan", fmt(t?.views), t ? `${fmt(t.postCount)} konten` : "menunggu data", delta(t?.views, p?.views)],
+      ["", "Engagement rate", pct(er), "interaksi ÷ tayangan", delta(er, erp)],
+      ["", "Tingkat simpan", pct(saveRate), "sinyal edukasi bernilai", ""],
+      ["", "Komentar", fmt(t?.comments), "", delta(t?.comments, p?.comments)],
+      ["", "Dibagikan", fmt(t?.shares), "", delta(t?.shares, p?.shares)],
+      ["", "Disimpan", fmt(t?.saves), "", delta(t?.saves, p?.saves)],
+      ["", "Pengikut", fmt(fol), grow != null ? `${grow >= 0 ? "+" : ""}${fmt(grow)} periode ini` : "", ""],
+    ];
+    $("kpis").innerHTML = cells.map(([c, l, v, h, d]) => `<div class="kpi ${c}"><div class="l">${l}</div><div class="v">${v}</div>${h ? `<div class="h">${h}</div>` : ""}${d}</div>`).join("");
+  }
+
+  function renderSplit() {
+    const pb = state.daily?.platformBreakdown || [];
+    if (!pb.length) { $("split").innerHTML = '<p class="note">Belum ada data per platform.</p>'; return; }
+    const max = Math.max(1, ...pb.map((x) => x.views || 0));
+    $("split").innerHTML = pb.map((x) => {
+      const er = x.views ? (eng(x) / x.views) * 100 : null;
+      return `<div class="hbar"><span>${x.platform === "instagram" ? "Instagram" : x.platform === "tiktok" ? "TikTok" : esc(x.platform)}</span><div class="track"><div class="fill" style="width:${((x.views || 0) / max) * 100}%;background:${x.platform === "tiktok" ? "var(--ink)" : "var(--mint)"}"></div></div><b>${fmt(x.views)}</b></div><small class="m" style="margin:-4px 0 6px 120px">ER ${pct(er)} · ${fmt(x.postCount)} konten</small>`;
+    }).join("");
+  }
+
+  function renderDaily() {
+    const rows = state.daily?.dailyData || [];
+    if (!rows.length) { $("daily").innerHTML = '<div class="empty">Belum ada data harian di rentang ini.</div>'; return; }
+    const W = 900, H = 280, L = 52, R = 52, T = 16, B = 34, iw = W - L - R, ih = H - T - B;
+    const ers = rows.map((r) => { const m = r.metrics || {}; return m.views ? (eng(m) / m.views) * 100 : 0; });
+    const nice = (m) => { const p = Math.pow(10, Math.floor(Math.log10(Math.max(m, 1)))); return Math.ceil(m / p) * p; };
+    const vTop = nice(Math.max(1, ...rows.map((r) => r.metrics?.views || 0))), eTop = nice(Math.max(1, ...ers));
+    const bw = iw / rows.length, x = (i) => L + i * bw + bw / 2;
+    let g = "";
+    for (let k = 0; k <= 4; k++) {
+      const y = T + ih - (ih * k) / 4;
+      g += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--grid)"/><text x="${L - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--muted)">${fmt((vTop * k) / 4)}</text><text x="${W - R + 8}" y="${y + 4}" font-size="11" fill="var(--coral)">${((eTop * k) / 4).toLocaleString("id-ID", { maximumFractionDigits: 1 })}%</text>`;
+    }
+    rows.forEach((r, i) => { const h = (ih * (r.metrics?.views || 0)) / vTop; g += `<rect x="${(L + i * bw + bw * 0.18).toFixed(1)}" y="${(T + ih - h).toFixed(1)}" width="${(bw * 0.64).toFixed(1)}" height="${h.toFixed(1)}" rx="3" fill="var(--mint)"><title>${day(r.date)}: ${fmt(r.metrics?.views)} tayangan</title></rect>`; });
+    g += `<polyline points="${ers.map((e, i) => `${x(i).toFixed(1)},${(T + ih - (ih * e) / eTop).toFixed(1)}`).join(" ")}" fill="none" stroke="var(--coral)" stroke-width="2.5" stroke-linejoin="round"/>`;
+    const li = ers.length - 1, step = Math.max(1, Math.ceil(rows.length / 10));
+    rows.forEach((r, i) => { if (i % step === 0 || i === li) g += `<text x="${x(i)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="var(--muted)">${day(r.date)}</text>`; });
+    $("daily").innerHTML = `<svg viewBox="0 0 ${W} ${H}">${g}</svg>`;
+  }
+
+  const COLS = [["score", "Skor FYP"], ["views", "Tayangan"], ["saveRate", "Simpan %"], ["shareRate", "Bagikan %"], ["comments", "Komentar"], ["likes", "Suka"], ["engagementRate", "ER"], ["watch", "Tonton rata²"]];
+  function renderPosts() {
+    const rows = postRows();
+    if (!rows.length) { $("posts").innerHTML = '<div class="empty">Belum ada konten di rentang ini.</div>'; $("posts-note").textContent = ""; return; }
+    rows.sort((a, b) => (b[sortKey] ?? -1) - (a[sortKey] ?? -1));
+    const scores = rows.map((r) => r.score).filter((v) => v != null).sort((a, b) => a - b);
+    const hi = scores[Math.floor((scores.length - 1) * 0.75)] ?? 0, mid = scores[Math.floor((scores.length - 1) * 0.4)] ?? 0;
+    const head = `<tr><th>Konten</th>${COLS.map(([k, l]) => `<th class="num"><button type="button" data-sort="${k}" aria-sort="${k === sortKey ? "descending" : "none"}">${l}</button></th>`).join("")}</tr>`;
+    const body = rows.map((r) => {
+      const p = r.p, cap = (p.content || "(tanpa caption)").replace(/\s+/g, " ").slice(0, 82);
+      const cls = r.score == null ? "" : r.score >= hi ? "hi" : r.score >= mid ? "mid" : "";
+      return `<tr><td class="cap"><span class="tag">${p.platform === "instagram" ? "IG" : "TikTok"}</span>${p.platformPostUrl ? `<a href="${esc(p.platformPostUrl)}" target="_blank" rel="noopener">${esc(cap)}</a>` : esc(cap)}<small class="m">${new Date(p.publishedAt).toLocaleString("id-ID", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" })} WITA</small></td>`
+        + `<td class="num"><span class="score ${cls}">${r.score == null ? "—" : r.score.toLocaleString("id-ID", { maximumFractionDigits: 1 })}</span></td>`
+        + `<td class="num">${fmt(r.views)}</td><td class="num">${pct(r.saveRate)}</td><td class="num">${pct(r.shareRate)}</td><td class="num">${fmt(r.comments)}</td><td class="num">${fmt(r.likes)}</td><td class="num">${pct(r.engagementRate)}</td><td class="num">${r.watch ? r.watch.toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " dtk" : "—"}</td></tr>`;
+    }).join("");
+    $("posts-note").textContent = `${rows.length} konten · hijau = 25% teratas`;
+    $("posts").innerHTML = `<table class="t" style="min-width:900px"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+  }
+  $("posts").addEventListener("click", (e) => { const b = e.target.closest("button[data-sort]"); if (b) { sortKey = b.dataset.sort; renderPosts(); } });
+  $("csv").addEventListener("click", () => {
+    const rows = postRows();
+    if (!rows.length) return;
+    const head = ["tanggal_wita", "platform", "caption", "url", "tayangan", "suka", "komentar", "bagikan", "simpan", "er_persen", "skor_fyp"];
+    const q = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+    const csv = [head.join(",")].concat(rows.map((r) => [new Date(r.p.publishedAt).toLocaleString("sv-SE", { timeZone: TZ }), r.p.platform, (r.p.content || "").replace(/\s+/g, " ").slice(0, 200), r.p.platformPostUrl, r.views, r.likes, r.comments, r.shares, r.saves, r.engagementRate, r.score?.toFixed(2)].map(q).join(","))).join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+    a.download = `faktagigi-konten-${isoDay(0)}.csv`;
+    a.click();
+  });
+
+  const DAYS = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"];
+  const wita = (s) => { let h = s.hour + 8, d = s.day_of_week; if (h >= 24) { h -= 24; d = (d + 1) % 7; } return [d, h]; };
+  function renderHeat() {
+    const slots = state.best?.slots || [];
+    if (!slots.length) { $("heat").innerHTML = '<div class="empty">Belum cukup data jam terbaik.</div>'; return; }
+    const grid = Array.from({ length: 7 }, () => Array(24).fill(null));
+    slots.forEach((s) => { const [d, h] = wita(s); grid[d][h] = s; });
+    const max = Math.max(1, ...slots.map((s) => s.avg_engagement || 0));
+    let html = "<table><thead><tr><th></th>" + Array.from({ length: 24 }, (_, h) => `<th>${h % 3 === 0 ? String(h).padStart(2, "0") : ""}</th>`).join("") + "</tr></thead><tbody>";
+    grid.forEach((row, d) => { html += `<tr><th>${DAYS[d]}</th>` + row.map((s) => s ? `<td style="background:color-mix(in srgb,var(--mint) ${Math.round(18 + Math.sqrt((s.avg_engagement || 0) / max) * 82)}%,var(--grid))" title="${DAYS[d]} · avg ${fmt(s.avg_engagement)} (${s.post_count} konten)"></td>` : "<td></td>").join("") + "</tr>"; });
+    $("heat").innerHTML = html + "</tbody></table>";
+    $("tops").innerHTML = slots.slice(0, 4).map((s) => { const [d, h] = wita(s); return `<span class="pill"><span class="dot"></span>${DAYS[d]} ${String(h).padStart(2, "0")}.00 WITA</span>`; }).join("");
+  }
+
+  function renderOutlook() {
+    const rows = postRows();
+    if (!rows.length) { $("outlook").textContent = "Belum ada data konten untuk diringkas."; return; }
+    const topViews = [...rows].sort((a, b) => (b.views || 0) - (a.views || 0))[0];
+    const topFyp = [...rows].sort((a, b) => (b.score || 0) - (a.score || 0))[0];
+    const igRows = rows.filter((r) => r.p.platform === "instagram");
+    const avgSkip = igRows.length ? igRows.reduce((s, r) => s + (r.reelsSkipRate || 0), 0) / igRows.length : 0;
+    const zeroComm = igRows.filter((r) => !(r.comments > 0)).length;
+    const topSlots = (state.best?.slots || []).slice(0, 3).map((s) => { const [d, h] = wita(s); return `${DAYS[d]} ${String(h).padStart(2, "0")}.00 WITA`; }).join(", ");
+    const nextQueue = plan.filter((r) => statusOf(r) === "todo").slice(0, 3).map((r) => `Ep.${r.ep} "${r.judul}" (${r.bidang})`).join("\n  - ");
+    $("outlook").textContent =
+      `1. Konten terkuat (tayangan): [${topViews.p.platform.toUpperCase()}] ${fmt(topViews.views)} views · "${(topViews.p.content || "").slice(0, 60)}…"\n`
+      + `2. Skor FYP tertinggi: [${topFyp.p.platform.toUpperCase()}] skor ${topFyp.score?.toFixed(1)} · "${(topFyp.p.content || "").slice(0, 60)}…"\n`
+      + `3. Catatan retensi & interaksi IG: rata-rata skip rate ${avgSkip.toFixed(1)}%, dan ${zeroComm}/${igRows.length} Reels masih 0 komentar (wajib sematkan komentar pancingan 1-kata di jam pertama).\n`
+      + `4. Jam terbaik Zernio (WITA): ${topSlots || "—"}\n`
+      + `5. Antrean topik berikutnya:\n  - ${nextQueue || "—"}`;
+  }
+
+  // Plan & Bank Topik (local JSON + localStorage overrides + Zernio auto-live detection)
+  const STEPS = [["riset", "Riset"], ["naskah", "Naskah"], ["humanizer", "Humanizer"], ["vo", "VO"], ["video", "Video"], ["cover", "Sampul"], ["jadwal", "Jadwal"], ["tayang", "Tayang"]];
+  const loadOverrides = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { return {}; } };
+  const saveOverrides = (o) => localStorage.setItem(STORAGE_KEY, JSON.stringify(o));
+  const autoLive = (r) => {
+    const kw = String(r.keyword || "").toLowerCase();
+    return kw ? (state.posts?.posts || []).find((p) => (p.content || "").toLowerCase().includes(kw)) || null : null;
+  };
+  const statusOf = (r) => (r.checks?.tayang || autoLive(r)) ? "live" : r.checks?.jadwal ? "sched" : "todo";
+  const whenTxt = (r) => r.jadwal ? new Date(r.jadwal).toLocaleString("id-ID", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " WITA" : "—";
+  const bidangPill = (b) => `<span class="bidang" style="background:${bcol(b)}">${esc(b || "—")}</span>`;
+
+  function renderPlan() {
+    if (!plan.length) { $("plan").innerHTML = '<div class="empty">Bank topik tidak ditemukan.</div>'; return; }
+    const fw = $("f-week").value, fb = $("f-bidang").value, fs = $("f-status").value;
+    const rows = plan.filter((r) => (!fw || String(r.week) === fw) && (!fb || r.bidang === fb) && (!fs || statusOf(r) === fs));
+    const counts = { live: 0, sched: 0, todo: 0 }; plan.forEach((r) => counts[statusOf(r)]++);
+    $("plan-sum").innerHTML = `<span class="pill"><span class="dot"></span>${counts.live} tayang</span><span class="pill warn"><span class="dot"></span>${counts.sched} terjadwal</span><span class="pill flat"><span class="dot"></span>${counts.todo} antrean</span><span class="note">${plan.length} topik total</span>`;
+    $("plan").innerHTML = `<table class="t" style="min-width:1000px"><thead><tr><th>Ep</th><th>Topik</th><th>Bidang</th><th>Jadwal</th><th>Checklist</th></tr></thead><tbody>`
+      + rows.slice(0, 60).map((r) => {
+        const c = r.checks || {}, hit = autoLive(r);
+        const done = STEPS.filter(([k]) => k === "tayang" ? (c.tayang || hit) : c[k]).length;
+        const chips = STEPS.map(([k, l]) => {
+          const on = k === "tayang" ? !!(c.tayang || hit) : !!c[k];
+          return `<button type="button" class="step${hit && k === "tayang" && !c.tayang ? " auto" : ""}" data-id="${esc(r.id)}" data-k="${k}" aria-pressed="${on}">${l}</button>`;
+        }).join("");
+        return `<tr class="${statusOf(r) === "live" ? "done" : ""}"><td class="ep">${esc(String(r.ep).padStart(2, "0"))}</td><td><b>${esc(r.judul)}</b><small class="m">${esc(r.alur || "")} · ${esc(r.minggu || "")}</small></td><td>${bidangPill(r.bidang)}</td><td style="white-space:nowrap">${esc(whenTxt(r))}</td><td><div class="steps">${chips}</div><div class="bar"><i style="width:${Math.round((done / STEPS.length) * 100)}%"></i></div></td></tr>`;
+      }).join("") + "</tbody></table>" + (rows.length > 60 ? `<p class="note" style="margin-top:8px">Menampilkan 60 dari ${rows.length} topik. Gunakan filter minggu/bidang untuk melihat sisanya.</p>` : "");
+  }
+
+  function renderUpcoming() {
+    const upcoming = plan.filter((r) => statusOf(r) !== "live").slice(0, 5);
+    $("upcoming").innerHTML = upcoming.length
+      ? upcoming.map((r) => `<div class="hbar" style="grid-template-columns:46px 1fr"><b style="text-align:left;font-family:var(--display);font-size:18px">${esc(String(r.ep).padStart(2, "0"))}</b><div><b>${esc(r.judul)}</b><small class="m">${esc(r.bidang)} · ${statusOf(r) === "sched" ? "terjadwal" : "antrean"}</small></div></div>`).join("")
+      : '<p class="note">Belum ada antrean.</p>';
+  }
+
+  function renderBank() {
+    if (!plan.length) return;
+    const byWeek = {};
+    plan.forEach((r) => { if (r.week >= 1 && r.week <= 12) (byWeek[r.week] ||= []).push(r); });
+    $("weeks").innerHTML = Object.keys(byWeek).sort((a, b) => a - b).map((w) => {
+      const rows = byWeek[w];
+      const uniq = new Set(rows.map((r) => r.bidang));
+      return `<div class="week"><h4>${esc(rows[0].minggu || "Minggu " + w)}</h4><span class="pill"><span class="dot"></span>${uniq.size} bidang · ${rows.length} ep</span><ul>${rows.map((r) => `<li><b>${esc(String(r.ep).padStart(2, "0"))}</b><div>${esc(r.judul)}<br>${bidangPill(r.bidang)}</div></li>`).join("")}</ul></div>`;
+    }).join("");
+    const cnt = {}; plan.forEach((r) => { cnt[r.bidang] = (cnt[r.bidang] || 0) + 1; });
+    const max = Math.max(1, ...Object.values(cnt));
+    $("coverage").innerHTML = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([b, n]) => `<div class="hbar" style="grid-template-columns:minmax(130px,220px) 1fr 48px"><span>${esc(b)}</span><div class="track"><div class="fill" style="width:${(n / max) * 100}%;background:${bcol(b)}"></div></div><b>${n}</b></div>`).join("");
+    $("guard").innerHTML = `<span class="pill"><span class="dot"></span>${plan.length} topik aktif dari BANK-TOPIK-2027.csv</span>`;
+  }
+
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("button.step");
+    if (!b) return;
+    const row = plan.find((r) => r.id === b.dataset.id);
+    if (!row) return;
+    const k = b.dataset.k;
+    row.checks = { ...(row.checks || {}), [k]: b.getAttribute("aria-pressed") !== "true" };
+    const ov = loadOverrides();
+    ov[row.id] = row.checks;
+    saveOverrides(ov);
+    renderPlan(); renderUpcoming();
+  });
+  ["f-week", "f-bidang", "f-status"].forEach((id) => $(id).addEventListener("change", renderPlan));
+  $("resetPlan").addEventListener("click", () => { localStorage.removeItem(STORAGE_KEY); bootPlan(); });
+
+  async function bootPlan() {
+    try {
+      const resp = await fetch("/data/bank-topik.json");
+      const raw = await resp.json();
+      const ov = loadOverrides();
+      plan = raw.map((r) => ({ ...r, checks: { ...(r.checks || {}), ...(ov[r.id] || {}) } }));
+      const weeks = [...new Map(plan.map((r) => [r.week, r.minggu])).entries()].filter(([w]) => w > 0).sort((a, b) => a[0] - b[0]);
+      const bids = [...new Set(plan.map((r) => r.bidang).filter(Boolean))].sort();
+      $("f-week").innerHTML = '<option value="">Semua minggu</option>' + weeks.map(([w, m]) => `<option value="${w}">${esc(m || "Minggu " + w)}</option>`).join("");
+      $("f-bidang").innerHTML = '<option value="">Semua bidang</option>' + bids.map((b) => `<option>${esc(b)}</option>`).join("");
+      renderPlan(); renderUpcoming(); renderBank(); renderOutlook();
+    } catch {
+      $("plan").innerHTML = '<div class="empty">Gagal memuat /data/bank-topik.json.</div>';
+    }
+  }
+
+  async function loadAccountData() {
+    if (!acctId) return;
+    const isCombo = acctId.startsWith("profile:");
+    const scope = isCombo ? { profile_id: acctId.slice(8) } : { account_id: acctId };
+    const followerIds = isCombo ? accounts.filter((a) => a.profileId === acctId.slice(8)).map((a) => a.accountId).join(",") : acctId;
+    const [daily, prev, posts, best, followers] = await Promise.allSettled([
+      zernio("analytics_get_daily_metrics", { ...scope, from_date: isoDay(range), to_date: isoDay(0) }),
+      zernio("analytics_get_daily_metrics", { ...scope, from_date: isoDay(range * 2), to_date: isoDay(range + 1) }),
+      zernio("analytics_get_analytics", { ...scope, from_date: isoDay(range), to_date: isoDay(0), limit: 40, sort_by: "date", order: "desc" }),
+      zernio("analytics_get_best_time_to_post", { ...scope }),
+      zernio("accounts_get_follower_stats", { account_ids: followerIds, from_date: isoDay(range), to_date: isoDay(0) }),
+    ]);
+    state.daily = daily.status === "fulfilled" ? daily.value : null;
+    state.prev = prev.status === "fulfilled" ? prev.value : null;
+    state.posts = posts.status === "fulfilled" ? posts.value : null;
+    state.best = best.status === "fulfilled" ? best.value : null;
+    state.followers = followers.status === "fulfilled" ? followers.value : null;
+    renderKpis(); renderSplit(); renderDaily(); renderPosts(); renderHeat(); renderPlan(); renderUpcoming(); renderOutlook();
+  }
+
+  async function loadAll() {
+    $("refresh").disabled = true;
+    $("refresh").textContent = "Memuat…";
+    try {
+      const health = await zernio("accounts_get_all_accounts_health", {});
+      const list = Array.isArray(health?.accounts) ? health.accounts : Array.isArray(health) ? health : [];
+      accounts = list.filter((a) => ["instagram", "tiktok"].includes(String(a.platform || "").toLowerCase()));
+      if (!accounts.length) throw new Error("Akun IG/TikTok tidak ditemukan di Zernio.");
+      const fg = accounts.filter((a) => /faktagigi/i.test(a.username || ""));
+      const combo = fg.length > 1 && fg.every((a) => a.profileId === fg[0].profileId) ? "profile:" + fg[0].profileId : null;
+      $("acct").innerHTML = (combo ? `<option value="${esc(combo)}">IG + TikTok · @faktagigi.id</option>` : "")
+        + accounts.map((a) => `<option value="${esc(a.accountId)}">${a.platform === "instagram" ? "Instagram" : "TikTok"} · @${esc(a.username)}</option>`).join("");
+      if (!acctId) acctId = combo || (fg[0] || accounts[0]).accountId;
+      $("acct").value = acctId;
+      const nowTxt = new Date().toLocaleTimeString("id-ID", { timeZone: TZ, hour: "2-digit", minute: "2-digit" });
+      $("status").innerHTML = accounts.map((a) => `<span class="pill ${a.status === "healthy" ? "" : "warn"}"><span class="dot"></span>${a.platform === "instagram" ? "IG" : "TikTok"} @${esc(a.username)}</span>`).join("")
+        + `<span class="note">Realtime aktif · Diperbarui ${nowTxt} WITA</span>`;
+      await loadAccountData();
+    } catch (err) {
+      $("status").innerHTML = `<span class="pill bad"><span class="dot"></span>Gagal terhubung ke /api/zernio: ${esc(err.message)}</span>`;
+      $("banner").innerHTML = `<div class="banner"><b>Cara aktifkan realtime:</b> jalankan <code>node dev-server.mjs</code> di folder <code>insight-faktagigi-v2</code> (buka <code>http://localhost:3456</code>), atau deploy ke Vercel lalu isi Environment Variable <code>ZERNIO_API_KEY</code>.</div>`;
+    } finally {
+      $("refresh").disabled = false;
+      $("refresh").textContent = "Muat ulang";
+    }
+  }
+
+  $("acct").addEventListener("change", (e) => { acctId = e.target.value; loadAccountData(); });
+  document.querySelectorAll("[data-range]").forEach((b) => b.addEventListener("click", () => {
+    range = +b.dataset.range;
+    document.querySelectorAll("[data-range]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    loadAccountData();
+  }));
+  $("refresh").addEventListener("click", loadAll);
+
+  bootPlan();
+  loadAll();
+  setInterval(loadAll, 5 * 60 * 1000);
+})();
+</script>
+</body>
+</html>
