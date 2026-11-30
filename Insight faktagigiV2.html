@@ -158,6 +158,73 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
 .port{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
 .port .card h3{color:var(--mint)}
 .port ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px}
+
+/* ---------- Mobile-first, tablet & desktop safety audit ---------- */
+html,body{max-width:100%;overflow-x:hidden}
+.wrap,.panel,.card,.kpi,.week,.grid2>*,.grid3>*{min-width:0;max-width:100%}
+.card{overflow:hidden}
+.tbl,.chart,.heat,.wfwrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.pill,.banner,.outlook,.week li,.cap,.top-meta span,.hbar span{overflow-wrap:anywhere;word-break:break-word}
+.pill{max-width:100%;line-height:1.35}
+.split-sub{display:block;margin:-4px 0 8px 120px;color:var(--muted);font-size:12.5px;font-weight:500}
+nav.tabs{scrollbar-width:none;-webkit-overflow-scrolling:touch}
+nav.tabs::-webkit-scrollbar{display:none}
+.tab,.btn,.seg button,select{min-height:38px}
+
+/* ---------- Komentar tab (PIN-gated live inbox + reply) ---------- */
+.pin-gate{max-width:420px;margin:12px auto;text-align:center;display:grid;gap:14px;padding:12px 4px}
+.pin-gate h2{font-size:24px}
+.pin-form{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.pin-input{font:inherit;font-family:var(--mono);font-size:18px;letter-spacing:.25em;text-align:center;padding:10px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);width:170px;min-height:44px}
+.pin-input:focus{outline:2px solid var(--mint);outline-offset:2px}
+.comm-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:14px}
+.comm-grid{display:grid;grid-template-columns:minmax(270px,350px) minmax(0,1fr);gap:18px;align-items:start}
+.comm-list{display:grid;gap:10px;max-height:680px;overflow-y:auto;padding-right:2px}
+.cpost{all:unset;box-sizing:border-box;display:grid;gap:6px;width:100%;cursor:pointer;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);transition:border-color .15s}
+.cpost:hover{border-color:var(--mint)}
+.cpost[aria-selected="true"]{border-color:var(--ink);background:var(--surface);box-shadow:0 0 0 2px color-mix(in srgb,var(--mint) 35%,transparent)}
+.cpost-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.cpost-cap{font-size:13.5px;font-weight:700;color:var(--ink);line-height:1.4;overflow-wrap:anywhere;word-break:break-word}
+.comm-pane{display:grid;gap:14px;min-width:0}
+.comm-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.comm-thread{display:grid;gap:12px;max-height:620px;overflow-y:auto;padding-right:2px}
+.citem{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg);display:grid;gap:8px;min-width:0}
+.citem-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:12.5px}
+.citem-author{font-weight:800;color:var(--ink);overflow-wrap:anywhere}
+.citem-msg{font-size:14px;line-height:1.5;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
+.citem-img{max-width:220px;width:100%;border-radius:10px;border:1px solid var(--line);display:block}
+.creplies{display:grid;gap:8px;margin-left:14px;padding-left:12px;border-left:3px solid var(--mint)}
+.creply{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 12px;display:grid;gap:4px;min-width:0}
+.reply-box{display:grid;gap:8px;margin-top:4px}
+.reply-box textarea{width:100%;min-height:68px;resize:vertical;font:inherit;font-size:13.5px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
+.reply-box textarea:focus{outline:2px solid var(--mint);outline-offset:1px}
+.reply-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+
+@media (max-width:860px){
+  .comm-grid{grid-template-columns:1fr}
+  .comm-list{max-height:320px}
+  .comm-thread{max-height:none}
+}
+@media (max-width:640px){
+  .wrap{padding-block:16px 48px;gap:14px}
+  .card{padding:14px;border-radius:16px}
+  header{gap:12px}
+  .controls{width:100%}
+  .controls select{flex:1 1 180px;width:100%}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .kpi{padding:12px}
+  .kpi .v{font-size:24px}
+  .kpi.hero{grid-column:1 / -1}
+  .hbar{grid-template-columns:minmax(72px,92px) minmax(0,1fr) auto;gap:8px;font-size:12.5px}
+  .split-sub{margin:0 0 10px 0}
+  .donut-wrap{flex-direction:column;align-items:stretch}
+  .donut-wrap svg{margin:0 auto;width:156px;height:156px}
+  .filters{display:grid;grid-template-columns:1fr;gap:8px}
+  .filters select{width:100%}
+  .weeks{grid-template-columns:1fr}
+  .creplies{margin-left:6px;padding-left:10px}
+}
+
 </style>
 </head>
 <body>
@@ -188,6 +255,7 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
   <nav class="tabs" role="tablist" aria-label="Bagian dashboard">
     <button class="tab" role="tab" data-tab="ringkasan" type="button">Ringkasan</button>
     <button class="tab" role="tab" data-tab="konten" type="button">Konten</button>
+    <button class="tab" role="tab" data-tab="komentar" type="button">Komentar</button>
     <button class="tab" role="tab" data-tab="rencana" type="button">Rencana</button>
     <button class="tab" role="tab" data-tab="bank" type="button">Bank topik</button>
     <button class="tab" role="tab" data-tab="fyp" type="button">Ramuan FYP</button>
@@ -237,6 +305,53 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
       <div class="card-head"><h2 id="h-posts">Per konten</h2><div class="controls"><span class="note" id="posts-note"></span><button class="btn ghost" id="csv" type="button">Unduh CSV</button></div></div>
       <div class="tbl" id="posts"><div class="skel"></div><div class="skel"></div></div>
       <p class="note" style="margin-top:12px"><b>Skor FYP</b> = (simpan×3 + bagikan×3 + komentar×2 + suka) ÷ tayangan × 100. Simpan dan bagikan diberi bobot terbesar karena paling menandakan konten edukasi bernilai. Ini indikator internal untuk membandingkan konten sendiri, bukan rumus algoritma platform.</p>
+    </section>
+  </section>
+
+
+  <!-- KOMENTAR (PIN-GATED LIVE INBOX) -->
+  <section class="panel" id="p-komentar" role="tabpanel" hidden>
+    <section class="card" id="comm-lock-card">
+      <div class="pin-gate">
+        <h2>Komentar Live IG &amp; TikTok</h2>
+        <p class="note" style="margin:0">Masukkan PIN admin setiap kali membuka tab ini untuk membaca dan membalas komentar langsung melalui Zernio.</p>
+        <form class="pin-form" id="pinForm" autocomplete="off">
+          <input class="pin-input" id="pinInput" type="password" inputmode="numeric" maxlength="16" placeholder="PIN" aria-label="PIN admin" required>
+          <button class="btn" id="pinSubmit" type="submit">Buka Komentar</button>
+        </form>
+        <div id="pinErr" class="note" style="color:var(--coral);font-weight:700"></div>
+      </div>
+    </section>
+
+    <section class="card" id="comm-app-card" hidden>
+      <div class="comm-bar">
+        <div class="controls">
+          <select id="c-plat" aria-label="Filter platform komentar">
+            <option value="">Semua platform</option>
+            <option value="instagram">Instagram</option>
+            <option value="tiktok">TikTok</option>
+          </select>
+          <select id="c-sort" aria-label="Urutkan konten">
+            <option value="comments">Komentar terbanyak</option>
+            <option value="date">Terbaru tayang</option>
+          </select>
+          <label class="pill flat" style="cursor:pointer"><input type="checkbox" id="c-only" style="margin:0"> Hanya yg ada komentar</label>
+        </div>
+        <div class="controls">
+          <button class="btn ghost" id="c-refresh" type="button">Muat ulang</button>
+          <button class="btn ghost" id="c-lock" type="button">Kunci tab</button>
+        </div>
+      </div>
+      <div class="status" id="c-status" style="margin-bottom:12px"></div>
+      <div class="comm-grid">
+        <div>
+          <h3>Daftar Konten</h3>
+          <div class="comm-list" id="c-posts"><div class="skel"></div><div class="skel"></div></div>
+        </div>
+        <div class="comm-pane" id="c-detail">
+          <div class="empty">Pilih salah satu konten untuk melihat dan membalas komentar live.</div>
+        </div>
+      </div>
     </section>
   </section>
 
@@ -349,10 +464,27 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
   let plan = [];
 
   // ---------- tabs (hash routing) ----------
-  const TABS = ["ringkasan", "konten", "rencana", "bank", "fyp", "alur"];
+  const TABS = ["ringkasan", "konten", "komentar", "rencana", "bank", "fyp", "alur"];
+  let activePin = "", commPosts = [], selectedPost = null;
+  function lockComments() {
+    activePin = "";
+    commPosts = [];
+    selectedPost = null;
+    if ($("pinInput")) $("pinInput").value = "";
+    if ($("pinErr")) $("pinErr").textContent = "";
+    if ($("comm-lock-card")) $("comm-lock-card").hidden = false;
+    if ($("comm-app-card")) $("comm-app-card").hidden = true;
+    if ($("c-posts")) $("c-posts").innerHTML = "";
+    if ($("c-detail")) $("c-detail").innerHTML = '<div class="empty">Pilih salah satu konten untuk melihat dan membalas komentar live.</div>';
+  }
   function showTab() {
     const h = location.hash.slice(1);
     const cur = TABS.includes(h) ? h : "ringkasan";
+    if (cur !== "komentar") lockComments();
+    else if (!activePin) {
+      lockComments();
+      setTimeout(() => { try { $("pinInput").focus(); } catch {} }, 40);
+    }
     TABS.forEach((t) => { $("p-" + t).hidden = t !== cur; });
     document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === cur)));
   }
@@ -361,15 +493,17 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
   showTab();
 
   // ---------- Zernio live proxy (/api/zernio) ----------
-  async function callZernio(tool, args = {}) {
+  async function callZernio(tool, args = {}, pin = "") {
+    const headers = { "Content-Type": "application/json" };
+    if (pin) headers["x-admin-pin"] = pin;
     const resp = await fetch("/api/zernio", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers,
       body: JSON.stringify({ tool, args }),
     });
     const json = await resp.json().catch(() => ({}));
     if (!resp.ok || !json.ok) throw new Error(json.error || `HTTP ${resp.status}`);
-    return json.data;
+    return json.data ?? json;
   }
   const setStatus = (html) => { $("status").innerHTML = html; };
   const sectionError = (id, err) => { $(id).innerHTML = `<div class="empty">${esc(err?.message || "Zernio belum menjawab. Coba Muat ulang.")}</div>`; };
@@ -512,7 +646,7 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
     const max = Math.max(1, ...pb.map((x) => x.views || 0));
     $("split").innerHTML = pb.map((x) => {
       const er = x.views ? (eng(x) / x.views) * 100 : null;
-      return `<div class="hbar"><span>${x.platform === "instagram" ? "Instagram" : x.platform === "tiktok" ? "TikTok" : esc(x.platform)}</span><div class="track"><div class="fill" style="width:${((x.views || 0) / max) * 100}%;background:${x.platform === "tiktok" ? "var(--ink)" : "var(--mint)"}"></div></div><b>${fmt(x.views)}</b></div><small class="m" style="margin:-4px 0 6px 120px">ER ${pct(er)} · ${fmt(x.postCount)} konten</small>`;
+      return `<div class="hbar"><span>${x.platform === "instagram" ? "Instagram" : x.platform === "tiktok" ? "TikTok" : esc(x.platform)}</span><div class="track"><div class="fill" style="width:${((x.views || 0) / max) * 100}%;background:${x.platform === "tiktok" ? "var(--ink)" : "var(--mint)"}"></div></div><b>${fmt(x.views)}</b></div><small class="split-sub">ER ${pct(er)} · ${fmt(x.postCount)} konten</small>`;
     }).join("");
   }
 
@@ -654,7 +788,7 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
       + (warn.length ? warn.map((w) => `<span class="pill warn"><span class="dot"></span>${esc(w)}</span>`).join("") : '<span class="pill"><span class="dot"></span>Semua minggu 3–5 bidang berbeda</span>');
     const cnt = {}; plan.forEach((r) => { cnt[r.bidang] = (cnt[r.bidang] || 0) + 1; });
     const max = Math.max(1, ...Object.values(cnt));
-    $("coverage").innerHTML = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([b, n]) => `<div class="hbar" style="grid-template-columns:minmax(120px,220px) 1fr 40px"><span>${esc(b)}</span><div class="track"><div class="fill" style="width:${(n / max) * 100}%;background:${bcol(b)}"></div></div><b>${n}</b></div>`).join("");
+    $("coverage").innerHTML = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([b, n]) => `<div class="hbar" style="grid-template-columns:minmax(100px,190px) minmax(0,1fr) auto"><span>${esc(b)}</span><div class="track"><div class="fill" style="width:${(n / max) * 100}%;background:${bcol(b)}"></div></div><b>${n}</b></div>`).join("");
     const mark = (v, todo) => !v ? '<span class="pill bad"><span class="dot"></span>belum</span>' : todo.test(v) ? '<span class="pill warn"><span class="dot"></span>dicari</span>' : `<small class="m" style="color:var(--ink)">${esc(v)}</small>`;
     $("sources").innerHTML = `<table class="t" style="min-width:880px"><thead><tr><th>Ep</th><th>Topik</th><th>Internasional</th><th>Nasional</th><th>Textbook</th></tr></thead><tbody>` + plan.map((r) => `<tr><td class="ep">${String(r.ep).padStart(2, "0")}</td><td>${esc(r.judul)}</td><td>${mark(r.bukti, /diriset/i)}</td><td>${mark(r.nasional, /dicari/i)}</td><td>${mark(r.textbook, /^$/)}</td></tr>`).join("") + "</tbody></table>";
   }
@@ -763,6 +897,222 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
     }
   }
   $("refresh").addEventListener("click", () => refreshAll(true));
+
+
+  // ---------- Komentar Live (PIN-verified via backend .env) ----------
+  const fmtDt = (d) => d ? new Date(d).toLocaleString("id-ID", { timeZone: TZ, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " WITA" : "";
+
+  function renderCommPosts() {
+    const plat = $("c-plat").value;
+    const only = $("c-only").checked;
+    const sort = $("c-sort").value;
+    let list = commPosts.filter((p) => (!plat || p.platform === plat) && (!only || (p.commentCount || 0) > 0));
+    list.sort((a, b) => sort === "comments" ? (b.commentCount || 0) - (a.commentCount || 0) : new Date(b.createdTime || 0) - new Date(a.createdTime || 0));
+    const totalComm = list.reduce((s, p) => s + (p.commentCount || 0), 0);
+    $("c-status").innerHTML = `<span class="pill"><span class="dot"></span>${list.length} konten</span><span class="pill warn"><span class="dot"></span>${totalComm} komentar terdeteksi</span><span class="note">Terhubung live ke Zernio (sesi PIN sementara)</span>`;
+    if (!list.length) {
+      $("c-posts").innerHTML = '<div class="empty">Tidak ada konten yang cocok dengan filter.</div>';
+      return;
+    }
+    $("c-posts").innerHTML = list.map((p) => {
+      const sel = selectedPost && selectedPost.id === p.id && selectedPost.accountId === p.accountId;
+      const cap = (p.content || "(tanpa caption)").replace(/\s+/g, " ").slice(0, 90);
+      return `<button type="button" class="cpost" data-cid="${esc(p.id)}" data-aid="${esc(p.accountId)}" aria-selected="${sel}">
+        <div class="cpost-top">
+          <span><span class="tag">${p.platform === "instagram" ? "IG" : "TikTok"}</span><small class="m" style="display:inline">${esc(fmtDt(p.createdTime))}</small></span>
+          <span class="pill ${p.commentCount > 0 ? "" : "flat"}"><span class="dot"></span>${fmt(p.commentCount || 0)}</span>
+        </div>
+        <div class="cpost-cap">${esc(cap)}</div>
+      </button>`;
+    }).join("");
+  }
+
+  async function loadCommPosts() {
+    if (!activePin) return;
+    $("c-refresh").disabled = true;
+    $("c-posts").innerHTML = '<div class="skel"></div><div class="skel"></div>';
+    try {
+      const res = await callZernio("comments_list_inbox_comments", { limit: 40, sort_by: "date", sort_order: "desc" }, activePin);
+      commPosts = Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+      renderCommPosts();
+      if (!selectedPost) {
+        const firstWithComm = commPosts.find((p) => (p.commentCount || 0) > 0) || commPosts[0];
+        if (firstWithComm) loadPostComments(firstWithComm);
+      } else {
+        const match = commPosts.find((p) => p.id === selectedPost.id && p.accountId === selectedPost.accountId);
+        if (match) loadPostComments(match);
+      }
+    } catch (e) {
+      $("c-status").innerHTML = `<span class="pill bad"><span class="dot"></span>${esc(e.message)}</span>`;
+      $("c-posts").innerHTML = `<div class="empty">${esc(e.message)}</div>`;
+      if (/PIN|401/i.test(e.message)) lockComments();
+    } finally {
+      $("c-refresh").disabled = false;
+    }
+  }
+
+  function hasOwnerReply(c) {
+    if (c.from?.isOwner || /faktagigi/i.test(c.from?.username || "")) return true;
+    return Array.isArray(c.replies) && c.replies.some((r) => r.from?.isOwner || /faktagigi/i.test(r.from?.username || ""));
+  }
+
+  async function loadPostComments(post) {
+    if (!activePin || !post) return;
+    selectedPost = post;
+    renderCommPosts();
+    const cap = (post.content || "(tanpa caption)").replace(/\s+/g, " ").slice(0, 140);
+    $("c-detail").innerHTML = `
+      <div class="comm-head">
+        <div style="min-width:0;flex:1">
+          <div><span class="tag">${post.platform === "instagram" ? "Instagram" : "TikTok"}</span><small class="m" style="display:inline">${esc(fmtDt(post.createdTime))}</small></div>
+          <div style="font-weight:800;margin-top:4px;overflow-wrap:anywhere">${esc(cap)}</div>
+        </div>
+        ${post.permalink ? `<a class="btn ghost" href="${esc(post.permalink)}" target="_blank" rel="noopener" style="text-decoration:none;white-space:nowrap">Buka asli ↗</a>` : ""}
+      </div>
+      <div class="skel"></div><div class="skel"></div>`;
+    try {
+      const res = await callZernio("comments_get_inbox_post_comments", { post_id: post.id, account_id: post.accountId, limit: 40 }, activePin);
+      const list = Array.isArray(res?.comments) ? res.comments : Array.isArray(res?.data) ? res.data : [];
+      const unreplied = list.filter((c) => !hasOwnerReply(c)).length;
+      const headHtml = `
+        <div class="comm-head">
+          <div style="min-width:0;flex:1">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+              <span class="tag">${post.platform === "instagram" ? "Instagram" : "TikTok"}</span>
+              <span class="pill ${unreplied ? "warn" : ""}"><span class="dot"></span>${unreplied ? `${unreplied} belum dibalas` : "Semua sudah dibalas"}</span>
+              <small class="m" style="display:inline">${list.length} komentar dimuat</small>
+            </div>
+            <div style="font-weight:800;margin-top:6px;overflow-wrap:anywhere">${esc(cap)}</div>
+          </div>
+          ${post.permalink ? `<a class="btn ghost" href="${esc(post.permalink)}" target="_blank" rel="noopener" style="text-decoration:none;white-space:nowrap">Buka asli ↗</a>` : ""}
+        </div>`;
+
+      const topComposer = `
+        <div class="citem" style="background:var(--surface)">
+          <div class="citem-top"><b>Tulis komentar baru di konten ini (mis. komentar sematan sumber jurnal)</b></div>
+          <div class="reply-box">
+            <textarea id="top-reply-msg" placeholder="Tulis komentar untuk @faktagigi.id…" maxlength="1000"></textarea>
+            <div class="reply-actions">
+              <span class="note" id="top-reply-st"></span>
+              <button class="btn" type="button" id="top-reply-send">Kirim komentar</button>
+            </div>
+          </div>
+        </div>`;
+
+      const threadHtml = list.length ? `<div class="comm-thread">` + list.map((c) => {
+        const who = c.from?.username || c.from?.name || "Pengguna";
+        const isOwn = c.from?.isOwner || /faktagigi/i.test(who);
+        const needReply = !hasOwnerReply(c);
+        const imgUrl = c.attachment?.imageUrl;
+        const replies = Array.isArray(c.replies) && c.replies.length
+          ? `<div class="creplies">${c.replies.map((r) => {
+              const rwho = r.from?.username || r.from?.name || "Pengguna";
+              const rOwn = r.from?.isOwner || /faktagigi/i.test(rwho);
+              return `<div class="creply"><div class="citem-top"><span class="citem-author">@${esc(rwho)} ${rOwn ? '<span class="tag" style="background:var(--mint-soft)">Pemilik</span>' : ""}</span><small class="m">${esc(fmtDt(r.createdTime))}</small></div><div class="citem-msg">${esc(r.message || "")}</div></div>`;
+            }).join("")}</div>`
+          : "";
+        return `<div class="citem">
+          <div class="citem-top">
+            <span class="citem-author">@${esc(who)} ${isOwn ? '<span class="tag" style="background:var(--mint-soft)">Pemilik</span>' : needReply ? '<span class="tag" style="background:color-mix(in srgb,var(--sun) 45%,transparent)">Belum dibalas</span>' : ""}</span>
+            <small class="m">${esc(fmtDt(c.createdTime))} · ♥ ${fmt(c.likeCount || 0)}</small>
+          </div>
+          <div class="citem-msg">${esc(c.message || "(tanpa teks)")}</div>
+          ${imgUrl ? `<img class="citem-img" src="${esc(imgUrl)}" alt="Lampiran komentar" loading="lazy">` : ""}
+          ${replies}
+          ${c.canReply !== false ? `<div>
+            <button type="button" class="btn ghost open-reply" data-reply-id="${esc(c.id)}" style="padding:5px 12px;font-size:12px;min-height:34px">Balas @${esc(who)}</button>
+            <div class="reply-box" id="rb-${esc(c.id)}" hidden>
+              <textarea placeholder="Tulis balasan untuk @${esc(who)}…" maxlength="1000"></textarea>
+              <div class="reply-actions">
+                <span class="note r-st"></span>
+                <button type="button" class="btn send-reply" data-reply-id="${esc(c.id)}">Kirim balasan</button>
+              </div>
+            </div>
+          </div>` : ""}
+        </div>`;
+      }).join("") + `</div>` : '<div class="empty">Belum ada komentar pada konten ini.</div>';
+
+      $("c-detail").innerHTML = headHtml + threadHtml + topComposer;
+    } catch (e) {
+      $("c-detail").innerHTML = `<div class="empty">${esc(e.message)}</div>`;
+      if (/PIN|401/i.test(e.message)) lockComments();
+    }
+  }
+
+  $("pinForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const val = $("pinInput").value.trim();
+    if (!val) return;
+    $("pinSubmit").disabled = true;
+    $("pinErr").textContent = "Memverifikasi PIN ke server…";
+    try {
+      await callZernio("verify_pin", {}, val);
+      activePin = val;
+      $("pinInput").value = "";
+      $("pinErr").textContent = "";
+      $("comm-lock-card").hidden = true;
+      $("comm-app-card").hidden = false;
+      loadCommPosts();
+    } catch (err) {
+      activePin = "";
+      $("pinErr").textContent = err.message || "PIN salah.";
+      $("pinInput").select();
+    } finally {
+      $("pinSubmit").disabled = false;
+    }
+  });
+
+  $("c-lock").addEventListener("click", lockComments);
+  $("c-refresh").addEventListener("click", loadCommPosts);
+  ["c-plat", "c-sort", "c-only"].forEach((id) => $(id).addEventListener("change", renderCommPosts));
+
+  $("c-posts").addEventListener("click", (e) => {
+    const b = e.target.closest("button.cpost");
+    if (!b) return;
+    const p = commPosts.find((x) => x.id === b.dataset.cid && x.accountId === b.dataset.aid);
+    if (p) loadPostComments(p);
+  });
+
+  $("c-detail").addEventListener("click", async (e) => {
+    const openBtn = e.target.closest("button.open-reply");
+    if (openBtn) {
+      const box = $("rb-" + openBtn.dataset.replyId);
+      if (box) { box.hidden = !box.hidden; if (!box.hidden) box.querySelector("textarea")?.focus(); }
+      return;
+    }
+    const sendBtn = e.target.closest("button.send-reply");
+    if (sendBtn && selectedPost && activePin) {
+      const cid = sendBtn.dataset.replyId;
+      const box = $("rb-" + cid);
+      const ta = box.querySelector("textarea"), st = box.querySelector(".r-st");
+      const msg = ta.value.trim();
+      if (!msg) { st.textContent = "Isi balasan terlebih dahulu."; return; }
+      sendBtn.disabled = true; st.textContent = "Mengirim ke " + (selectedPost.platform === "instagram" ? "Instagram…" : "TikTok…");
+      try {
+        await callZernio("comments_reply_to_inbox_post", { post_id: selectedPost.id, account_id: selectedPost.accountId, comment_id: cid, message: msg }, activePin);
+        ta.value = "";
+        await loadPostComments(selectedPost);
+      } catch (err) {
+        st.textContent = "Gagal: " + err.message;
+        sendBtn.disabled = false;
+      }
+      return;
+    }
+    if (e.target.id === "top-reply-send" && selectedPost && activePin) {
+      const ta = $("top-reply-msg"), st = $("top-reply-st"), btn = e.target;
+      const msg = ta.value.trim();
+      if (!msg) { st.textContent = "Isi komentar terlebih dahulu."; return; }
+      btn.disabled = true; st.textContent = "Mengirim komentar…";
+      try {
+        await callZernio("comments_reply_to_inbox_post", { post_id: selectedPost.id, account_id: selectedPost.accountId, message: msg }, activePin);
+        ta.value = "";
+        await loadPostComments(selectedPost);
+      } catch (err) {
+        st.textContent = "Gagal: " + err.message;
+        btn.disabled = false;
+      }
+    }
+  });
 
   bootPlan();
   refreshAll(false);

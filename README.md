@@ -18,6 +18,7 @@ git commit -m "feat: insight faktagigi v2 realtime zernio dashboard"
 Di **Vercel Dashboard**:
 1. **Add New Project** → pilih repo GitHub ini.
 2. **Environment Variables** → tambahkan:
-   - Name: `ZERNIO_API_KEY`
-   - Value: API key Zernio kamu (`.env.local` otomatis diabaikan `.gitignore` agar aman).
+   - `ZERNIO_API_KEY` = API key Zernio kamu
+   - `ADMIN_PASSCODE` = PIN untuk membuka & membalas tab **Komentar** (divalidasi di backend, tidak pernah tersimpan di frontend)
+   *(File `.env.local` otomatis diabaikan `.gitignore` agar aman.)*
 3. Klik **Deploy** — selesai! URL utama langsung membuka `Insight faktagigiV2.html` dengan data Zernio realtime.
