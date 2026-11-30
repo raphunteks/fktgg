@@ -123,6 +123,41 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
 .skel{height:14px;border-radius:7px;background:var(--grid);margin:8px 0}
 .mono{font-family:var(--mono);font-size:12px}
 .filters{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:12px}
+
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+@media (max-width:980px){.grid3{grid-template-columns:1fr}}
+.donut-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center}
+.donut-wrap svg{width:172px;height:172px;flex:0 0 auto}
+.donut-leg{display:grid;gap:8px;font-size:13px;min-width:130px;flex:1}
+.donut-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.donut-row span{display:inline-flex;align-items:center;gap:7px;color:var(--ink);font-weight:600}
+.donut-row i{width:10px;height:10px;border-radius:3px;display:inline-block;flex:0 0 auto}
+.donut-row b{font-variant-numeric:tabular-nums}
+.top-row{display:grid;gap:4px;margin:10px 0}
+.top-meta{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}
+.top-meta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-bar{height:10px;border-radius:6px;background:var(--grid);overflow:hidden}
+.top-bar i{display:block;height:100%;border-radius:6px}
+.wf{display:block;width:100%;min-width:760px;height:auto;font-family:var(--body)}
+.wf .h{font-family:var(--display);font-weight:900;font-size:24px;fill:var(--ink)}
+.wf .band{fill:var(--surface);stroke:var(--line)}
+.wf .bnum{font-family:var(--display);font-weight:900;font-size:30px;fill:var(--mint)}
+.wf .bname{font-weight:800;font-size:14px;fill:var(--ink);letter-spacing:.02em}
+.wf .box{stroke-width:1.5}
+.wf .t1{font-weight:800;font-size:13.5px;fill:var(--ink)}
+.wf .t2{font-weight:500;font-size:11px;fill:var(--muted)}
+.wf .n-c .box{fill:var(--mint-soft);stroke:var(--mint)} .wf .n-c .tick{fill:var(--mint)}
+.wf .n-u .box{fill:color-mix(in srgb,var(--sun) 24%,var(--surface));stroke:#C99A00} .wf .n-u .tick{fill:#C99A00}
+.wf .n-t .box{fill:color-mix(in srgb,var(--violet) 12%,var(--surface));stroke:var(--violet)} .wf .n-t .tick{fill:var(--violet)}
+.wf .n-g .box{fill:color-mix(in srgb,var(--coral) 14%,var(--surface));stroke:var(--coral);stroke-dasharray:5 4} .wf .n-g .tick{fill:var(--coral)}
+.wf .arr{fill:none;stroke:var(--muted);stroke-width:1.8;marker-end:url(#ah)}
+.wf .loop{fill:none;stroke:var(--mint);stroke-width:2;stroke-dasharray:6 5;marker-end:url(#ah)}
+.wf .looplbl{font-size:11px;font-weight:700;fill:var(--mint)}
+.wf .ahead{fill:var(--muted)}
+.wfwrap{overflow-x:auto}
+.port{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}
+.port .card h3{color:var(--mint)}
+.port ul{margin:0;padding-left:18px;display:grid;gap:6px;font-size:14px}
 </style>
 </head>
 <body>
@@ -156,6 +191,7 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
     <button class="tab" role="tab" data-tab="rencana" type="button">Rencana</button>
     <button class="tab" role="tab" data-tab="bank" type="button">Bank topik</button>
     <button class="tab" role="tab" data-tab="fyp" type="button">Ramuan FYP</button>
+    <button class="tab" role="tab" data-tab="alur" type="button">Workflow</button>
   </nav>
 
   <!-- RINGKASAN -->
@@ -172,6 +208,20 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
         <div id="upcoming"><div class="skel"></div></div>
         <h3 style="margin-top:18px">Per platform</h3>
         <div id="split"><div class="skel"></div></div>
+      </section>
+    </div>
+    <div class="grid3">
+      <section class="card" aria-labelledby="h-pie-plat">
+        <div class="card-head"><h2 id="h-pie-plat">Porsi platform</h2><span class="note">Tayangan IG vs TikTok</span></div>
+        <div id="pie-plat"><div class="skel"></div><div class="skel"></div></div>
+      </section>
+      <section class="card" aria-labelledby="h-pie-eng">
+        <div class="card-head"><h2 id="h-pie-eng">Komposisi interaksi</h2><span class="note">Suka · bagikan · simpan · komentar</span></div>
+        <div id="pie-eng"><div class="skel"></div><div class="skel"></div></div>
+      </section>
+      <section class="card" aria-labelledby="h-top5">
+        <div class="card-head"><h2 id="h-top5">Top 5 konten</h2><span class="note">Berdasarkan tayangan</span></div>
+        <div id="top5"><div class="skel"></div><div class="skel"></div></div>
       </section>
     </div>
     <section class="card" aria-labelledby="h-best">
@@ -252,6 +302,28 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
       <div class="outlook" id="outlook" style="margin-top:14px"></div>
     </section>
   </section>
+
+  <!-- WORKFLOW -->
+  <section class="panel" id="p-alur" role="tabpanel" hidden>
+    <section class="card"><div class="wfwrap"><svg class="wf" viewBox="0 0 1000 1028" role="img" aria-label="Diagram alur produksi faktagigi.id dalam enam fase: rencana, riset, naskah, produksi, publikasi, evaluasi"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ahead"/></marker></defs><text class="h" x="14" y="34">Alur produksi @faktagigi.id</text><text class="t2" x="14" y="54">Satu episode, dari tren sampai evaluasi. Aturan tetap: jurnal internasional + nasional + textbook → humanizer.</text><rect class="band" x="8" y="92" width="958" height="116" rx="18"/><text class="bnum" x="30" y="146.0">1</text><text class="bname" x="30" y="168.0">Rencana</text><g class="n-c"><title>Claude: Tren 30 hari, last30days · WebSearch</title><rect class="box" x="132.0" y="114" width="186.5" height="72" rx="12"/><rect class="tick" x="132.0" y="114" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="138">Tren 30 hari</text><text class="t2" x="146.0" y="156">last30days · WebSearch</text></g><g class="n-c"><title>Claude: Bank topik, rotasi 3–5 bidang/minggu</title><rect class="box" x="340.5" y="114" width="186.5" height="72" rx="12"/><rect class="tick" x="340.5" y="114" width="6" height="72" rx="3"/><text class="t1" x="354.5" y="138">Bank topik</text><text class="t2" x="354.5" y="156">rotasi 3–5 bidang/minggu</text></g><g class="n-t"><title>Otomatis: Cek duplikat, penjaga mitos di dashboard</title><rect class="box" x="549.0" y="114" width="186.5" height="72" rx="12"/><rect class="tick" x="549.0" y="114" width="6" height="72" rx="3"/><text class="t1" x="563.0" y="138">Cek duplikat</text><text class="t2" x="563.0" y="156">penjaga mitos di dashboard</text></g><g class="n-u"><title>Kamu: Pilih episode, topik + audiens</title><rect class="box" x="757.5" y="114" width="186.5" height="72" rx="12"/><rect class="tick" x="757.5" y="114" width="6" height="72" rx="3"/><text class="t1" x="771.5" y="138">Pilih episode</text><text class="t2" x="771.5" y="156">topik + audiens</text></g><rect class="band" x="8" y="242" width="958" height="116" rx="18"/><text class="bnum" x="30" y="296.0">2</text><text class="bname" x="30" y="318.0">Riset</text><g class="n-c"><title>Claude: Jurnal internasional, PubMed · ScienceDirect · EBSCOhost Unhas · SciSpace</title><rect class="box" x="132.0" y="264" width="186.5" height="72" rx="12"/><rect class="tick" x="132.0" y="264" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="288">Jurnal internasional</text><text class="t2" x="146.0" y="306">PubMed · ScienceDirect ·</text><text class="t2" x="146.0" y="319.5">EBSCOhost Unhas · SciSpace</text></g><g class="n-c"><title>Claude: Jurnal nasional, SINTA · Garuda · OJS kampus</title><rect class="box" x="340.5" y="264" width="186.5" height="72" rx="12"/><rect class="tick" x="340.5" y="264" width="6" height="72" rx="3"/><text class="t1" x="354.5" y="288">Jurnal nasional</text><text class="t2" x="354.5" y="306">SINTA · Garuda · OJS</text><text class="t2" x="354.5" y="319.5">kampus</text></g><g class="n-c"><title>Claude: Textbook, edisi · bab · halaman</title><rect class="box" x="549.0" y="264" width="186.5" height="72" rx="12"/><rect class="tick" x="549.0" y="264" width="6" height="72" rx="3"/><text class="t1" x="563.0" y="288">Textbook</text><text class="t2" x="563.0" y="306">edisi · bab · halaman</text></g><g class="n-c"><title>Claude: Tabel Bukti, klaim ↔ DOI ↔ angka</title><rect class="box" x="757.5" y="264" width="186.5" height="72" rx="12"/><rect class="tick" x="757.5" y="264" width="6" height="72" rx="3"/><text class="t1" x="771.5" y="288">Tabel Bukti</text><text class="t2" x="771.5" y="306">klaim ↔ DOI ↔ angka</text></g><rect class="band" x="8" y="392" width="958" height="116" rx="18"/><text class="bnum" x="30" y="446.0">3</text><text class="bname" x="30" y="468.0">Naskah</text><g class="n-c"><title>Claude: Alur dinamis, dari bentuk bukti</title><rect class="box" x="132.0" y="414" width="144.8" height="72" rx="12"/><rect class="tick" x="132.0" y="414" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="438">Alur dinamis</text><text class="t2" x="146.0" y="456">dari bentuk bukti</text></g><g class="n-c"><title>Claude: Naskah VO, ≈2,35 kata/detik</title><rect class="box" x="298.8" y="414" width="144.8" height="72" rx="12"/><rect class="tick" x="298.8" y="414" width="6" height="72" rx="3"/><text class="t1" x="312.8" y="438">Naskah VO</text><text class="t2" x="312.8" y="456">≈2,35 kata/detik</text></g><g class="n-c"><title>Claude: Humanizer, angka &amp; klaim tetap</title><rect class="box" x="465.6" y="414" width="144.8" height="72" rx="12"/><rect class="tick" x="465.6" y="414" width="6" height="72" rx="3"/><text class="t1" x="479.6" y="438">Humanizer</text><text class="t2" x="479.6" y="456">angka &amp; klaim tetap</text></g><g class="n-c"><title>Claude: Caption FYP, keyword ≤150 karakter</title><rect class="box" x="632.4" y="414" width="144.8" height="72" rx="12"/><rect class="tick" x="632.4" y="414" width="6" height="72" rx="3"/><text class="t1" x="646.4" y="438">Caption FYP</text><text class="t2" x="646.4" y="456">keyword ≤150</text><text class="t2" x="646.4" y="469.5">karakter</text></g><g class="n-g"><title>Gerbang: Kamu setujui, gerbang 1</title><rect class="box" x="799.2" y="414" width="144.8" height="72" rx="12"/><rect class="tick" x="799.2" y="414" width="6" height="72" rx="3"/><text class="t1" x="813.2" y="438">Kamu setujui</text><text class="t2" x="813.2" y="456">gerbang 1</text></g><rect class="band" x="8" y="542" width="958" height="116" rx="18"/><text class="bnum" x="30" y="596.0">4</text><text class="bname" x="30" y="618.0">Produksi</text><g class="n-u"><title>Kamu: VO Selina, kirim MP3</title><rect class="box" x="132.0" y="564" width="144.8" height="72" rx="12"/><rect class="tick" x="132.0" y="564" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="588">VO Selina</text><text class="t2" x="146.0" y="606">kirim MP3</text></g><g class="n-t"><title>Otomatis: Sinkron per kata, silencedetect + DP</title><rect class="box" x="298.8" y="564" width="144.8" height="72" rx="12"/><rect class="tick" x="298.8" y="564" width="6" height="72" rx="3"/><text class="t1" x="312.8" y="588">Sinkron per kata</text><text class="t2" x="312.8" y="606">silencedetect + DP</text></g><g class="n-c"><title>Claude: Remotion 2.5D, 9:16 · 60–120 dtk</title><rect class="box" x="465.6" y="564" width="144.8" height="72" rx="12"/><rect class="tick" x="465.6" y="564" width="6" height="72" rx="3"/><text class="t1" x="479.6" y="588">Remotion 2.5D</text><text class="t2" x="479.6" y="606">9:16 · 60–120 dtk</text></g><g class="n-t"><title>Otomatis: QA terukur, contact sheet · −14 LUFS</title><rect class="box" x="632.4" y="564" width="144.8" height="72" rx="12"/><rect class="tick" x="632.4" y="564" width="6" height="72" rx="3"/><text class="t1" x="646.4" y="588">QA terukur</text><text class="t2" x="646.4" y="606">contact sheet · −14</text><text class="t2" x="646.4" y="619.5">LUFS</text></g><g class="n-t"><title>Otomatis: Render + sampul, MP4 · 720p · cover</title><rect class="box" x="799.2" y="564" width="144.8" height="72" rx="12"/><rect class="tick" x="799.2" y="564" width="6" height="72" rx="3"/><text class="t1" x="813.2" y="588">Render + sampul</text><text class="t2" x="813.2" y="606">MP4 · 720p · cover</text></g><rect class="band" x="8" y="692" width="958" height="116" rx="18"/><text class="bnum" x="30" y="746.0">5</text><text class="bname" x="30" y="768.0">Publikasi</text><g class="n-g"><title>Gerbang: Kamu konfirmasi, akun · caption · jam</title><rect class="box" x="132.0" y="714" width="186.5" height="72" rx="12"/><rect class="tick" x="132.0" y="714" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="738">Kamu konfirmasi</text><text class="t2" x="146.0" y="756">akun · caption · jam</text></g><g class="n-t"><title>Otomatis: Zernio, IG + TikTok · sampul · label AI</title><rect class="box" x="340.5" y="714" width="186.5" height="72" rx="12"/><rect class="tick" x="340.5" y="714" width="6" height="72" rx="3"/><text class="t1" x="354.5" y="738">Zernio</text><text class="t2" x="354.5" y="756">IG + TikTok · sampul ·</text><text class="t2" x="354.5" y="769.5">label AI</text></g><g class="n-t"><title>Otomatis: Tayang, 5–15 mnt sebelum jam ramai</title><rect class="box" x="549.0" y="714" width="186.5" height="72" rx="12"/><rect class="tick" x="549.0" y="714" width="6" height="72" rx="3"/><text class="t1" x="563.0" y="738">Tayang</text><text class="t2" x="563.0" y="756">5–15 mnt sebelum jam ramai</text></g><g class="n-u"><title>Kamu: Satu jam pertama, balas · sematkan sumber</title><rect class="box" x="757.5" y="714" width="186.5" height="72" rx="12"/><rect class="tick" x="757.5" y="714" width="6" height="72" rx="3"/><text class="t1" x="771.5" y="738">Satu jam pertama</text><text class="t2" x="771.5" y="756">balas · sematkan sumber</text></g><rect class="band" x="8" y="842" width="958" height="116" rx="18"/><text class="bnum" x="30" y="896.0">6</text><text class="bname" x="30" y="918.0">Evaluasi</text><g class="n-t"><title>Otomatis: Dashboard 48 jam, Skor FYP · simpan · bagikan</title><rect class="box" x="132.0" y="864" width="256.0" height="72" rx="12"/><rect class="tick" x="132.0" y="864" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="888">Dashboard 48 jam</text><text class="t2" x="146.0" y="906">Skor FYP · simpan · bagikan</text></g><g class="n-c"><title>Claude: Analisis Claude, apa berhasil, apa lemah</title><rect class="box" x="410.0" y="864" width="256.0" height="72" rx="12"/><rect class="tick" x="410.0" y="864" width="6" height="72" rx="3"/><text class="t1" x="424.0" y="888">Analisis Claude</text><text class="t2" x="424.0" y="906">apa berhasil, apa lemah</text></g><g class="n-u"><title>Kamu: Keputusan, lanjutan · uji hook · jam lain</title><rect class="box" x="688.0" y="864" width="256.0" height="72" rx="12"/><rect class="tick" x="688.0" y="864" width="6" height="72" rx="3"/><text class="t1" x="702.0" y="888">Keputusan</text><text class="t2" x="702.0" y="906">lanjutan · uji hook · jam lain</text></g><path class="arr" d="M320.5 150.0 L337.5 150.0"/><path class="arr" d="M529.0 150.0 L546.0 150.0"/><path class="arr" d="M737.5 150.0 L754.5 150.0"/><path class="arr" d="M320.5 300.0 L337.5 300.0"/><path class="arr" d="M529.0 300.0 L546.0 300.0"/><path class="arr" d="M737.5 300.0 L754.5 300.0"/><path class="arr" d="M278.8 450.0 L295.8 450.0"/><path class="arr" d="M445.6 450.0 L462.6 450.0"/><path class="arr" d="M612.4 450.0 L629.4 450.0"/><path class="arr" d="M779.2 450.0 L796.2 450.0"/><path class="arr" d="M278.8 600.0 L295.8 600.0"/><path class="arr" d="M445.6 600.0 L462.6 600.0"/><path class="arr" d="M612.4 600.0 L629.4 600.0"/><path class="arr" d="M779.2 600.0 L796.2 600.0"/><path class="arr" d="M320.5 750.0 L337.5 750.0"/><path class="arr" d="M529.0 750.0 L546.0 750.0"/><path class="arr" d="M737.5 750.0 L754.5 750.0"/><path class="arr" d="M390.0 900.0 L407.0 900.0"/><path class="arr" d="M668.0 900.0 L685.0 900.0"/><path class="arr" d="M850.8 188 L850.8 225.0 L225.2 225.0 L225.2 261"/><path class="arr" d="M850.8 338 L850.8 375.0 L204.4 375.0 L204.4 411"/><path class="arr" d="M871.6 488 L871.6 525.0 L204.4 525.0 L204.4 561"/><path class="arr" d="M871.6 638 L871.6 675.0 L225.2 675.0 L225.2 711"/><path class="arr" d="M850.8 788 L850.8 825.0 L260.0 825.0 L260.0 861"/><path class="loop" d="M946.0 900.0 L988 900.0 L988 80 L225.2 80 L225.2 111"/><text class="looplbl" x="978" y="490.0" transform="rotate(-90 978 490.0)" text-anchor="middle">umpan balik → topik berikutnya</text><g class="n-c"><rect class="box" x="14" y="984" width="22" height="16" rx="5"/><rect class="tick" x="14" y="984" width="5" height="16" rx="2"/></g><text class="t2" x="44" y="996">Claude</text><g class="n-u"><rect class="box" x="134" y="984" width="22" height="16" rx="5"/><rect class="tick" x="134" y="984" width="5" height="16" rx="2"/></g><text class="t2" x="164" y="996">Kamu</text><g class="n-t"><rect class="box" x="254" y="984" width="22" height="16" rx="5"/><rect class="tick" x="254" y="984" width="5" height="16" rx="2"/></g><text class="t2" x="284" y="996">Otomatis</text><g class="n-g"><rect class="box" x="374" y="984" width="22" height="16" rx="5"/><rect class="tick" x="374" y="984" width="5" height="16" rx="2"/></g><text class="t2" x="404" y="996">Gerbang</text></svg></div></section>
+    <div class="port">
+      <section class="card"><h3>Pakai di akun Claude lain</h3><ul>
+        <li><b>Skill</b>: unggah <span class="mono">faktagigi-motion.zip</span> di Customize → Skills (Free &amp; Pro bisa; code execution harus aktif).</li>
+        <li><b>Project</b>: buat Project "EDUKASI MOTION", unggah isi folder <span class="mono">project-docs</span>, tempel <span class="mono">INSTRUKSI-PROJECT.md</span>. Free maks. 5 project.</li>
+        <li><b>Konteks</b>: tempel <span class="mono">KONTEKS-MEMORI.md</span> ke memori/preferensi akun itu.</li>
+      </ul></section>
+      <section class="card"><h3>Konektor</h3><ul>
+        <li>Zernio, ElevenLabs, PubMed disambungkan ulang per akun.</li>
+        <li>Akun Free dibatasi 1 konektor kustom: pilih Zernio (jadwal + insight).</li>
+        <li>Dashboard ini membaca Zernio milik yang membuka; bagikan lewat menu Share.</li>
+      </ul></section>
+      <section class="card"><h3>Semua ada di folder</h3><ul>
+        <li><span class="mono">EDUKASI GIGI (MOTION)/KIT-PINDAH-AKUN/</span></li>
+        <li>Mulai dari <span class="mono">00-MULAI-DI-SINI.md</span>.</li>
+        <li>Kode Remotion, logo, sampul, otomasi tetap di folder masing-masing.</li>
+      </ul></section>
+    </div>
+  </section>
 </div>
 
 <script>
@@ -277,7 +349,7 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
   let plan = [];
 
   // ---------- tabs (hash routing) ----------
-  const TABS = ["ringkasan", "konten", "rencana", "bank", "fyp"];
+  const TABS = ["ringkasan", "konten", "rencana", "bank", "fyp", "alur"];
   function showTab() {
     const h = location.hash.slice(1);
     const cur = TABS.includes(h) ? h : "ringkasan";
@@ -327,7 +399,7 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
 
   async function loadAccount() {
     Object.keys(state).forEach((k) => (state[k] = null));
-    ["daily", "posts"].forEach((id) => ($(id).innerHTML = '<div class="skel"></div><div class="skel"></div>'));
+    ["daily", "posts", "pie-plat", "pie-eng", "top5"].forEach((id) => ($(id).innerHTML = '<div class="skel"></div><div class="skel"></div>'));
     $("heat").innerHTML = '<div class="skel"></div>'; $("tops").innerHTML = ""; $("outlook").textContent = "";
     const isCombo = acctId.startsWith("profile:");
     const scope = isCombo ? { profile_id: acctId.slice(8) } : { account_id: acctId };
@@ -335,13 +407,13 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
 
     const jobs = [
       callZernio("analytics_get_daily_metrics", { ...scope, from_date: isoDay(range), to_date: isoDay(0) })
-        .then((p) => { state.daily = p; renderDaily(); renderKpis(); renderSplit(); })
+        .then((p) => { state.daily = p; renderDaily(); renderKpis(); renderSplit(); renderPies(); })
         .catch((e) => sectionError("daily", e)),
       callZernio("analytics_get_daily_metrics", { ...scope, from_date: isoDay(range * 2), to_date: isoDay(range + 1) })
         .then((p) => { state.prev = p; renderKpis(); })
         .catch(() => {}),
       callZernio("analytics_get_analytics", { ...scope, from_date: isoDay(range), to_date: isoDay(0), limit: 40, sort_by: "date", order: "desc" })
-        .then((p) => { state.posts = p; renderPosts(); renderKpis(); renderPlanAll(); })
+        .then((p) => { state.posts = p; renderPosts(); renderKpis(); renderTop5(); renderPlanAll(); })
         .catch((e) => sectionError("posts", e)),
       callZernio("analytics_get_best_time_to_post", { ...scope })
         .then((p) => { state.best = p; renderHeat(); })
@@ -379,6 +451,59 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
     ];
     $("kpis").innerHTML = cells.map(([c, l, v, h, d]) => `<div class="kpi ${c}"><div class="l">${l}</div><div class="v">${v}</div>${h ? `<div class="h">${h}</div>` : ""}${d}</div>`).join("");
     $("ask").disabled = !(state.daily || state.posts);
+  }
+
+
+  // ---------- Pie / Donut & Top 5 charts (Ringkasan) ----------
+  function donutSvg(items, totalLabel, centerSub) {
+    const total = items.reduce((s, x) => s + (x.value || 0), 0);
+    if (!total) return '<div class="empty">Belum ada data di rentang ini.</div>';
+    const R = 64, C = 2 * Math.PI * R;
+    let off = 0;
+    const arcs = items.filter((x) => x.value > 0).map((x) => {
+      const frac = x.value / total, len = frac * C;
+      const seg = `<circle cx="86" cy="86" r="${R}" fill="none" stroke="${x.color}" stroke-width="24" stroke-dasharray="${len.toFixed(2)} ${(C - len).toFixed(2)}" stroke-dashoffset="${(-off).toFixed(2)}" transform="rotate(-90 86 86)"><title>${esc(x.label)}: ${fmt(x.value)} (${pct(frac * 100, 1)})</title></circle>`;
+      off += len;
+      return seg;
+    }).join("");
+    const leg = items.map((x) => {
+      const p = total ? (x.value / total) * 100 : 0;
+      return `<div class="donut-row"><span><i style="background:${x.color}"></i>${esc(x.label)}</span><b>${fmt(x.value)} <small class="m" style="display:inline">(${pct(p, 0)})</small></b></div>`;
+    }).join("");
+    return `<div class="donut-wrap"><svg viewBox="0 0 172 172" role="img" aria-label="${esc(centerSub)}"><circle cx="86" cy="86" r="${R}" fill="none" stroke="var(--grid)" stroke-width="24"/>${arcs}<text x="86" y="84" text-anchor="middle" font-family="var(--display)" font-weight="900" font-size="22" fill="var(--ink)">${esc(totalLabel)}</text><text x="86" y="102" text-anchor="middle" font-size="11" font-weight="700" fill="var(--muted)">${esc(centerSub)}</text></svg><div class="donut-leg">${leg}</div></div>`;
+  }
+
+  function renderPies() {
+    const pb = state.daily?.platformBreakdown || [];
+    const igV = pb.find((x) => x.platform === "instagram")?.views || 0;
+    const ttV = pb.find((x) => x.platform === "tiktok")?.views || 0;
+    $("pie-plat").innerHTML = donutSvg(
+      [{ label: "Instagram", value: igV, color: "var(--mint)" }, { label: "TikTok", value: ttV, color: "var(--ink)" }],
+      fmt(igV + ttV), "tayangan"
+    );
+    const t = state.daily?.totals || {};
+    const totEng = eng(t);
+    $("pie-eng").innerHTML = donutSvg(
+      [
+        { label: "Suka", value: t.likes || 0, color: "var(--mint)" },
+        { label: "Bagikan", value: t.shares || 0, color: "var(--violet)" },
+        { label: "Disimpan", value: t.saves || 0, color: "var(--sun)" },
+        { label: "Komentar", value: t.comments || 0, color: "var(--coral)" },
+      ],
+      fmt(totEng), "interaksi"
+    );
+  }
+
+  function renderTop5() {
+    const rows = postRows().filter((r) => r.p.mediaProductType !== "STORY" && (r.views || 0) > 0)
+      .sort((a, b) => (b.views || 0) - (a.views || 0)).slice(0, 5);
+    if (!rows.length) { $("top5").innerHTML = '<div class="empty">Belum ada data konten.</div>'; return; }
+    const max = Math.max(1, rows[0].views || 1);
+    $("top5").innerHTML = rows.map((r) => {
+      const p = r.p, cap = (p.content || "(tanpa caption)").replace(/\s+/g, " ").slice(0, 38);
+      const col = p.platform === "tiktok" ? "var(--ink)" : "var(--mint)";
+      return `<div class="top-row"><div class="top-meta"><span><span class="tag">${p.platform === "instagram" ? "IG" : "TT"}</span>${esc(cap)}</span><b>${fmt(r.views)}</b></div><div class="top-bar"><i style="width:${((r.views || 0) / max) * 100}%;background:${col}"></i></div></div>`;
+    }).join("");
   }
 
   function renderSplit() {
