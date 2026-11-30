@@ -1,0 +1,245 @@
+#!/usr/bin/env node
+// @ts-check
+import fs from 'node:fs';
+import path from 'node:path';
+import {spawn} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright-core';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const PORT = Number(process.env.E2E_PORT || 3477);
+const BASE = `http://127.0.0.1:${PORT}`;
+const SCREENSHOT_DIR = process.env.E2E_SHOT_DIR || '';
+
+// Read PIN from local .env.local (never hardcoded in repo)
+let adminPin = process.env.ADMIN_PASSCODE || '';
+if (!adminPin) {
+  const envPath = path.join(ROOT, '.env.local');
+  if (fs.existsSync(envPath)) {
+    const m = fs.readFileSync(envPath, 'utf8').match(/^\s*ADMIN_PASSCODE\s*=\s*(.+)\s*$/m);
+    if (m) adminPin = m[1].trim().replace(/^["']|["']$/g, '');
+  }
+}
+if (!adminPin) {
+  console.error('FAIL: ADMIN_PASSCODE not found in env or .env.local');
+  process.exit(1);
+}
+
+/** @param {number} ms */
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function waitForServer() {
+  for (let i = 0; i < 40; i++) {
+    try {
+      const r = await fetch(BASE + '/favicon.svg');
+      if (r.ok) return;
+    } catch {}
+    await sleep(250);
+  }
+  throw new Error('Dev server did not start in time');
+}
+
+const server = spawn(process.execPath, [path.join(ROOT, 'dev-server.mjs')], {
+  cwd: ROOT,
+  env: {...process.env, PORT: String(PORT)},
+  stdio: ['ignore', 'pipe', 'pipe'],
+});
+
+const TABS = ['ringkasan', 'konten', 'komentar', 'rencana', 'bank', 'fyp', 'alur'];
+const VIEWPORTS = [
+  {name: 'desktop', width: 1440, height: 900},
+  {name: 'tablet', width: 768, height: 1024},
+  {name: 'mobile', width: 375, height: 812},
+];
+
+let failed = false;
+
+/** @param {string} msg */
+function fail(msg) {
+  failed = true;
+  console.error('FAIL:', msg);
+}
+
+/**
+ * Audit every visible card/KPI/comment box on current tab for offside text or horizontal page overflow.
+ * @param {import('playwright-core').Page} page
+ * @param {string} label
+ */
+async function auditGeometry(page, label) {
+  const issues = await page.evaluate(() => {
+    /** @type {string[]} */
+    const errs = [];
+    const docOverflow = document.documentElement.scrollWidth - window.innerWidth;
+    if (docOverflow > 1) {
+      errs.push(`Page horizontal overflow: scrollWidth=${document.documentElement.scrollWidth} > innerWidth=${window.innerWidth}`);
+    }
+
+    const scrollSkip = (/** @type {Element} */ el) =>
+      Boolean(el.closest('.tbl, .chart, .heat, .wfwrap, svg'));
+
+    // Check every visible card-like container for children overflowing horizontally beyond container bounds
+    const containers = document.querySelectorAll('.kpi, .card, .citem, .creply, .cpost, .week, .banner');
+    for (const box of containers) {
+      const style = getComputedStyle(box);
+      if (style.display === 'none' || style.visibility === 'hidden') continue;
+      const br = box.getBoundingClientRect();
+      if (br.width === 0 || br.height === 0) continue;
+
+      if (br.right > window.innerWidth + 1.5) {
+        errs.push(`Container offside viewport (${box.className}): right=${Math.round(br.right)} > vw=${window.innerWidth}`);
+      }
+
+      const nodes = box.querySelectorAll('div, span, p, h1, h2, h3, h4, small, b, a, button, li, img');
+      for (const el of nodes) {
+        if (scrollSkip(el)) continue;
+        const es = getComputedStyle(el);
+        if (es.display === 'none' || es.visibility === 'hidden') continue;
+        const er = el.getBoundingClientRect();
+        if (er.width === 0 || er.height === 0) continue;
+
+        // Check actual bounding box exceeds parent card right edge
+        if (er.right > br.right + 2) {
+          const txt = (el.textContent || '').trim().slice(0, 40);
+          errs.push(`Offside child inside .${box.className}: "${txt}" right=${Math.round(er.right)} > box=${Math.round(br.right)}`);
+        }
+
+        // Check hidden-overflow clipping of non-ellipsis text elements (e.g. KPI subtext)
+        const allowEllipsis = es.textOverflow === 'ellipsis' || es.overflowX === 'auto' || es.overflowX === 'scroll';
+        if (!allowEllipsis && el.scrollWidth > el.clientWidth + 3 && el.clientWidth > 0) {
+          const txt = (el.textContent || '').trim().slice(0, 50);
+          errs.push(`Text clipped/overflowing inside <${el.tagName.toLowerCase()} class="${el.className}">: scrollW=${el.scrollWidth} > clientW=${el.clientWidth} "${txt}"`);
+        }
+      }
+    }
+    return errs;
+  });
+
+  if (issues.length) {
+    for (const i of issues.slice(0, 12)) fail(`[${label}] ${i}`);
+  } else {
+    console.log(`PASS: Geometry & overflow clean [${label}]`);
+  }
+}
+
+try {
+  await waitForServer();
+  console.log(`Server ready at ${BASE}`);
+
+  // 1. Backend SSRF & Media proxy checks
+  const ssrfResp = await fetch(`${BASE}/api/media?url=${encodeURIComponent('http://127.0.0.1:3477/api/zernio')}`);
+  if (ssrfResp.status !== 400) fail(`SSRF guard expected 400, got ${ssrfResp.status}`);
+  else console.log('PASS: /api/media SSRF guard blocks localhost (400)');
+
+  const badHostResp = await fetch(`${BASE}/api/media?url=${encodeURIComponent('https://evil.example.com/a.jpg')}`);
+  if (badHostResp.status !== 400) fail(`Host allowlist expected 400, got ${badHostResp.status}`);
+  else console.log('PASS: /api/media host allowlist blocks untrusted domain (400)');
+
+  // 2. Launch Playwright Chromium (system Chrome)
+  const browser = await chromium.launch({channel: 'chrome', headless: true});
+
+  for (const vp of VIEWPORTS) {
+    const ctx = await browser.newContext({viewport: {width: vp.width, height: vp.height}});
+    const page = await ctx.newPage();
+    /** @type {string[]} */
+    const consoleErrs = [];
+    page.on('pageerror', (e) => consoleErrs.push(e.message));
+
+    await page.goto(BASE, {waitUntil: 'networkidle'});
+    // Wait until KPIs load live numbers
+    await page.waitForFunction(() => {
+      const v = document.querySelector('.kpi.hero .v');
+      return v && v.textContent && v.textContent.trim() !== '—';
+    }, null, {timeout: 20000});
+
+    if (SCREENSHOT_DIR && (vp.name === 'desktop' || vp.name === 'mobile')) {
+      fs.mkdirSync(SCREENSHOT_DIR, {recursive: true});
+      await page.screenshot({path: path.join(SCREENSHOT_DIR, `ringkasan-${vp.name}.png`), fullPage: false});
+    }
+
+    for (const tab of TABS) {
+      await page.click(`.tab[data-tab="${tab}"]`);
+      await page.waitForSelector(`#p-${tab}:not([hidden])`);
+
+      if (tab === 'komentar') {
+        // Test PIN gate: wrong PIN first (desktop only to avoid tripping rate limit across 3 viewports)
+        if (vp.name === 'desktop') {
+          await page.fill('#pinInput', '000');
+          await page.click('#pinSubmit');
+          await page.waitForFunction(() => /salah|ditolak/i.test(document.getElementById('pinErr')?.textContent || ''), null, {timeout: 10000});
+          console.log('PASS: Wrong PIN rejected on UI');
+        }
+
+        // Unlock with valid PIN from .env.local
+        await page.fill('#pinInput', adminPin);
+        await page.click('#pinSubmit');
+        await page.waitForSelector('#comm-app-card:not([hidden])', {timeout: 15000});
+        await page.waitForSelector('#c-posts button.cpost', {timeout: 20000});
+
+        // Click post with most comments (TikTok post containing HEIC + WebP comment photos)
+        await page.selectOption('#c-sort', 'comments');
+        await page.click('#c-posts button.cpost >> nth=0');
+        await page.waitForSelector('.comm-thread .citem', {timeout: 20000});
+
+        // Wait for all comment images to finish loading (including HEIC->JPEG conversion via /api/media)
+        await page.waitForFunction(() => {
+          const imgs = [...document.querySelectorAll('#c-detail img.citem-img')];
+          return imgs.length > 0 && imgs.every((img) => img instanceof HTMLImageElement && img.complete && img.naturalWidth > 0);
+        }, null, {timeout: 45000});
+
+        const imgStats = await page.evaluate(() => {
+          const imgs = [...document.querySelectorAll('img')].filter((i) => {
+            const s = getComputedStyle(i);
+            return s.display !== 'none' && s.visibility !== 'hidden' && i.getBoundingClientRect().width > 0;
+          });
+          return imgs.map((i) => ({
+            src: i.getAttribute('src')?.slice(0, 60) || '',
+            complete: i.complete,
+            naturalWidth: i.naturalWidth,
+            naturalHeight: i.naturalHeight,
+          }));
+        });
+        const broken = imgStats.filter((x) => !x.complete || x.naturalWidth === 0);
+        if (broken.length) {
+          fail(`[${vp.name}:komentar] Broken images: ${JSON.stringify(broken)}`);
+        } else {
+          console.log(`PASS: All ${imgStats.length} visible images rendered cleanly [${vp.name}:komentar]`);
+        }
+
+        if (SCREENSHOT_DIR && (vp.name === 'desktop' || vp.name === 'mobile')) {
+          // Scroll to @kabut_bercerita comment so screenshot proves image renders
+          const kabut = page.locator('.citem', {hasText: 'kabut_bercerita'}).first();
+          if (await kabut.count()) {
+            await kabut.scrollIntoViewIfNeeded();
+            await kabut.screenshot({path: path.join(SCREENSHOT_DIR, `komentar-kabut-${vp.name}.png`)});
+          } else {
+            await page.screenshot({path: path.join(SCREENSHOT_DIR, `komentar-${vp.name}.png`)});
+          }
+        }
+
+        await auditGeometry(page, `${vp.name}:${tab}`);
+
+        // Verify leaving Komentar tab automatically re-locks PIN gate
+        await page.click('.tab[data-tab="ringkasan"]');
+        await page.click('.tab[data-tab="komentar"]');
+        const lockedAgain = await page.locator('#comm-lock-card:not([hidden])').isVisible();
+        if (!lockedAgain) fail(`[${vp.name}] Komentar tab did NOT re-lock after leaving!`);
+        else console.log(`PASS: Komentar auto-relocked on re-entry [${vp.name}]`);
+      } else {
+        await sleep(120);
+        await auditGeometry(page, `${vp.name}:${tab}`);
+      }
+    }
+
+    if (consoleErrs.length) fail(`[${vp.name}] Page errors: ${consoleErrs.join(' | ')}`);
+    await ctx.close();
+  }
+
+  await browser.close();
+} catch (err) {
+  fail(err instanceof Error ? err.stack || err.message : String(err));
+} finally {
+  server.kill('SIGTERM');
+}
+
+if (failed) process.exit(1);
+console.log('ALL PLAYWRIGHT E2E + UI/UX + IMAGE + SECURITY CHECKS PASSED');

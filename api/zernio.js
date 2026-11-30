@@ -1,3 +1,4 @@
+// @ts-check
 import crypto from 'node:crypto';
 
 const PUBLIC_TOOLS = new Set([
@@ -21,12 +22,14 @@ const pinFails = new Map();
 const FAIL_WINDOW_MS = 5 * 60 * 1000;
 const FAIL_MAX = 10;
 
+/** @param {any} req */
 function clientIp(req) {
   const fwd = req.headers?.['x-forwarded-for'];
   if (typeof fwd === 'string' && fwd.trim()) return fwd.split(',')[0].trim();
   return req.socket?.remoteAddress || 'unknown';
 }
 
+/** @param {string} ip */
 function isRateLimited(ip) {
   const now = Date.now();
   const entry = pinFails.get(ip);
@@ -34,6 +37,7 @@ function isRateLimited(ip) {
   return entry.count >= FAIL_MAX;
 }
 
+/** @param {string} ip */
 function recordPinFail(ip) {
   const now = Date.now();
   const entry = pinFails.get(ip);
@@ -44,16 +48,22 @@ function recordPinFail(ip) {
   }
 }
 
+/** @param {string} ip */
 function clearPinFail(ip) {
   pinFails.delete(ip);
 }
 
+/**
+ * @param {string} a
+ * @param {string} b
+ */
 function safeEqual(a, b) {
   const ha = crypto.createHash('sha256').update(String(a)).digest();
   const hb = crypto.createHash('sha256').update(String(b)).digest();
   return crypto.timingSafeEqual(ha, hb);
 }
 
+/** @param {string} raw */
 function parseSseOrJson(raw) {
   const trimmed = raw.trim();
   if (trimmed.startsWith('{')) return JSON.parse(trimmed);
@@ -65,11 +75,12 @@ function parseSseOrJson(raw) {
   throw new Error('Unexpected response format from Zernio MCP');
 }
 
+/** @param {any} rpc */
 function unwrapMcpResult(rpc) {
   if (rpc?.error) throw new Error(rpc.error.message || 'Zernio MCP error');
   let p = rpc?.result ?? rpc;
   if (p?.isError) {
-    const msg = Array.isArray(p.content) ? p.content.map((c) => c.text).join(' ') : 'Zernio tool error';
+    const msg = Array.isArray(p.content) ? p.content.map((/** @type {any} */ c) => c.text).join(' ') : 'Zernio tool error';
     throw new Error(msg);
   }
   for (let i = 0; i < 4; i++) {
@@ -92,6 +103,10 @@ function unwrapMcpResult(rpc) {
   return p;
 }
 
+/**
+ * @param {string} tool
+ * @param {any} args
+ */
 function sanitizeArgs(tool, args) {
   const a = args && typeof args === 'object' ? args : {};
   if (tool === 'comments_reply_to_inbox_post') {
@@ -102,6 +117,7 @@ function sanitizeArgs(tool, args) {
     if (!post_id || post_id.length > 128) throw new Error('post_id tidak valid');
     if (!account_id || account_id.length > 128) throw new Error('account_id tidak valid');
     if (!message || message.length > 1000) throw new Error('Pesan balasan harus 1–1000 karakter');
+    /** @type {Record<string, any>} */
     const clean = {post_id, account_id, message};
     if (comment_id && comment_id.length <= 128) clean.comment_id = comment_id;
     return clean;
@@ -113,6 +129,7 @@ function sanitizeArgs(tool, args) {
     return {post_id, account_id, limit: Math.min(50, Math.max(1, Number(a.limit) || 30))};
   }
   if (tool === 'comments_list_inbox_comments') {
+    /** @type {Record<string, any>} */
     const clean = {
       limit: Math.min(50, Math.max(1, Number(a.limit) || 30)),
       sort_by: a.sort_by === 'comments' ? 'comments' : 'date',
@@ -126,6 +143,10 @@ function sanitizeArgs(tool, args) {
   return a;
 }
 
+/**
+ * @param {any} req
+ * @param {any} res
+ */
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Content-Type-Options', 'nosniff');
@@ -183,7 +204,7 @@ export default async function handler(req, res) {
   try {
     cleanArgs = sanitizeArgs(tool, args);
   } catch (err) {
-    res.status(400).json({error: err.message});
+    res.status(400).json({error: err instanceof Error ? err.message : 'Argumen tidak valid'});
     return;
   }
 
@@ -211,6 +232,6 @@ export default async function handler(req, res) {
     const data = unwrapMcpResult(rpc);
     res.status(200).json({ok: true, data});
   } catch (err) {
-    res.status(502).json({error: err?.message || 'Gagal menghubungi Zernio MCP'});
+    res.status(502).json({error: err instanceof Error ? err.message : 'Gagal menghubungi Zernio MCP'});
   }
 }

@@ -4,6 +4,16 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node dev-server.mjs"
+    "dev": "node dev-server.mjs",
+    "typecheck": "node scripts/typecheck.mjs",
+    "test:e2e": "node scripts/e2e-audit.mjs"
+  },
+  "dependencies": {
+    "heic-convert": "^2.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "playwright-core": "^1.65.1",
+    "typescript": "^7.0.2"
   }
 }

@@ -60,12 +60,12 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:v
 .pill.bad{background:color-mix(in srgb,var(--coral) 22%,transparent)} .pill.bad .dot{background:var(--coral)}
 .pill.flat{background:var(--grid)} .pill.flat .dot{background:var(--muted)}
 .banner{border-left:5px solid var(--sun);background:color-mix(in srgb,var(--sun) 16%,var(--surface));border-radius:14px;padding:14px 18px}
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
-.kpi{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px}
-.kpi .l{font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.kpi .v{font-family:var(--display);font-weight:900;font-size:30px;line-height:1.1;margin-top:4px;font-variant-numeric:tabular-nums}
-.kpi .h{font-size:12.5px;color:var(--muted)}
-.kpi .d{font-size:12.5px;font-weight:800}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(168px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:14px 16px;overflow:hidden;min-width:0;max-width:100%;display:flex;flex-direction:column;gap:3px}
+.kpi .l{font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);overflow-wrap:anywhere;word-break:break-word}
+.kpi .v{font-family:var(--display);font-weight:900;font-size:clamp(22px,3vw,30px);line-height:1.1;margin-top:2px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi .h{font-size:12.5px;line-height:1.4;color:var(--muted);overflow-wrap:anywhere;word-break:break-word}
+.kpi .d{font-size:12.5px;font-weight:800;overflow-wrap:anywhere;word-break:break-word}
 .d.up{color:var(--mint)} .d.down{color:var(--coral)}
 .kpi.hero{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .kpi.hero .l,.kpi.hero .h{color:color-mix(in srgb,var(--bg) 70%,transparent)}
@@ -75,7 +75,7 @@ nav.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:v
 .chart svg{display:block;width:100%;min-width:560px;height:auto}
 .legend{display:flex;gap:16px;font-size:12.5px;color:var(--muted);flex-wrap:wrap}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
-.hbar{display:grid;grid-template-columns:110px 1fr 70px;gap:10px;align-items:center;margin:8px 0;font-size:13.5px}
+.hbar{display:grid;grid-template-columns:minmax(76px,110px) minmax(0,1fr) auto;gap:10px;align-items:center;margin:8px 0;font-size:13.5px}
 .hbar .track{height:14px;border-radius:7px;background:var(--grid);overflow:hidden}
 .hbar .fill{height:100%;border-radius:7px}
 .hbar b{font-variant-numeric:tabular-nums;text-align:right}
@@ -128,14 +128,15 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
 @media (max-width:980px){.grid3{grid-template-columns:1fr}}
 .donut-wrap{display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center}
 .donut-wrap svg{width:172px;height:172px;flex:0 0 auto}
-.donut-leg{display:grid;gap:8px;font-size:13px;min-width:130px;flex:1}
-.donut-row{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.donut-row span{display:inline-flex;align-items:center;gap:7px;color:var(--ink);font-weight:600}
+.donut-leg{display:grid;gap:8px;font-size:13px;min-width:0;flex:1 1 140px}
+.donut-row{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0}
+.donut-row span{display:inline-flex;align-items:center;gap:7px;color:var(--ink);font-weight:600;min-width:0;overflow-wrap:anywhere}
 .donut-row i{width:10px;height:10px;border-radius:3px;display:inline-block;flex:0 0 auto}
-.donut-row b{font-variant-numeric:tabular-nums}
-.top-row{display:grid;gap:4px;margin:10px 0}
-.top-meta{display:flex;justify-content:space-between;gap:8px;font-size:12.5px}
-.top-meta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.donut-row b{font-variant-numeric:tabular-nums;flex:0 0 auto;white-space:nowrap}
+.top-row{display:grid;gap:4px;margin:10px 0;min-width:0}
+.top-meta{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12.5px;min-width:0}
+.top-meta > span{min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.top-meta b{flex:0 0 auto;white-space:nowrap}
 .top-bar{height:10px;border-radius:6px;background:var(--grid);overflow:hidden}
 .top-bar i{display:block;height:100%;border-radius:6px}
 .wf{display:block;width:100%;min-width:760px;height:auto;font-family:var(--body)}
@@ -161,15 +162,17 @@ tr.done td{background:color-mix(in srgb,var(--mint) 7%,transparent)}
 
 /* ---------- Mobile-first, tablet & desktop safety audit ---------- */
 html,body{max-width:100%;overflow-x:hidden}
-.wrap,.panel,.card,.kpi,.week,.grid2>*,.grid3>*{min-width:0;max-width:100%}
-.card{overflow:hidden}
+.wrap,.panel,.card,.kpi,.week,.banner,.citem,.creply,.cpost,.pin-gate,.grid2>*,.grid3>*,header>div,.card-head>*,.comm-head>*,.comm-grid>*,.controls,.status{min-width:0;max-width:100%}
+.card,.kpi,.week,.banner,.citem,.creply,.cpost{overflow-x:hidden}
 .tbl,.chart,.heat,.wfwrap{max-width:100%;overflow-x:auto;-webkit-overflow-scrolling:touch}
-.pill,.banner,.outlook,.week li,.cap,.top-meta span,.hbar span{overflow-wrap:anywhere;word-break:break-word}
+.pill,.banner,.outlook,.week li,.cap,.hbar span,.mono,.port li,.recipe li,.note,.sub,h1,h2,h3,.split-sub,.citem-author,.citem-msg,.cpost-cap{overflow-wrap:anywhere;word-break:break-word}
 .pill{max-width:100%;line-height:1.35}
+.pill .dot{flex:0 0 auto}
 .split-sub{display:block;margin:-4px 0 8px 120px;color:var(--muted);font-size:12.5px;font-weight:500}
 nav.tabs{scrollbar-width:none;-webkit-overflow-scrolling:touch}
 nav.tabs::-webkit-scrollbar{display:none}
 .tab,.btn,.seg button,select{min-height:38px}
+.open-reply{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* ---------- Komentar tab (PIN-gated live inbox + reply) ---------- */
 .pin-gate{max-width:420px;margin:12px auto;text-align:center;display:grid;gap:14px;padding:12px 4px}
@@ -179,20 +182,23 @@ nav.tabs::-webkit-scrollbar{display:none}
 .pin-input:focus{outline:2px solid var(--mint);outline-offset:2px}
 .comm-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-bottom:14px}
 .comm-grid{display:grid;grid-template-columns:minmax(270px,350px) minmax(0,1fr);gap:18px;align-items:start}
-.comm-list{display:grid;gap:10px;max-height:680px;overflow-y:auto;padding-right:2px}
-.cpost{all:unset;box-sizing:border-box;display:grid;gap:6px;width:100%;cursor:pointer;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);transition:border-color .15s}
+.comm-list{display:flex;flex-direction:column;gap:10px;max-height:680px;overflow-y:auto;padding-right:2px}
+.cpost{all:unset;box-sizing:border-box;display:grid;gap:6px;width:100%;flex:0 0 auto;cursor:pointer;padding:12px 14px;border-radius:14px;border:1.5px solid var(--line);background:var(--bg);transition:border-color .15s}
 .cpost:hover{border-color:var(--mint)}
 .cpost[aria-selected="true"]{border-color:var(--ink);background:var(--surface);box-shadow:0 0 0 2px color-mix(in srgb,var(--mint) 35%,transparent)}
 .cpost-top{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .cpost-cap{font-size:13.5px;font-weight:700;color:var(--ink);line-height:1.4;overflow-wrap:anywhere;word-break:break-word}
 .comm-pane{display:grid;gap:14px;min-width:0}
 .comm-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-start;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line)}
-.comm-thread{display:grid;gap:12px;max-height:620px;overflow-y:auto;padding-right:2px}
-.citem{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg);display:grid;gap:8px;min-width:0}
+.comm-thread{display:flex;flex-direction:column;gap:12px;max-height:620px;overflow-y:auto;padding-right:2px}
+.citem{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:var(--bg);display:grid;gap:8px;min-width:0;flex:0 0 auto}
 .citem-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px;font-size:12.5px}
 .citem-author{font-weight:800;color:var(--ink);overflow-wrap:anywhere}
 .citem-msg{font-size:14px;line-height:1.5;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word}
-.citem-img{max-width:220px;width:100%;border-radius:10px;border:1px solid var(--line);display:block}
+.citem-media{display:inline-flex;max-width:100%}
+.citem-img-link{display:inline-block;max-width:240px;width:100%;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:var(--surface);line-height:0}
+.citem-img{display:block;width:100%;max-width:240px;max-height:280px;object-fit:cover;background:var(--grid)}
+.citem-img-err{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;font-size:12.5px;color:var(--muted);line-height:1.4;text-decoration:none}
 .creplies{display:grid;gap:8px;margin-left:14px;padding-left:12px;border-left:3px solid var(--mint)}
 .creply{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:9px 12px;display:grid;gap:4px;min-width:0}
 .reply-box{display:grid;gap:8px;margin-top:4px}
@@ -211,18 +217,24 @@ nav.tabs::-webkit-scrollbar{display:none}
   header{gap:12px}
   .controls{width:100%}
   .controls select{flex:1 1 180px;width:100%}
+  .seg button{padding:7px 11px;font-size:12.5px}
   .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   .kpi{padding:12px}
-  .kpi .v{font-size:24px}
+  .kpi .v{font-size:23px}
   .kpi.hero{grid-column:1 / -1}
   .hbar{grid-template-columns:minmax(72px,92px) minmax(0,1fr) auto;gap:8px;font-size:12.5px}
   .split-sub{margin:0 0 10px 0}
   .donut-wrap{flex-direction:column;align-items:stretch}
   .donut-wrap svg{margin:0 auto;width:156px;height:156px}
+  .donut-leg{width:100%;flex:1 1 auto}
   .filters{display:grid;grid-template-columns:1fr;gap:8px}
   .filters select{width:100%}
   .weeks{grid-template-columns:1fr}
   .creplies{margin-left:6px;padding-left:10px}
+  .pin-input{width:100%;max-width:220px}
+  .comm-bar .controls{width:100%}
+  .comm-bar select{flex:1 1 140px;width:100%}
+  .citem-img-link,.citem-img{max-width:100%;max-height:260px}
 }
 
 </style>
@@ -445,7 +457,7 @@ nav.tabs::-webkit-scrollbar{display:none}
 (() => {
   const TZ = "Asia/Makassar";
   const STORAGE_KEY = "faktagigi_plan_v2_state";
-  const $ = (id) => document.getElementById(id);
+  const $ = /** @type {(id: string) => any} */ ((id) => document.getElementById(id));
   const fmt = (n) => (n == null || isNaN(n)) ? "—" : new Intl.NumberFormat("id-ID", { notation: n >= 10000 ? "compact" : "standard", maximumFractionDigits: 1 }).format(n);
   const pct = (n, d = 2) => (n == null || isNaN(n)) ? "—" : n.toLocaleString("id-ID", { maximumFractionDigits: d }) + "%";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -465,8 +477,9 @@ nav.tabs::-webkit-scrollbar{display:none}
 
   // ---------- tabs (hash routing) ----------
   const TABS = ["ringkasan", "konten", "komentar", "rencana", "bank", "fyp", "alur"];
-  let activePin = "", commPosts = [], selectedPost = null;
+  let activePin = "", commPosts = [], selectedPost = null, commReqSeq = 0;
   function lockComments() {
+    commReqSeq++;
     activePin = "";
     commPosts = [];
     selectedPost = null;
@@ -486,9 +499,14 @@ nav.tabs::-webkit-scrollbar{display:none}
       setTimeout(() => { try { $("pinInput").focus(); } catch {} }, 40);
     }
     TABS.forEach((t) => { $("p-" + t).hidden = t !== cur; });
-    document.querySelectorAll(".tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.tab === cur)));
+    document.querySelectorAll(".tab").forEach((b) => { const el = /** @type {HTMLElement} */ (b); el.setAttribute("aria-selected", String(el.dataset.tab === cur)); });
   }
-  document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => { location.hash = b.dataset.tab; }));
+  document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => {
+    const next = /** @type {HTMLElement} */ (b).dataset.tab || "ringkasan";
+    if (next !== "komentar") lockComments();
+    location.hash = next;
+    showTab();
+  }));
   window.addEventListener("hashchange", showTab);
   showTab();
 
@@ -576,7 +594,7 @@ nav.tabs::-webkit-scrollbar{display:none}
     const saveRate = t?.views ? (t.saves / t.views) * 100 : null;
     const cells = [
       ["hero", "Tayangan", fmt(t?.views), t ? `${fmt(t.postCount)} konten` : "menunggu data", delta(t?.views, p?.views)],
-      ["", "Engagement rate", pct(er), "(suka+komentar+bagikan+simpan) ÷ tayangan", delta(er, erp)],
+      ["", "Engagement rate", pct(er), "(suka + komentar + bagikan + simpan) ÷ tayangan", delta(er, erp)],
       ["", "Tingkat simpan", pct(saveRate), "sinyal konten edukasi bernilai", ""],
       ["", "Komentar", fmt(t?.comments), "", delta(t?.comments, p?.comments)],
       ["", "Dibagikan", fmt(t?.shares), "", delta(t?.shares, p?.shares)],
@@ -698,7 +716,7 @@ nav.tabs::-webkit-scrollbar{display:none}
     $("posts-note").textContent = `${rows.length} konten · hijau = 25% teratas`;
     $("posts").innerHTML = `<table class="t" style="min-width:900px"><thead>${head}</thead><tbody>${body}</tbody></table>`;
   }
-  $("posts").addEventListener("click", (e) => { const b = e.target.closest("button[data-sort]"); if (b) { sortKey = b.dataset.sort; renderPosts(); } });
+  $("posts").addEventListener("click", (e) => { const t = e.target instanceof Element ? e.target : null; const b = /** @type {HTMLElement | null} */ (t?.closest("button[data-sort]") || null); if (b?.dataset.sort) { sortKey = b.dataset.sort; renderPosts(); } });
   $("csv").addEventListener("click", () => {
     const rows = postRows();
     if (!rows.length) { $("posts-note").textContent = "Belum ada data untuk diunduh."; return; }
@@ -754,8 +772,8 @@ nav.tabs::-webkit-scrollbar{display:none}
   }
   function renderUpcoming() {
     const now = Date.now();
-    const up = plan.filter((r) => r.jadwal && new Date(r.jadwal).getTime() > now).sort((a, b) => new Date(a.jadwal) - new Date(b.jadwal)).slice(0, 5);
-    $("upcoming").innerHTML = up.length ? up.map((r) => `<div class="hbar" style="grid-template-columns:44px 1fr"><b style="text-align:left;font-family:var(--display);font-size:18px">${String(r.ep).padStart(2, "0")}</b><div><b>${esc(r.judul)}</b><small class="m">${esc(whenTxt(r))} · ${esc(r.bidang)}</small></div></div>`).join("") : '<p class="note">Belum ada jadwal mendatang.</p>';
+    const up = plan.filter((r) => r.jadwal && new Date(r.jadwal).getTime() > now).sort((a, b) => new Date(a.jadwal).getTime() - new Date(b.jadwal).getTime()).slice(0, 5);
+    $("upcoming").innerHTML = up.length ? up.map((r) => `<div class="hbar" style="grid-template-columns:44px minmax(0,1fr)"><b style="text-align:left;font-family:var(--display);font-size:18px">${String(r.ep).padStart(2, "0")}</b><div style="min-width:0;overflow-wrap:anywhere"><b>${esc(r.judul)}</b><small class="m">${esc(whenTxt(r))} · ${esc(r.bidang)}</small></div></div>`).join("") : '<p class="note">Belum ada jadwal mendatang.</p>';
   }
 
   // duplicate-myth guard: exact V1 overlap detector
@@ -775,7 +793,7 @@ nav.tabs::-webkit-scrollbar{display:none}
     const byWeek = {};
     plan.forEach((r) => { (byWeek[r.week || 0] ||= []).push(r); });
     const warn = [];
-    $("weeks").innerHTML = Object.keys(byWeek).sort((a, b) => a - b).map((w) => {
+    $("weeks").innerHTML = Object.keys(byWeek).sort((a, b) => Number(a) - Number(b)).map((w) => {
       const rows = byWeek[w].sort((a, b) => a.ep - b.ep);
       const bid = rows.map((r) => r.bidang), uniq = new Set(bid);
       const locked = rows.every((r) => status(r) !== "todo");
@@ -812,7 +830,8 @@ nav.tabs::-webkit-scrollbar{display:none}
   const loadLocal = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { return {}; } };
   const saveLocal = (o) => localStorage.setItem(STORAGE_KEY, JSON.stringify(o));
   document.addEventListener("click", (e) => {
-    const b = e.target.closest("button.step"); if (!b) return;
+    const t = e.target instanceof Element ? e.target : null;
+    const b = /** @type {HTMLElement | null} */ (t?.closest("button.step") || null); if (!b) return;
     const id = b.dataset.id, f = b.dataset.f, k = b.dataset.k;
     const row = plan.find((r) => r.id === id); if (!row) return;
     const next = { ...(row[f] || {}) }; next[k] = b.getAttribute("aria-pressed") !== "true";
@@ -868,9 +887,9 @@ nav.tabs::-webkit-scrollbar{display:none}
   });
 
   // ---------- controls & boot ----------
-  $("acct").addEventListener("change", (e) => { acctId = e.target.value; loadedKey = acctId + "|" + range; loadAccount(); });
+  $("acct").addEventListener("change", (e) => { acctId = /** @type {HTMLSelectElement} */ (e.target).value; loadedKey = acctId + "|" + range; loadAccount(); });
   document.querySelectorAll("[data-range]").forEach((b) => b.addEventListener("click", () => {
-    range = +b.dataset.range;
+    range = +(/** @type {HTMLElement} */ (b).dataset.range || 30);
     document.querySelectorAll("[data-range]").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
     if (acctId) { loadedKey = acctId + "|" + range; loadAccount(); }
   }));
@@ -901,13 +920,19 @@ nav.tabs::-webkit-scrollbar{display:none}
 
   // ---------- Komentar Live (PIN-verified via backend .env) ----------
   const fmtDt = (d) => d ? new Date(d).toLocaleString("id-ID", { timeZone: TZ, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " WITA" : "";
+  const mediaProxyUrl = (u) => (typeof u === "string" && /^https:\/\//i.test(u)) ? `/api/media?url=${encodeURIComponent(u)}` : "";
+  const renderCommImg = (u) => {
+    const src = mediaProxyUrl(u);
+    if (!src) return "";
+    return `<div class="citem-media"><a class="citem-img-link" href="${esc(src)}" target="_blank" rel="noopener" title="Buka gambar ukuran penuh"><img class="citem-img" src="${esc(src)}" alt="Lampiran foto komentar" decoding="async"></a></div>`;
+  };
 
   function renderCommPosts() {
     const plat = $("c-plat").value;
     const only = $("c-only").checked;
     const sort = $("c-sort").value;
     let list = commPosts.filter((p) => (!plat || p.platform === plat) && (!only || (p.commentCount || 0) > 0));
-    list.sort((a, b) => sort === "comments" ? (b.commentCount || 0) - (a.commentCount || 0) : new Date(b.createdTime || 0) - new Date(a.createdTime || 0));
+    list.sort((a, b) => sort === "comments" ? (b.commentCount || 0) - (a.commentCount || 0) : new Date(b.createdTime || 0).getTime() - new Date(a.createdTime || 0).getTime());
     const totalComm = list.reduce((s, p) => s + (p.commentCount || 0), 0);
     $("c-status").innerHTML = `<span class="pill"><span class="dot"></span>${list.length} konten</span><span class="pill warn"><span class="dot"></span>${totalComm} komentar terdeteksi</span><span class="note">Terhubung live ke Zernio (sesi PIN sementara)</span>`;
     if (!list.length) {
@@ -958,6 +983,7 @@ nav.tabs::-webkit-scrollbar{display:none}
 
   async function loadPostComments(post) {
     if (!activePin || !post) return;
+    const reqId = ++commReqSeq;
     selectedPost = post;
     renderCommPosts();
     const cap = (post.content || "(tanpa caption)").replace(/\s+/g, " ").slice(0, 140);
@@ -972,6 +998,7 @@ nav.tabs::-webkit-scrollbar{display:none}
       <div class="skel"></div><div class="skel"></div>`;
     try {
       const res = await callZernio("comments_get_inbox_post_comments", { post_id: post.id, account_id: post.accountId, limit: 40 }, activePin);
+      if (reqId !== commReqSeq || !activePin) return;
       const list = Array.isArray(res?.comments) ? res.comments : Array.isArray(res?.data) ? res.data : [];
       const unreplied = list.filter((c) => !hasOwnerReply(c)).length;
       const headHtml = `
@@ -1001,28 +1028,31 @@ nav.tabs::-webkit-scrollbar{display:none}
 
       const threadHtml = list.length ? `<div class="comm-thread">` + list.map((c) => {
         const who = c.from?.username || c.from?.name || "Pengguna";
+        const authorLabel = c.from?.username ? `@${c.from.username}` : who;
         const isOwn = c.from?.isOwner || /faktagigi/i.test(who);
         const needReply = !hasOwnerReply(c);
-        const imgUrl = c.attachment?.imageUrl;
+        const imgHtml = renderCommImg(c.attachment?.imageUrl);
         const replies = Array.isArray(c.replies) && c.replies.length
           ? `<div class="creplies">${c.replies.map((r) => {
               const rwho = r.from?.username || r.from?.name || "Pengguna";
+              const rLabel = r.from?.username ? `@${r.from.username}` : rwho;
               const rOwn = r.from?.isOwner || /faktagigi/i.test(rwho);
-              return `<div class="creply"><div class="citem-top"><span class="citem-author">@${esc(rwho)} ${rOwn ? '<span class="tag" style="background:var(--mint-soft)">Pemilik</span>' : ""}</span><small class="m">${esc(fmtDt(r.createdTime))}</small></div><div class="citem-msg">${esc(r.message || "")}</div></div>`;
+              const rImg = renderCommImg(r.attachment?.imageUrl);
+              return `<div class="creply"><div class="citem-top"><span class="citem-author">${esc(rLabel)} ${rOwn ? '<span class="tag" style="background:var(--mint-soft)">Pemilik</span>' : ""}</span><small class="m">${esc(fmtDt(r.createdTime))}</small></div><div class="citem-msg">${esc(r.message || "")}</div>${rImg}</div>`;
             }).join("")}</div>`
           : "";
         return `<div class="citem">
           <div class="citem-top">
-            <span class="citem-author">@${esc(who)} ${isOwn ? '<span class="tag" style="background:var(--mint-soft)">Pemilik</span>' : needReply ? '<span class="tag" style="background:color-mix(in srgb,var(--sun) 45%,transparent)">Belum dibalas</span>' : ""}</span>
+            <span class="citem-author">${esc(authorLabel)} ${isOwn ? '<span class="tag" style="background:var(--mint-soft)">Pemilik</span>' : needReply ? '<span class="tag" style="background:color-mix(in srgb,var(--sun) 45%,transparent)">Belum dibalas</span>' : ""}</span>
             <small class="m">${esc(fmtDt(c.createdTime))} · ♥ ${fmt(c.likeCount || 0)}</small>
           </div>
           <div class="citem-msg">${esc(c.message || "(tanpa teks)")}</div>
-          ${imgUrl ? `<img class="citem-img" src="${esc(imgUrl)}" alt="Lampiran komentar" loading="lazy">` : ""}
+          ${imgHtml}
           ${replies}
           ${c.canReply !== false ? `<div>
-            <button type="button" class="btn ghost open-reply" data-reply-id="${esc(c.id)}" style="padding:5px 12px;font-size:12px;min-height:34px">Balas @${esc(who)}</button>
+            <button type="button" class="btn ghost open-reply" data-reply-id="${esc(c.id)}" style="padding:5px 12px;font-size:12px;min-height:34px">Balas ${esc(authorLabel)}</button>
             <div class="reply-box" id="rb-${esc(c.id)}" hidden>
-              <textarea placeholder="Tulis balasan untuk @${esc(who)}…" maxlength="1000"></textarea>
+              <textarea placeholder="Tulis balasan untuk ${esc(authorLabel)}…" maxlength="1000"></textarea>
               <div class="reply-actions">
                 <span class="note r-st"></span>
                 <button type="button" class="btn send-reply" data-reply-id="${esc(c.id)}">Kirim balasan</button>
@@ -1067,20 +1097,22 @@ nav.tabs::-webkit-scrollbar{display:none}
   ["c-plat", "c-sort", "c-only"].forEach((id) => $(id).addEventListener("change", renderCommPosts));
 
   $("c-posts").addEventListener("click", (e) => {
-    const b = e.target.closest("button.cpost");
+    const t = e.target instanceof Element ? e.target : null;
+    const b = /** @type {HTMLElement | null} */ (t?.closest("button.cpost") || null);
     if (!b) return;
     const p = commPosts.find((x) => x.id === b.dataset.cid && x.accountId === b.dataset.aid);
     if (p) loadPostComments(p);
   });
 
   $("c-detail").addEventListener("click", async (e) => {
-    const openBtn = e.target.closest("button.open-reply");
+    const t = e.target instanceof Element ? e.target : null;
+    const openBtn = /** @type {HTMLElement | null} */ (t?.closest("button.open-reply") || null);
     if (openBtn) {
       const box = $("rb-" + openBtn.dataset.replyId);
       if (box) { box.hidden = !box.hidden; if (!box.hidden) box.querySelector("textarea")?.focus(); }
       return;
     }
-    const sendBtn = e.target.closest("button.send-reply");
+    const sendBtn = /** @type {HTMLButtonElement | null} */ (t?.closest("button.send-reply") || null);
     if (sendBtn && selectedPost && activePin) {
       const cid = sendBtn.dataset.replyId;
       const box = $("rb-" + cid);
@@ -1098,8 +1130,8 @@ nav.tabs::-webkit-scrollbar{display:none}
       }
       return;
     }
-    if (e.target.id === "top-reply-send" && selectedPost && activePin) {
-      const ta = $("top-reply-msg"), st = $("top-reply-st"), btn = e.target;
+    if (t && t.id === "top-reply-send" && selectedPost && activePin) {
+      const ta = $("top-reply-msg"), st = $("top-reply-st"), btn = /** @type {HTMLButtonElement} */ (t);
       const msg = ta.value.trim();
       if (!msg) { st.textContent = "Isi komentar terlebih dahulu."; return; }
       btn.disabled = true; st.textContent = "Mengirim komentar…";

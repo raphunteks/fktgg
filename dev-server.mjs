@@ -1,11 +1,13 @@
 #!/usr/bin/env node
-// Local realtime dev server for Insight faktagigiV2.html (zero dependencies).
+// @ts-check
+// Local realtime dev server for Insight faktagigiV2.html.
 // Usage: node dev-server.mjs  (then open http://localhost:3456)
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import zernioHandler from './api/zernio.js';
+import mediaHandler from './api/media.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = Number(process.env.PORT || 3456);
@@ -19,6 +21,7 @@ if (fs.existsSync(envPath)) {
   }
 }
 
+/** @type {Record<string, string>} */
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
@@ -28,23 +31,43 @@ const MIME = {
   '.png': 'image/png',
 };
 
+/** @param {http.ServerResponse} res */
+function wrapRes(res) {
+  return {
+    /** @param {string} k @param {string} v */
+    setHeader: (k, v) => res.setHeader(k, v),
+    /** @param {number} code */
+    status: (code) => ({
+      /** @param {any} obj */
+      json: (obj) => {
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.writeHead(code);
+        res.end(JSON.stringify(obj));
+      },
+      /** @param {Buffer | string} payload */
+      send: (payload) => {
+        res.writeHead(code);
+        res.end(payload);
+      },
+    }),
+  };
+}
+
 const server = http.createServer(async (req, res) => {
-  const urlPath = decodeURIComponent((req.url || '/').split('?')[0]);
+  const parsed = new URL(req.url || '/', `http://127.0.0.1:${PORT}`);
+  const urlPath = decodeURIComponent(parsed.pathname);
 
   if (urlPath === '/api/zernio') {
     let raw = '';
     for await (const chunk of req) raw += chunk;
-    req.body = raw;
-    const wrappedRes = {
-      setHeader: (k, v) => res.setHeader(k, v),
-      status: (code) => ({
-        json: (obj) => {
-          res.writeHead(code, {'Content-Type': 'application/json; charset=utf-8'});
-          res.end(JSON.stringify(obj));
-        },
-      }),
-    };
-    await zernioHandler(req, wrappedRes);
+    /** @type {any} */ (req).body = raw;
+    await zernioHandler(req, wrapRes(res));
+    return;
+  }
+
+  if (urlPath === '/api/media') {
+    /** @type {any} */ (req).query = Object.fromEntries(parsed.searchParams.entries());
+    await mediaHandler(req, wrapRes(res));
     return;
   }
 
