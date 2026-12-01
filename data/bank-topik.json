@@ -450,13 +450,30 @@
   "week": 4,
   "alur": "Bongkar mitos",
   "audiens": "Umum",
-  "bukti": "Kumar dkk. 2016, J Dent Res",
-  "nasional": "Dicari (SINTA/Garuda)",
+  "bukti": "Kumar dkk. 2016 (J Dent Res 95(11), 33 studi, OR 1,45)",
+  "nasional": "SKI 2023 Kemenkes RI (95,6% vs 6,2%); Triswari & Dian Pertiwi 2017 (Insisiva Dental Journal)",
   "textbook": "Burt & Eklund's Dentistry, Dental Practice, and the Community",
-  "jadwal": "2026-12-11T20:50:00+08:00",
+  "jadwal": "2026-12-11T17:40:00+08:00",
   "keyword": "sikat gigi sekali sehari",
-  "checks": {},
-  "fyp": {}
+  "checks": {
+   "riset": true,
+   "naskah": true,
+   "humanizer": true,
+   "vo": true,
+   "video": true,
+   "cover": true,
+   "jadwal": true,
+   "tayang": false
+  },
+  "fyp": {
+   "hook": true,
+   "kunci": true,
+   "hashtag": true,
+   "jam": true,
+   "balas": false,
+   "sematan": false,
+   "eval": false
+  }
  },
  {
   "id": "ep-15",
