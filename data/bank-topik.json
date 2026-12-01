@@ -342,19 +342,36 @@
  {
   "id": "ep-11",
   "ep": 11,
-  "judul": "Jawab komentar: pertanyaan terbanyak minggu ini",
-  "bidang": "Ikut topik terlaris",
+  "judul": "Cabut gigi bungsu bikin pipi cekung / tirus?",
+  "bidang": "Bedah Mulut & Maksilofasial",
   "minggu": "Minggu 3 · 30 Nov–6 Des 2026",
   "week": 3,
   "alur": "Jawab komentar",
-  "audiens": "Umum",
-  "bukti": "Diriset",
-  "nasional": "Dicari (SINTA/Garuda)",
-  "textbook": "",
+  "audiens": "Dewasa muda",
+  "bukti": "Wang XW dkk. 2023 (BMC Oral Health, 3D scan + CBCT, n = 23)",
+  "nasional": "Rahardjo R 2012 (MKGI FKG UGM 19(2)); Mintjelungan dkk. 2024 (e-GiGi 12(1))",
+  "textbook": "Hupp JR, Ellis E, Tucker MR, Contemporary Oral and Maxillofacial Surgery",
   "jadwal": "2026-12-05T12:50:00+08:00",
-  "keyword": "jawab komentar ep 11",
-  "checks": {},
-  "fyp": {}
+  "keyword": "cabut gigi bungsu bikin pipi cekung",
+  "checks": {
+   "riset": true,
+   "naskah": true,
+   "humanizer": true,
+   "vo": true,
+   "video": true,
+   "cover": true,
+   "jadwal": true,
+   "tayang": false
+  },
+  "fyp": {
+   "hook": true,
+   "kunci": true,
+   "hashtag": true,
+   "jam": true,
+   "balas": true,
+   "sematan": false,
+   "eval": false
+  }
  },
  {
   "id": "ep-12",
