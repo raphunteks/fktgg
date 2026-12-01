@@ -416,13 +416,30 @@
   "week": 4,
   "alur": "Perbandingan",
   "audiens": "Dewasa",
-  "bukti": "Rasines Alcaraz dkk. 2014, Cochrane",
-  "nasional": "Dicari (SINTA/Garuda)",
-  "textbook": "Sturdevant's Art & Science of Operative Dentistry; Cohen's Pathways of the Pulp",
+  "bukti": "Worthington dkk. 2021 (Cochrane CD005620, 8 RCT, 5.240 tambalan)",
+  "nasional": "Nabilla dkk. 2021 (JKGM 3(1)); Fibryanto 2020 (JKGT 2(1))",
+  "textbook": "Sturdevant's Art and Science of Operative Dentistry",
   "jadwal": "2026-12-09T12:50:00+08:00",
   "keyword": "tambal sinar vs amalgam",
-  "checks": {},
-  "fyp": {}
+  "checks": {
+   "riset": true,
+   "naskah": true,
+   "humanizer": true,
+   "vo": true,
+   "video": true,
+   "cover": true,
+   "jadwal": true,
+   "tayang": false
+  },
+  "fyp": {
+   "hook": true,
+   "kunci": true,
+   "hashtag": true,
+   "jam": true,
+   "balas": false,
+   "sematan": false,
+   "eval": false
+  }
  },
  {
   "id": "ep-14",
