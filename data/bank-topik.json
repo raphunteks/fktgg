@@ -314,13 +314,30 @@
   "week": 3,
   "alur": "Bongkar mitos",
   "audiens": "Dewasa muda",
-  "bukti": "Carey 2014, J Evid Based Dent Pract",
-  "nasional": "Dicari (SINTA/Garuda)",
-  "textbook": "Sturdevant's Art & Science of Operative Dentistry; Cohen's Pathways of the Pulp",
+  "bukti": "Eachempati dkk. 2018 (Cochrane CD006202, 71 RCT); Carey 2014 (J Evid Based Dent Pract)",
+  "nasional": "Anwar & Tjokro 2018 (Makassar Dental Journal 7(2))",
+  "textbook": "Sturdevant's Art & Science of Operative Dentistry",
   "jadwal": "2026-12-04T20:50:00+08:00",
   "keyword": "pemutih gigi merusak email",
-  "checks": {},
-  "fyp": {}
+  "checks": {
+   "riset": true,
+   "naskah": true,
+   "humanizer": true,
+   "vo": true,
+   "video": true,
+   "cover": true,
+   "jadwal": true,
+   "tayang": false
+  },
+  "fyp": {
+   "hook": true,
+   "kunci": true,
+   "hashtag": true,
+   "jam": true,
+   "balas": false,
+   "sematan": false,
+   "eval": false
+  }
  },
  {
   "id": "ep-11",
