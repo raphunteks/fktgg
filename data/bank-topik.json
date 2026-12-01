@@ -382,13 +382,30 @@
   "week": 4,
   "alur": "Bongkar mitos",
   "audiens": "Orang tua",
-  "bukti": "Ahovuo-Saloranta dkk. 2017, Cochrane",
-  "nasional": "Dicari (SINTA/Garuda)",
+  "bukti": "Ahovuo-Saloranta dkk. 2017 (Cochrane CD001830, 38 RCT, n = 7.924)",
+  "nasional": "Witasari & Ardinansyah 2019 (Odonto Dental Journal 6(2):125–133)",
   "textbook": "McDonald & Avery's Dentistry for the Child and Adolescent",
-  "jadwal": "2026-12-07T19:50:00+08:00",
-  "keyword": "sealant penutup ceruk gigi",
-  "checks": {},
-  "fyp": {}
+  "jadwal": "2026-12-07T09:30:00+08:00",
+  "keyword": "sealant penutup ceruk gigi anak",
+  "checks": {
+   "riset": true,
+   "naskah": true,
+   "humanizer": true,
+   "vo": true,
+   "video": true,
+   "cover": true,
+   "jadwal": true,
+   "tayang": false
+  },
+  "fyp": {
+   "hook": true,
+   "kunci": true,
+   "hashtag": true,
+   "jam": true,
+   "balas": false,
+   "sematan": false,
+   "eval": false
+  }
  },
  {
   "id": "ep-13",
