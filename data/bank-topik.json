@@ -493,10 +493,10 @@
    "riset": true,
    "naskah": true,
    "humanizer": true,
-   "vo": false,
-   "video": false,
-   "cover": false,
-   "jadwal": false,
+   "vo": true,
+   "video": true,
+   "cover": true,
+   "jadwal": true,
    "tayang": false
   },
   "fyp": {
@@ -504,7 +504,7 @@
    "kunci": true,
    "hashtag": true,
    "jam": true,
-   "balas": false,
+   "balas": true,
    "sematan": false,
    "eval": false
   }
