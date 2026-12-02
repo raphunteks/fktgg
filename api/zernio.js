@@ -1,5 +1,10 @@
 // @ts-check
 import crypto from 'node:crypto';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+
+const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 const PUBLIC_TOOLS = new Set([
   'accounts_get_all_accounts_health',
@@ -12,6 +17,7 @@ const PUBLIC_TOOLS = new Set([
   'accounts_get_follower_stats',
   'posts_list',
   'posts_list_failed',
+  'plan_sync_live',
 ]);
 
 const PIN_TOOLS = new Set([
@@ -212,7 +218,7 @@ export function verifyAdminPin(req, res) {
  */
 async function callSingleWorkspaceMcp(tool, args = {}, workspace = 'primary') {
   const apiKey = getZernioApiKey(workspace);
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     const upstream = await fetch('https://mcp.zernio.com/mcp', {
       method: 'POST',
       headers: {
@@ -229,8 +235,8 @@ async function callSingleWorkspaceMcp(tool, args = {}, workspace = 'primary') {
     });
     const text = await upstream.text();
     if (!upstream.ok) {
-      if ((upstream.status === 429 || upstream.status >= 500) && attempt === 0) {
-        await new Promise((r) => setTimeout(r, 600));
+      if ((upstream.status === 429 || upstream.status >= 500) && attempt < 2) {
+        await new Promise((r) => setTimeout(r, 700 * (attempt + 1)));
         continue;
       }
       const err = new Error(`Zernio (${workspace}) HTTP ${upstream.status}`);
@@ -464,6 +470,167 @@ async function fetchDualPostsRest(statusFilter = '') {
   return {posts: merged, total: merged.length};
 }
 
+const PLAN_STOPWORDS = new Set([
+  'gigi', 'ke', 'di', 'yang', 'dan', 'atau', 'untuk', 'saat', 'sudah', 'bikin', 'bisa',
+  'boleh', 'tidak', 'nggak', 'gak', 'perlu', 'lebih', 'dari', 'sama', 'mana', 'kapan',
+  'karena', 'berasal', 'harus', 'sebelum', 'sampai', 'dengan', 'pada', 'itu', 'ini', 'ada',
+  'apa', 'kenapa', 'buat', 'jadi', 'juga', 'aja', 'cuma', 'lagi', 'kalau', 'punya', 'orang',
+]);
+
+/** @param {string} txt */
+function meaningfulTokens(txt) {
+  return [...new Set(
+    String(txt || '').toLowerCase()
+      .replace(/#[a-z0-9_]+/g, ' ')
+      .match(/[a-z0-9]{3,}/g) || [],
+  )].filter((w) => !PLAN_STOPWORDS.has(w));
+}
+
+/**
+ * Automatic backend synchronization of bank-topik.json episodes against LIVE Dual-Zernio posts & analytics.
+ * Runs deterministically on the server (no manual AI agent edits needed).
+ */
+async function syncPlanStatusFromZernio() {
+  const planPath = path.join(ROOT_DIR, 'data', 'bank-topik.json');
+  /** @type {any[]} */
+  let plan = [];
+  try {
+    plan = JSON.parse(fs.readFileSync(planPath, 'utf8'));
+  } catch {
+    plan = [];
+  }
+
+  const [dualPosts, anaPrimary, anaSecondary] = await Promise.all([
+    fetchDualPostsRest('').catch(() => ({posts: []})),
+    callSingleWorkspaceMcp('analytics_get_analytics', {limit: 100, sort_by: 'date', order: 'desc'}, 'primary').catch(() => ({posts: []})),
+    hasSecondaryZernio()
+      ? callSingleWorkspaceMcp('analytics_get_analytics', {limit: 100, sort_by: 'date', order: 'desc'}, 'ytb_fb').catch(() => ({posts: []}))
+      : Promise.resolve({posts: []}),
+  ]);
+
+  /**
+   * Normalize every Zernio post (scheduled, published, failed, or externally published analytics)
+   * into flat per-platform entries for exact matching.
+   * @type {Array<{postId: string, platform: string, status: 'published' | 'scheduled' | 'failed', whenMs: number, whenIso: string, text: string, url: string}>}
+   */
+  const entries = [];
+  for (const p of (dualPosts.posts || [])) {
+    const pid = String(p._id || p.id || '');
+    const whenIso = String(p.publishedAt || p.scheduledFor || p.createdAt || '');
+    const whenMs = whenIso ? new Date(whenIso).getTime() : NaN;
+    const baseSt = String(p.status || 'scheduled').toLowerCase();
+    const plats = Array.isArray(p.platforms) && p.platforms.length ? p.platforms : [{platform: p.platform, status: baseSt}];
+    for (const pl of plats) {
+      const pname = String(pl?.platform || pl || '').toLowerCase();
+      if (!['instagram', 'tiktok', 'youtube', 'facebook'].includes(pname)) continue;
+      const pStRaw = String(pl?.status || baseSt).toLowerCase();
+      /** @type {'published' | 'scheduled' | 'failed'} */
+      const normSt = pStRaw === 'published' || baseSt === 'published'
+        ? 'published'
+        : (pStRaw === 'failed' || baseSt === 'failed')
+          ? 'failed'
+          : 'scheduled';
+      const ytTitle = String(pl?.platformSpecificData?.title || p.title || '');
+      entries.push({
+        postId: pid,
+        platform: pname,
+        status: normSt,
+        whenMs,
+        whenIso,
+        text: `${ytTitle} ${p.content || ''}`.toLowerCase(),
+        url: String(pl?.platformPostUrl || p.platformPostUrl || ''),
+      });
+    }
+  }
+
+  for (const src of [anaPrimary, anaSecondary]) {
+    for (const p of (Array.isArray(src?.posts) ? src.posts : [])) {
+      if (p.mediaProductType === 'STORY') continue;
+      const pname = String(p.platform || '').toLowerCase();
+      if (!['instagram', 'tiktok', 'youtube', 'facebook'].includes(pname)) continue;
+      const whenIso = String(p.publishedAt || '');
+      const whenMs = whenIso ? new Date(whenIso).getTime() : NaN;
+      entries.push({
+        postId: String(p._id || p.id || p.postId || ''),
+        platform: pname,
+        status: 'published',
+        whenMs,
+        whenIso,
+        text: `${p.title || ''} ${p.content || ''}`.toLowerCase(),
+        url: String(p.platformPostUrl || ''),
+      });
+    }
+  }
+
+  const RANK = {published: 3, scheduled: 2, failed: 1};
+  /** @type {Record<string, any>} */
+  const episodes = {};
+
+  for (const r of plan) {
+    const epNum = Number(r.ep);
+    const epRegex = new RegExp(`#eps\\s*0?${epNum}(?!\\d)`, 'i');
+    const schedMs = r.jadwal ? new Date(r.jadwal).getTime() : NaN;
+    const kwRaw = String(r.keyword || '').trim().toLowerCase();
+    const titleTokens = meaningfulTokens(`${r.judul || ''} ${kwRaw}`);
+
+    /** @type {Record<string, {status: string, postId: string, url: string, when: string}>} */
+    const platMap = {};
+
+    for (const e of entries) {
+      // 1. Direct zernioPostId match
+      let matched = Boolean(r.zernioPostId && e.postId && e.postId === String(r.zernioPostId));
+      // 2. Explicit #EPS<N> tag match
+      if (!matched && epNum > 0 && epRegex.test(e.text)) {
+        matched = true;
+      }
+      // 3. Exact scheduled/published timestamp match (±20 min)
+      if (!matched && !Number.isNaN(schedMs) && !Number.isNaN(e.whenMs) && Math.abs(e.whenMs - schedMs) <= 20 * 60 * 1000) {
+        matched = true;
+      }
+      // 4. Keyword exact substring OR ≥65% meaningful token overlap (guards against cross-episode collision via #EPS check)
+      if (!matched) {
+        const otherEp = e.text.match(/#eps\s*0?(\d+)/i);
+        if (!otherEp || Number(otherEp[1]) === epNum) {
+          if (kwRaw && kwRaw.length >= 6 && e.text.includes(kwRaw)) {
+            matched = true;
+          } else if (titleTokens.length >= 2) {
+            const hits = titleTokens.filter((tok) => e.text.includes(tok)).length;
+            if (hits / titleTokens.length >= 0.65) {
+              matched = true;
+            }
+          }
+        }
+      }
+
+      if (!matched) continue;
+      const prev = platMap[e.platform];
+      if (!prev || RANK[e.status] > RANK[/** @type {'published'|'scheduled'|'failed'} */ (prev.status)] || (!prev.url && e.url)) {
+        platMap[e.platform] = {
+          status: e.status,
+          postId: e.postId,
+          url: e.url || prev?.url || '',
+          when: e.whenIso || prev?.when || '',
+        };
+      }
+    }
+
+    const vals = Object.values(platMap);
+    const anyPublished = vals.some((v) => v.status === 'published');
+    const anyScheduled = vals.some((v) => v.status === 'scheduled' || v.status === 'published');
+    const primaryUrl = vals.find((v) => v.url)?.url || '';
+
+    episodes[r.id] = {
+      ep: epNum,
+      platforms: platMap,
+      anyPublished,
+      anyScheduled,
+      primaryUrl,
+    };
+  }
+
+  return {syncedAt: new Date().toISOString(), totalEntries: entries.length, episodes};
+}
+
 /**
  * Unified Dual-Workspace Zernio invoker (used by HTTP handler AND api/autopilot.js!).
  * Automatically aggregates read/list tools across Primary (IG+TikTok) + Secondary (YouTube+Facebook)
@@ -491,12 +658,15 @@ export async function callZernioMcp(tool, args = {}) {
     return val;
   };
 
-  // Structured REST posts_list / posts_list_failed across BOTH workspaces
+  // Structured REST posts_list / posts_list_failed & live plan_sync_live across BOTH workspaces
   if (tool === 'posts_list') {
     return cacheAndReturn(await fetchDualPostsRest(String(clean.status || '')));
   }
   if (tool === 'posts_list_failed') {
     return cacheAndReturn(await fetchDualPostsRest('failed'));
+  }
+  if (tool === 'plan_sync_live') {
+    return cacheAndReturn(await syncPlanStatusFromZernio());
   }
 
   // Dual-workspace aggregation for global list / analytics tools
@@ -636,12 +806,18 @@ export async function callZernioMcp(tool, args = {}) {
     return cacheAndReturn(out);
   } catch (err) {
     const msg = err instanceof Error ? err.message : '';
-    if (secondary && targetWs === 'primary' && !explicitWs && /404|not found|does not belong/i.test(msg)) {
-      const out2 = await callSingleWorkspaceMcp(tool, clean, 'ytb_fb');
-      if (clean.post_id) ytbFbPostIds.add(String(clean.post_id));
-      if (clean.conversation_id) ytbFbConvIds.add(String(clean.conversation_id));
-      return cacheAndReturn(out2);
+    if (secondary && targetWs === 'primary' && !explicitWs && /404|not found|does not belong|no data|timeline/i.test(msg)) {
+      try {
+        const out2 = await callSingleWorkspaceMcp(tool, clean, 'ytb_fb');
+        if (clean.post_id) ytbFbPostIds.add(String(clean.post_id));
+        if (clean.conversation_id) ytbFbConvIds.add(String(clean.conversation_id));
+        return cacheAndReturn(out2);
+      } catch (err2) {
+        if (tool === 'analytics_get_post_timeline') return cacheAndReturn({timeline: []});
+        throw err2;
+      }
     }
+    if (tool === 'analytics_get_post_timeline') return cacheAndReturn({timeline: []});
     throw err;
   }
 }

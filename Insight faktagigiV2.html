@@ -334,8 +334,10 @@ nav.tabs::-webkit-scrollbar{display:none}
 [data-theme="dark"] .tag.p-fb,[data-theme="slate"] .tag.p-fb{color:#60a5fa}
 [data-theme="dark"] .tag.p-ig,[data-theme="slate"] .tag.p-ig{color:#f472b6}
 .plat-matrix{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-.pm-chip{font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:6px;border:1px solid var(--line);color:var(--muted);background:var(--bg)}
+.pm-chip{font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:6px;border:1px solid var(--line);color:var(--muted);background:var(--bg);text-decoration:none}
 .pm-chip.on{border-color:var(--mint);color:var(--mint);background:color-mix(in srgb,var(--mint) 12%,transparent)}
+.pm-chip.live{border-color:var(--mint);color:#06302a;background:var(--mint)}
+.pm-chip.fail{border-color:var(--coral);color:var(--coral);background:color-mix(in srgb,var(--coral) 12%,transparent)}
 .yt-tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px}
 .yt-tool-grid input,.yt-tool-grid textarea{width:100%;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px;font:inherit;font-size:13px}
 .qedit-title{width:100%;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 10px;font:inherit;font-size:13px;font-weight:700}
@@ -925,7 +927,7 @@ nav.tabs::-webkit-scrollbar{display:none}
   const pTag = (p) => { const m = pMeta(p); return `<span class="tag ${m.cls}">${esc(m.short)}</span>`; };
 
   let accounts = [], acctId = null, range = 30, loadedKey = "";
-  const state = { daily: null, prev: null, posts: null, best: null, followers: null };
+  const state = { daily: null, prev: null, posts: null, best: null, followers: null, planSync: null };
   let sortKey = "score";
   let plan = [];
 
@@ -1084,6 +1086,9 @@ nav.tabs::-webkit-scrollbar{display:none}
         .then((p) => { renderDecayChart(p); })
         .catch(() => { if ($("decay-chart")) $("decay-chart").innerHTML = '<div class="empty">Data content decay belum tersedia untuk rentang ini.</div>'; }),
       loadQueueData().catch(() => {}),
+      callZernio("plan_sync_live", {})
+        .then((p) => { state.planSync = p; renderPlanAll(); })
+        .catch(() => {}),
       callZernio("analytics_get_best_time_to_post", { ...scope })
         .then((p) => { state.best = p; renderHeat(); })
         .catch((e) => sectionError("heat", e)),
@@ -1382,6 +1387,8 @@ nav.tabs::-webkit-scrollbar{display:none}
   const STEPS = [["riset", "Riset"], ["naskah", "Naskah"], ["humanizer", "Humanizer"], ["vo", "VO"], ["video", "Video"], ["cover", "Sampul"], ["jadwal", "Jadwal"], ["tayang", "Tayang"]];
   const FYP = [["hook", "Hook ≤2 dtk"], ["kunci", "Kata kunci"], ["hashtag", "3–5 hashtag"], ["jam", "Jam ramai"], ["balas", "Balas ≤1 jam"], ["sematan", "Komentar sematan"], ["eval", "Evaluasi 48 jam"]];
   const autoLive = (r) => {
+    const ps = state.planSync?.episodes?.[r.id];
+    if (ps?.anyPublished) return { platformPostUrl: ps.primaryUrl || "" };
     const kw = String(r.keyword || "").trim().toLowerCase();
     if (!kw) return null;
     const schedMs = r.jadwal ? new Date(r.jadwal).getTime() : NaN;
@@ -1397,37 +1404,40 @@ nav.tabs::-webkit-scrollbar{display:none}
       return true;
     }) || null;
   };
-  const status = (r) => (r.checks?.tayang || autoLive(r)) ? "live" : r.checks?.jadwal ? "sched" : "todo";
+  const autoSched = (r) => Boolean(state.planSync?.episodes?.[r.id]?.anyScheduled);
+  const status = (r) => (r.checks?.tayang || autoLive(r)) ? "live" : (r.checks?.jadwal || autoSched(r)) ? "sched" : "todo";
   const whenTxt = (r) => r.jadwal ? new Date(r.jadwal).toLocaleString("id-ID", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " WITA" : "—";
   const bidangPill = (b) => `<span class="bidang" style="background:${bcol(b)}">${esc(b || "—")}</span>`;
   function chips(r, list, field) {
     const c = r[field] || {}, hit = field === "checks" ? autoLive(r) : null;
+    const schedHit = field === "checks" ? autoSched(r) : false;
     return list.map(([k, l]) => {
-      const on = field === "checks" && k === "tayang" ? !!(c.tayang || hit) : !!c[k];
-      return `<button type="button" class="step${hit && k === "tayang" && !c.tayang ? " auto" : ""}" data-id="${esc(r.id)}" data-f="${field}" data-k="${k}" aria-pressed="${on}">${l}</button>`;
+      const on = field === "checks" && k === "tayang"
+        ? !!(c.tayang || hit)
+        : field === "checks" && k === "jadwal"
+          ? !!(c.jadwal || schedHit)
+          : !!c[k];
+      const isAuto = (hit && k === "tayang" && !c.tayang) || (schedHit && k === "jadwal" && !c.jadwal);
+      return `<button type="button" class="step${isAuto ? " auto" : ""}" data-id="${esc(r.id)}" data-f="${field}" data-k="${k}" aria-pressed="${on}">${l}</button>`;
     }).join("");
   }
   function episodePlatforms(r) {
-    const found = new Set();
-    const epTag = new RegExp(`#eps\\s*0?${r.ep}\\b`, "i");
-    const kw = String(r.keyword || "").trim().toLowerCase();
-    const checkPost = (p) => {
-      const txt = `${p.title || ""} ${p.content || ""}`.toLowerCase();
-      const hit = epTag.test(txt) || (kw && txt.includes(kw));
-      if (!hit) return;
-      if (Array.isArray(p.platforms)) {
-        p.platforms.forEach((x) => { const pl = String(x.platform || x).toLowerCase(); if (pl) found.add(pl); });
-      } else if (p.platform) {
-        found.add(String(p.platform).toLowerCase());
-      }
-    };
-    (state.posts?.posts || []).forEach(checkPost);
-    (queuePosts || []).forEach(checkPost);
-    if (r.checks?.tayang && !found.size) { found.add("instagram"); found.add("tiktok"); }
+    const ps = state.planSync?.episodes?.[r.id]?.platforms || null;
     return ["instagram", "tiktok", "youtube", "facebook"].map((pl) => {
-      const on = found.has(pl);
+      const info = ps ? ps[pl] : null;
       const m = pMeta(pl);
-      return `<span class="pm-chip ${on ? "on" : ""}" title="${esc(m.name)}: ${on ? "terjadwal/tayang" : "belum terdeteksi"}">${esc(m.short)}${on ? " ✓" : ""}</span>`;
+      if (!info) {
+        return `<span class="pm-chip" title="${esc(m.name)}: belum terjadwal di Zernio">${esc(m.short)}</span>`;
+      }
+      const st = info.status;
+      const cls = st === "published" ? "live" : st === "failed" ? "fail" : "on";
+      const mark = st === "published" ? " ✓" : st === "failed" ? " !" : " ✓";
+      const whenLbl = info.when ? ` · ${new Date(info.when).toLocaleString("id-ID", { timeZone: TZ, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })} WITA` : "";
+      const tip = `${m.name}: ${st === "published" ? "Sudah tayang" : st === "failed" ? "Gagal tayang" : "Terjadwal di Zernio"}${whenLbl}`;
+      if (info.url) {
+        return `<a class="pm-chip ${cls}" href="${esc(info.url)}" target="_blank" rel="noopener" title="${esc(tip)}">${esc(m.short)}${mark}</a>`;
+      }
+      return `<span class="pm-chip ${cls}" title="${esc(tip)}">${esc(m.short)}${mark}</span>`;
     }).join("");
   }
   function renderPlan() {
