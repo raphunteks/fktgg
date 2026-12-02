@@ -43,6 +43,58 @@ const pinFails = new Map();
 const FAIL_WINDOW_MS = 5 * 60 * 1000;
 const FAIL_MAX = 10;
 
+// Dual-workspace routing maps + 30s public read cache
+/** @type {Map<string, 'primary' | 'ytb_fb'>} */
+const accountWorkspaceMap = new Map();
+/** @type {Set<string>} */
+const ytbFbPostIds = new Set();
+/** @type {Set<string>} */
+const ytbFbConvIds = new Set();
+/** @type {Map<string, {exp: number, data: any}>} */
+const readCache = new Map();
+const CACHE_TTL_MS = 30 * 1000;
+
+/** @returns {boolean} */
+export function hasSecondaryZernio() {
+  return Boolean(String(process.env.ZERNIO_YTB_FB_API_KEY || '').trim());
+}
+
+/** @param {'primary' | 'ytb_fb'} [workspace] */
+export function getZernioApiKey(workspace = 'primary') {
+  if (workspace === 'ytb_fb') {
+    const k = String(process.env.ZERNIO_YTB_FB_API_KEY || '').trim();
+    if (!k) throw new Error('ZERNIO_YTB_FB_API_KEY belum diatur di Environment Variables');
+    return k;
+  }
+  const k = String(process.env.ZERNIO_API_KEY || '').trim();
+  if (!k) throw new Error('ZERNIO_API_KEY belum diatur di Environment Variables');
+  return k;
+}
+
+/**
+ * Determine which Zernio workspace owns a given account/platform/post/conversation.
+ * @param {{account_id?: string, platform?: string, post_id?: string, conversation_id?: string, workspace?: string}} [hint]
+ * @returns {'primary' | 'ytb_fb'}
+ */
+export function resolveWorkspace(hint = {}) {
+  if (!hasSecondaryZernio()) return 'primary';
+  if (hint.workspace === 'ytb_fb') return 'ytb_fb';
+  if (hint.workspace === 'primary') return 'primary';
+  const plat = String(hint.platform || '').toLowerCase();
+  if (plat === 'youtube' || plat === 'facebook') return 'ytb_fb';
+  if (plat === 'instagram' || plat === 'tiktok') return 'primary';
+  const acc = String(hint.account_id || '').trim();
+  if (acc) {
+    if (acc === String(process.env.ZERNIO_YOUTUBE_ACCOUNT_ID || '').trim()) return 'ytb_fb';
+    if (acc === String(process.env.ZERNIO_FACEBOOK_ACCOUNT_ID || '').trim()) return 'ytb_fb';
+    const mapped = accountWorkspaceMap.get(acc);
+    if (mapped) return mapped;
+  }
+  if (hint.post_id && ytbFbPostIds.has(String(hint.post_id))) return 'ytb_fb';
+  if (hint.conversation_id && ytbFbConvIds.has(String(hint.conversation_id))) return 'ytb_fb';
+  return 'primary';
+}
+
 /** @param {any} req */
 function clientIp(req) {
   const fwd = req.headers?.['x-forwarded-for'];
@@ -74,10 +126,7 @@ function clearPinFail(ip) {
   pinFails.delete(ip);
 }
 
-/**
- * @param {string} a
- * @param {string} b
- */
+/** @param {string} a @param {string} b */
 function safeEqual(a, b) {
   const ha = crypto.createHash('sha256').update(String(a)).digest();
   const hb = crypto.createHash('sha256').update(String(b)).digest();
@@ -148,7 +197,7 @@ export function verifyAdminPin(req, res) {
   const providedPin = String(req.headers?.['x-admin-pin'] || '').trim();
   if (!providedPin || !safeEqual(providedPin, expectedPin)) {
     recordPinFail(ip);
-    res.status(401).json({error: 'PIN salah. Akses tab Komentar ditolak.'});
+    res.status(401).json({error: 'PIN salah. Akses ditolak.'});
     return false;
   }
   clearPinFail(ip);
@@ -156,13 +205,13 @@ export function verifyAdminPin(req, res) {
 }
 
 /**
- * Direct server-side Zernio MCP tool invocation.
+ * Direct server-side Zernio MCP call for a specific workspace ('primary' or 'ytb_fb').
  * @param {string} tool
  * @param {Record<string, any>} args
+ * @param {'primary' | 'ytb_fb'} [workspace]
  */
-export async function callZernioMcp(tool, args = {}) {
-  const apiKey = process.env.ZERNIO_API_KEY;
-  if (!apiKey) throw new Error('ZERNIO_API_KEY belum diatur di Environment Variables');
+async function callSingleWorkspaceMcp(tool, args = {}, workspace = 'primary') {
+  const apiKey = getZernioApiKey(workspace);
   for (let attempt = 0; attempt < 2; attempt++) {
     const upstream = await fetch('https://mcp.zernio.com/mcp', {
       method: 'POST',
@@ -184,14 +233,417 @@ export async function callZernioMcp(tool, args = {}) {
         await new Promise((r) => setTimeout(r, 600));
         continue;
       }
-      const err = new Error(`Zernio HTTP ${upstream.status}`);
+      const err = new Error(`Zernio (${workspace}) HTTP ${upstream.status}`);
       /** @type {any} */ (err).statusCode = upstream.status;
       throw err;
     }
     const rpc = parseSseOrJson(text);
     return unwrapMcpResult(rpc);
   }
-  throw new Error('Zernio MCP tidak merespons');
+  throw new Error(`Zernio MCP (${workspace}) tidak merespons`);
+}
+
+/**
+ * Direct Zernio REST API helper for structured endpoints (posts list/update, DM send).
+ * @param {string} method
+ * @param {string} apiPath
+ * @param {Record<string, any> | null} body
+ * @param {'primary' | 'ytb_fb'} [workspace]
+ * @param {Record<string, string>} [extraHeaders]
+ */
+export async function callZernioRest(method, apiPath, body = null, workspace = 'primary', extraHeaders = {}) {
+  const apiKey = getZernioApiKey(workspace);
+  const resp = await fetch(`https://zernio.com/api${apiPath}`, {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${apiKey}`,
+      ...extraHeaders,
+    },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const text = await resp.text();
+  let parsed;
+  try { parsed = JSON.parse(text); } catch { parsed = {raw: text}; }
+  if (!resp.ok) {
+    const errText = String(parsed?.error || parsed?.message || text || `Zernio HTTP ${resp.status}`);
+    const err = new Error(errText);
+    /** @type {any} */ (err).statusCode = resp.status >= 400 && resp.status < 500 ? resp.status : 502;
+    throw err;
+  }
+  return parsed;
+}
+
+/** @param {any} a @param {any} b */
+function mergeAccountsList(a, b) {
+  const listA = (Array.isArray(a?.accounts) ? a.accounts : Array.isArray(a) ? a : [])
+    .map((/** @type {any} */ x) => {
+      const id = String(x._id || x.id || '');
+      if (id) accountWorkspaceMap.set(id, 'primary');
+      return {...x, _workspace: 'primary'};
+    });
+  const listB = (Array.isArray(b?.accounts) ? b.accounts : Array.isArray(b) ? b : [])
+    .map((/** @type {any} */ x) => {
+      const id = String(x._id || x.id || '');
+      if (id) accountWorkspaceMap.set(id, 'ytb_fb');
+      return {...x, _workspace: 'ytb_fb'};
+    });
+  return {accounts: [...listA, ...listB], hasSecondary: hasSecondaryZernio()};
+}
+
+/** @param {any} a @param {any} b */
+function mergeHealth(a, b) {
+  const accA = (Array.isArray(a?.accounts) ? a.accounts : []).map((/** @type {any} */ x) => ({...x, _workspace: 'primary'}));
+  const accB = (Array.isArray(b?.accounts) ? b.accounts : []).map((/** @type {any} */ x) => ({...x, _workspace: 'ytb_fb'}));
+  const accounts = [...accA, ...accB];
+  for (const acc of accounts) {
+    const id = String(acc.accountId || acc._id || acc.id || '');
+    if (id) accountWorkspaceMap.set(id, acc._workspace);
+  }
+  const healthy = accounts.filter((x) => x.status === 'healthy').length;
+  const warning = accounts.filter((x) => x.status === 'warning').length;
+  const error = accounts.filter((x) => x.status === 'error' || x.needsReconnect).length;
+  return {
+    ...(a || {}),
+    summary: {total: accounts.length, healthy, warning, error, needsReconnect: error},
+    accounts,
+  };
+}
+
+/** @param {any} a @param {any} b */
+function mergeFollowerStats(a, b) {
+  const accA = (Array.isArray(a?.accounts) ? a.accounts : []).map((/** @type {any} */ x) => ({...x, _workspace: 'primary'}));
+  const accB = (Array.isArray(b?.accounts) ? b.accounts : []).map((/** @type {any} */ x) => ({...x, _workspace: 'ytb_fb'}));
+  return {
+    ...(a || {}),
+    accounts: [...accA, ...accB],
+    stats: {...(a?.stats || {}), ...(b?.stats || {})},
+  };
+}
+
+/** @param {any} a @param {any} b */
+function mergeAnalytics(a, b) {
+  const postsA = (Array.isArray(a?.posts) ? a.posts : []).map((/** @type {any} */ p) => ({...p, _workspace: 'primary'}));
+  const postsB = (Array.isArray(b?.posts) ? b.posts : []).map((/** @type {any} */ p) => {
+    const pid = String(p._id || p.id || p.postId || '');
+    if (pid) ytbFbPostIds.add(pid);
+    return {...p, _workspace: 'ytb_fb'};
+  });
+  const posts = [...postsA, ...postsB];
+  const oa = a?.overview || {};
+  const ob = b?.overview || {};
+  const totalPosts = (Number(oa.totalPosts) || 0) + (Number(ob.totalPosts) || 0);
+  const totalViews = (Number(oa.totalViews) || 0) + (Number(ob.totalViews) || 0);
+  const totalLikes = (Number(oa.totalLikes) || 0) + (Number(ob.totalLikes) || 0);
+  const totalComments = (Number(oa.totalComments) || 0) + (Number(ob.totalComments) || 0);
+  const totalShares = (Number(oa.totalShares) || 0) + (Number(ob.totalShares) || 0);
+  const totalImpressions = (Number(oa.totalImpressions) || 0) + (Number(ob.totalImpressions) || 0);
+  const totalReach = (Number(oa.totalReach) || 0) + (Number(ob.totalReach) || 0);
+  const engBase = totalViews || totalImpressions || totalReach || 0;
+  const avgEngagementRate = engBase > 0 ? Number((((totalLikes + totalComments + totalShares) / engBase) * 100).toFixed(2)) : (Number(oa.avgEngagementRate) || 0);
+  return {
+    ...(a || {}),
+    overview: {
+      ...(oa || {}),
+      totalPosts,
+      publishedPosts: (Number(oa.publishedPosts) || 0) + (Number(ob.publishedPosts) || 0),
+      totalViews,
+      totalLikes,
+      totalComments,
+      totalShares,
+      totalImpressions,
+      totalReach,
+      avgEngagementRate,
+    },
+    posts,
+  };
+}
+
+/** @param {any} a @param {any} b */
+function mergeDailyMetrics(a, b) {
+  const byDate = new Map();
+  for (const src of [a, b]) {
+    const rows = Array.isArray(src?.dailyData) ? src.dailyData : [];
+    for (const row of rows) {
+      const d = String(row.date || '');
+      if (!d) continue;
+      const cur = byDate.get(d) || {
+        date: d,
+        postCount: 0,
+        platforms: {},
+        metrics: {impressions: 0, reach: 0, likes: 0, comments: 0, shares: 0, saves: 0, clicks: 0, views: 0},
+      };
+      cur.postCount += Number(row.postCount) || 0;
+      for (const [pk, pv] of Object.entries(row.platforms || {})) {
+        cur.platforms[pk] = (cur.platforms[pk] || 0) + (Number(pv) || 0);
+      }
+      for (const mk of Object.keys(cur.metrics)) {
+        cur.metrics[mk] += Number(row.metrics?.[mk]) || 0;
+      }
+      byDate.set(d, cur);
+    }
+  }
+  const dailyData = Array.from(byDate.values()).sort((x, y) => x.date.localeCompare(y.date));
+  const totals = dailyData.reduce((acc, row) => {
+    acc.postCount += row.postCount || 0;
+    for (const mk of Object.keys(acc)) {
+      if (mk !== 'postCount') acc[mk] += Number(row.metrics?.[mk]) || 0;
+    }
+    return acc;
+  }, {postCount: 0, impressions: 0, reach: 0, likes: 0, comments: 0, shares: 0, saves: 0, clicks: 0, views: 0});
+  return {totals, dailyData, platformBreakdown: [...(a?.platformBreakdown || []), ...(b?.platformBreakdown || [])]};
+}
+
+/** @param {any} a @param {any} b */
+function mergeBestTime(a, b) {
+  const map = new Map();
+  for (const src of [a, b]) {
+    for (const s of (Array.isArray(src?.slots) ? src.slots : [])) {
+      const k = `${s.day_of_week ?? s.dayOfWeek}-${s.hour}`;
+      const cur = map.get(k);
+      if (!cur) {
+        map.set(k, {...s});
+      } else {
+        const c1 = Number(cur.post_count || cur.postCount || 1);
+        const c2 = Number(s.post_count || s.postCount || 1);
+        const avg1 = Number(cur.avg_engagement || cur.avgEngagement || 0);
+        const avg2 = Number(s.avg_engagement || s.avgEngagement || 0);
+        cur.post_count = c1 + c2;
+        cur.avg_engagement = Number(((avg1 * c1 + avg2 * c2) / Math.max(1, c1 + c2)).toFixed(2));
+      }
+    }
+  }
+  return {slots: Array.from(map.values()).sort((x, y) => (Number(y.avg_engagement) || 0) - (Number(x.avg_engagement) || 0))};
+}
+
+/** @param {any} a @param {any} b */
+function mergeContentDecay(a, b) {
+  const map = new Map();
+  for (const src of [a, b]) {
+    for (const bk of (Array.isArray(src?.buckets) ? src.buckets : [])) {
+      const lbl = String(bk.bucket_label || bk.label || '');
+      if (!lbl) continue;
+      const cur = map.get(lbl);
+      if (!cur) {
+        map.set(lbl, {...bk});
+      } else {
+        const c1 = Number(cur.post_count || 0);
+        const c2 = Number(bk.post_count || 0);
+        const p1 = Number(cur.avg_pct_of_final || 0);
+        const p2 = Number(bk.avg_pct_of_final || 0);
+        cur.post_count = c1 + c2;
+        cur.avg_pct_of_final = c1 + c2 > 0 ? Number(((p1 * c1 + p2 * c2) / (c1 + c2)).toFixed(1)) : p1;
+      }
+    }
+  }
+  return {buckets: Array.from(map.values())};
+}
+
+/** Fetch structured posts from BOTH workspaces via official Zernio REST API (preserves full platform + YouTube title + schedule). */
+async function fetchDualPostsRest(statusFilter = '') {
+  const qs = statusFilter ? `?status=${encodeURIComponent(statusFilter)}&limit=100` : '?limit=100';
+  const calls = [
+    callZernioRest('GET', `/v1/posts${qs}`, null, 'primary').then((r) => ({ws: 'primary', posts: r?.posts || []})).catch(() => ({ws: 'primary', posts: []})),
+  ];
+  if (hasSecondaryZernio()) {
+    calls.push(
+      callZernioRest('GET', `/v1/posts${qs}`, null, 'ytb_fb').then((r) => ({ws: 'ytb_fb', posts: r?.posts || []})).catch(() => ({ws: 'ytb_fb', posts: []})),
+    );
+  }
+  const results = await Promise.all(calls);
+  /** @type {any[]} */
+  const merged = [];
+  for (const r of results) {
+    for (const p of r.posts) {
+      const pid = String(p._id || p.id || '');
+      if (r.ws === 'ytb_fb' && pid) ytbFbPostIds.add(pid);
+      merged.push({...p, _workspace: r.ws});
+    }
+  }
+  merged.sort((x, y) => String(x.scheduledFor || x.createdAt || '').localeCompare(String(y.scheduledFor || y.createdAt || '')));
+  return {posts: merged, total: merged.length};
+}
+
+/**
+ * Unified Dual-Workspace Zernio invoker (used by HTTP handler AND api/autopilot.js!).
+ * Automatically aggregates read/list tools across Primary (IG+TikTok) + Secondary (YouTube+Facebook)
+ * and routes single-item write/read tools to the exact owning workspace.
+ * @param {string} tool
+ * @param {Record<string, any>} args
+ */
+export async function callZernioMcp(tool, args = {}) {
+  const {workspace: explicitWs, _fresh, ...clean} = args || {};
+  const secondary = hasSecondaryZernio();
+
+  // Serve short 30s cache for heavy public read endpoints
+  const isCacheable = PUBLIC_TOOLS.has(tool) && !_fresh;
+  const cacheKey = isCacheable ? `${tool}:${JSON.stringify(clean)}:${explicitWs || ''}` : '';
+  if (isCacheable) {
+    const hit = readCache.get(cacheKey);
+    if (hit && Date.now() < hit.exp) return hit.data;
+  } else if (PIN_TOOLS.has(tool) && /reply|like|pin|hide|send|retry|update|edit|publish/i.test(tool)) {
+    readCache.clear();
+  }
+
+  /** @param {any} val */
+  const cacheAndReturn = (val) => {
+    if (isCacheable && cacheKey) readCache.set(cacheKey, {exp: Date.now() + CACHE_TTL_MS, data: val});
+    return val;
+  };
+
+  // Structured REST posts_list / posts_list_failed across BOTH workspaces
+  if (tool === 'posts_list') {
+    return cacheAndReturn(await fetchDualPostsRest(String(clean.status || '')));
+  }
+  if (tool === 'posts_list_failed') {
+    return cacheAndReturn(await fetchDualPostsRest('failed'));
+  }
+
+  // Dual-workspace aggregation for global list / analytics tools
+  const scopedSingle = Boolean(explicitWs || clean.account_id || clean.platform);
+  if (secondary && !scopedSingle) {
+    if (tool === 'accounts_list') {
+      const [a, b] = await Promise.all([
+        callSingleWorkspaceMcp(tool, clean, 'primary').catch(() => ({accounts: []})),
+        callSingleWorkspaceMcp(tool, clean, 'ytb_fb').catch(() => ({accounts: []})),
+      ]);
+      return cacheAndReturn(mergeAccountsList(a, b));
+    }
+    if (tool === 'accounts_get_all_accounts_health') {
+      const [a, b] = await Promise.all([
+        callSingleWorkspaceMcp(tool, clean, 'primary').catch(() => ({accounts: []})),
+        callSingleWorkspaceMcp(tool, clean, 'ytb_fb').catch(() => ({accounts: []})),
+      ]);
+      return cacheAndReturn(mergeHealth(a, b));
+    }
+    if (tool === 'accounts_get_follower_stats') {
+      const [a, b] = await Promise.all([
+        callSingleWorkspaceMcp(tool, clean, 'primary').catch(() => ({accounts: []})),
+        callSingleWorkspaceMcp(tool, clean, 'ytb_fb').catch(() => ({accounts: []})),
+      ]);
+      return cacheAndReturn(mergeFollowerStats(a, b));
+    }
+    if (tool === 'analytics_get_analytics') {
+      const [a, b] = await Promise.all([
+        callSingleWorkspaceMcp(tool, clean, 'primary').catch(() => ({overview: {}, posts: []})),
+        callSingleWorkspaceMcp(tool, clean, 'ytb_fb').catch(() => ({overview: {}, posts: []})),
+      ]);
+      return cacheAndReturn(mergeAnalytics(a, b));
+    }
+    if (tool === 'analytics_get_daily_metrics') {
+      const [a, b] = await Promise.all([
+        callSingleWorkspaceMcp(tool, clean, 'primary').catch(() => ({dailyData: []})),
+        callSingleWorkspaceMcp(tool, clean, 'ytb_fb').catch(() => ({dailyData: []})),
+      ]);
+      return cacheAndReturn(mergeDailyMetrics(a, b));
+    }
+    if (tool === 'analytics_get_best_time_to_post') {
+      const [a, b] = await Promise.all([
+        callSingleWorkspaceMcp(tool, clean, 'primary').catch(() => ({slots: []})),
+        callSingleWorkspaceMcp(tool, clean, 'ytb_fb').catch(() => ({slots: []})),
+      ]);
+      return cacheAndReturn(mergeBestTime(a, b));
+    }
+    if (tool === 'analytics_get_content_decay') {
+      const [a, b] = await Promise.all([
+        callSingleWorkspaceMcp(tool, clean, 'primary').catch(() => ({buckets: []})),
+        callSingleWorkspaceMcp(tool, clean, 'ytb_fb').catch(() => ({buckets: []})),
+      ]);
+      return cacheAndReturn(mergeContentDecay(a, b));
+    }
+    if (tool === 'comments_list_inbox_comments') {
+      const [a, b] = await Promise.all([
+        callSingleWorkspaceMcp(tool, clean, 'primary').catch(() => ({data: []})),
+        callSingleWorkspaceMcp(tool, clean, 'ytb_fb').catch(() => ({data: []})),
+      ]);
+      const listA = (Array.isArray(a?.data) ? a.data : Array.isArray(a) ? a : []).map((/** @type {any} */ x) => ({...x, _workspace: 'primary'}));
+      const listB = (Array.isArray(b?.data) ? b.data : Array.isArray(b) ? b : []).map((/** @type {any} */ x) => {
+        if (x.id) ytbFbPostIds.add(String(x.id));
+        if (x.accountId) accountWorkspaceMap.set(String(x.accountId), 'ytb_fb');
+        return {...x, _workspace: 'ytb_fb'};
+      });
+      return {data: [...listA, ...listB]};
+    }
+    if (tool === 'messages_list_inbox_conversations') {
+      const [a, b] = await Promise.all([
+        callSingleWorkspaceMcp(tool, clean, 'primary').catch(() => ({data: []})),
+        callSingleWorkspaceMcp(tool, clean, 'ytb_fb').catch(() => ({data: []})),
+      ]);
+      const listA = (Array.isArray(a?.data) ? a.data : Array.isArray(a?.conversations) ? a.conversations : []).map((/** @type {any} */ x) => ({...x, _workspace: 'primary'}));
+      const listB = (Array.isArray(b?.data) ? b.data : Array.isArray(b?.conversations) ? b.conversations : []).map((/** @type {any} */ x) => {
+        const cid = String(x.id || x._id || x.conversationId || '');
+        if (cid) ytbFbConvIds.add(cid);
+        if (x.accountId) accountWorkspaceMap.set(String(x.accountId), 'ytb_fb');
+        return {...x, _workspace: 'ytb_fb'};
+      });
+      const merged = [...listA, ...listB].sort((x, y) => String(y.updatedTime || y.lastMessageAt || '').localeCompare(String(x.updatedTime || x.lastMessageAt || '')));
+      return {data: merged};
+    }
+    if (tool === 'mentions_list_inbox_mentions') {
+      const [a, b] = await Promise.all([
+        callSingleWorkspaceMcp(tool, clean, 'primary').catch(() => ({data: []})),
+        callSingleWorkspaceMcp(tool, clean, 'ytb_fb').catch(() => ({data: []})),
+      ]);
+      const listA = (Array.isArray(a?.data) ? a.data : Array.isArray(a?.mentions) ? a.mentions : []).map((/** @type {any} */ x) => ({...x, _workspace: 'primary'}));
+      const listB = (Array.isArray(b?.data) ? b.data : Array.isArray(b?.mentions) ? b.mentions : []).map((/** @type {any} */ x) => ({...x, _workspace: 'ytb_fb'}));
+      return {data: [...listA, ...listB]};
+    }
+    if (tool === 'posts_retry_all_failed') {
+      const [a, b] = await Promise.all([
+        callSingleWorkspaceMcp(tool, clean, 'primary').catch((e) => ({error: e.message})),
+        callSingleWorkspaceMcp(tool, clean, 'ytb_fb').catch((e) => ({error: e.message})),
+      ]);
+      return {primary: a, ytb_fb: b};
+    }
+  }
+
+  // Routed single-workspace call
+  const targetWs = resolveWorkspace({
+    workspace: explicitWs,
+    account_id: clean.account_id,
+    platform: clean.platform,
+    post_id: clean.post_id,
+    conversation_id: clean.conversation_id,
+  });
+
+  // For posts_update with YouTube title or caption/schedule, support official REST PUT /v1/posts/:id
+  if (tool === 'posts_update' && clean.post_id && (clean.title || targetWs === 'ytb_fb')) {
+    /** @type {Record<string, any>} */
+    const patch = {};
+    if (clean.content) patch.content = clean.content;
+    if (clean.scheduled_for) patch.scheduledFor = clean.scheduled_for;
+    if (clean.title) {
+      patch.title = clean.title;
+      // Preserve YouTube platformSpecificData.title cleanly
+      try {
+        const cur = await callZernioRest('GET', `/v1/posts/${encodeURIComponent(clean.post_id)}`, null, targetWs);
+        const curPost = cur?.post || cur;
+        if (Array.isArray(curPost?.platforms)) {
+          patch.platforms = curPost.platforms.map((/** @type {any} */ p) => (
+            p.platform === 'youtube'
+              ? {...p, platformSpecificData: {...(p.platformSpecificData || {}), title: clean.title}}
+              : p
+          ));
+        }
+      } catch {}
+    }
+    return await callZernioRest('PUT', `/v1/posts/${encodeURIComponent(clean.post_id)}`, patch, targetWs);
+  }
+
+  // Single-item call with smart fallback to secondary workspace if primary returns 404/not found
+  try {
+    const out = await callSingleWorkspaceMcp(tool, clean, targetWs);
+    return cacheAndReturn(out);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : '';
+    if (secondary && targetWs === 'primary' && !explicitWs && /404|not found|does not belong/i.test(msg)) {
+      const out2 = await callSingleWorkspaceMcp(tool, clean, 'ytb_fb');
+      if (clean.post_id) ytbFbPostIds.add(String(clean.post_id));
+      if (clean.conversation_id) ytbFbConvIds.add(String(clean.conversation_id));
+      return cacheAndReturn(out2);
+    }
+    throw err;
+  }
 }
 
 /**
@@ -200,6 +652,11 @@ export async function callZernioMcp(tool, args = {}) {
  */
 function sanitizeArgs(tool, args) {
   const a = args && typeof args === 'object' ? args : {};
+  /** @type {Record<string, any>} */
+  const passthrough = {};
+  if (a.workspace === 'primary' || a.workspace === 'ytb_fb') passthrough.workspace = a.workspace;
+  if (a._fresh === true) passthrough._fresh = true;
+
   if (tool === 'comments_reply_to_inbox_post') {
     const post_id = String(a.post_id || '').trim();
     const account_id = String(a.account_id || '').trim();
@@ -210,7 +667,7 @@ function sanitizeArgs(tool, args) {
     if (!account_id || account_id.length > 128) throw new Error('account_id tidak valid');
     if (!message || message.length > 1000) throw new Error('Pesan balasan harus 1–1000 karakter');
     /** @type {Record<string, any>} */
-    const clean = {post_id, account_id, message};
+    const clean = {...passthrough, post_id, account_id, message};
     if (comment_id && comment_id.length <= 128) clean.comment_id = comment_id;
     if (idempotency_key && idempotency_key.length <= 200) clean.idempotency_key = idempotency_key;
     return clean;
@@ -228,16 +685,17 @@ function sanitizeArgs(tool, args) {
     if (!post_id || post_id.length > 128) throw new Error('post_id tidak valid');
     if (!account_id || account_id.length > 128) throw new Error('account_id tidak valid');
     if (!comment_id || comment_id.length > 128) throw new Error('comment_id tidak valid');
-    return {post_id, account_id, comment_id};
+    return {...passthrough, post_id, account_id, comment_id};
   }
   if (tool === 'messages_list_inbox_conversations') {
     /** @type {Record<string, any>} */
     const clean = {
+      ...passthrough,
       limit: Math.min(50, Math.max(1, Number(a.limit) || 30)),
       sort_order: a.sort_order === 'asc' ? 'asc' : 'desc',
     };
-    // Note: Zernio MCP platform enum omits 'tiktok'; omit platform to fetch all (incl. TikTok) and filter via account_id/client
-    if (a.platform === 'instagram') clean.platform = 'instagram';
+    // Note: Zernio MCP platform enum omits 'tiktok'; allow instagram/facebook directly, filter tiktok client-side
+    if (a.platform === 'instagram' || a.platform === 'facebook') clean.platform = a.platform;
     if (a.account_id && String(a.account_id).length <= 128) clean.account_id = String(a.account_id);
     if (a.profile_id && String(a.profile_id).length <= 128) clean.profile_id = String(a.profile_id);
     if (a.cursor && String(a.cursor).length <= 512) clean.cursor = String(a.cursor);
@@ -249,6 +707,7 @@ function sanitizeArgs(tool, args) {
     if (!conversation_id || conversation_id.length > 200) throw new Error('conversation_id tidak valid');
     /** @type {Record<string, any>} */
     const clean = {
+      ...passthrough,
       conversation_id,
       limit: Math.min(50, Math.max(1, Number(a.limit) || 40)),
       sort_order: a.sort_order === 'desc' ? 'desc' : 'asc',
@@ -265,13 +724,14 @@ function sanitizeArgs(tool, args) {
     if (!account_id || account_id.length > 128) throw new Error('account_id tidak valid');
     if (!message || message.length > 1000) throw new Error('Pesan DM harus 1–1000 karakter');
     /** @type {Record<string, any>} */
-    const clean = {conversation_id, account_id, message};
+    const clean = {...passthrough, conversation_id, account_id, message};
     if (a.idempotency_key && String(a.idempotency_key).length <= 200) clean.idempotency_key = String(a.idempotency_key);
     return clean;
   }
   if (tool === 'mentions_list_inbox_mentions') {
     /** @type {Record<string, any>} */
     const clean = {
+      ...passthrough,
       limit: Math.min(50, Math.max(1, Number(a.limit) || 30)),
       sort_order: a.sort_order === 'asc' ? 'asc' : 'desc',
     };
@@ -288,7 +748,7 @@ function sanitizeArgs(tool, args) {
     if (!media_id || media_id.length > 128) throw new Error('media_id tidak valid');
     if (!message || message.length > 1000) throw new Error('Pesan balasan mention harus 1–1000 karakter');
     /** @type {Record<string, any>} */
-    const clean = {account_id, media_id, message};
+    const clean = {...passthrough, account_id, media_id, message};
     if (a.comment_id && String(a.comment_id).length <= 128) clean.comment_id = String(a.comment_id);
     return clean;
   }
@@ -296,15 +756,15 @@ function sanitizeArgs(tool, args) {
     const post_id = String(a.post_id || '').trim();
     if (!post_id || post_id.length > 128) throw new Error('post_id tidak valid');
     /** @type {Record<string, any>} */
-    const clean = {post_id};
+    const clean = {...passthrough, post_id};
     if (a.from_date && String(a.from_date).length <= 40) clean.from_date = String(a.from_date);
     if (a.to_date && String(a.to_date).length <= 40) clean.to_date = String(a.to_date);
     return clean;
   }
   if (tool === 'analytics_get_content_decay') {
     /** @type {Record<string, any>} */
-    const clean = {source: 'all'};
-    if (a.platform && ['instagram', 'tiktok'].includes(a.platform)) clean.platform = a.platform;
+    const clean = {...passthrough, source: 'all'};
+    if (a.platform && ['instagram', 'tiktok', 'youtube', 'facebook'].includes(a.platform)) clean.platform = a.platform;
     if (a.account_id && String(a.account_id).length <= 128) clean.account_id = String(a.account_id);
     if (a.profile_id && String(a.profile_id).length <= 128) clean.profile_id = String(a.profile_id);
     return clean;
@@ -312,19 +772,19 @@ function sanitizeArgs(tool, args) {
   if (tool === 'posts_retry') {
     const post_id = String(a.post_id || '').trim();
     if (!post_id || post_id.length > 128) throw new Error('post_id tidak valid');
-    return {post_id};
+    return {...passthrough, post_id};
   }
   if (tool === 'posts_retry_all_failed') {
-    return {};
+    return {...passthrough};
   }
   if (tool === 'posts_update') {
     const post_id = String(a.post_id || '').trim();
     if (!post_id || post_id.length > 128) throw new Error('post_id tidak valid');
     /** @type {Record<string, any>} */
-    const clean = {post_id};
-    if (typeof a.content === 'string' && a.content.trim()) clean.content = a.content.trim().slice(0, 2200);
+    const clean = {...passthrough, post_id};
+    if (typeof a.content === 'string' && a.content.trim()) clean.content = a.content.trim().slice(0, 4900);
     if (typeof a.scheduled_for === 'string' && a.scheduled_for.trim()) clean.scheduled_for = a.scheduled_for.trim().slice(0, 40);
-    if (typeof a.title === 'string' && a.title.trim()) clean.title = a.title.trim().slice(0, 200);
+    if (typeof a.title === 'string' && a.title.trim()) clean.title = a.title.trim().slice(0, 100);
     return clean;
   }
   if (tool === 'comment_automations_create_comment_automation') {
@@ -334,6 +794,7 @@ function sanitizeArgs(tool, args) {
     if (!profile_id || !account_id || !name) throw new Error('profile_id, account_id, dan name wajib diisi');
     /** @type {Record<string, any>} */
     const clean = {
+      ...passthrough,
       profile_id,
       account_id,
       name: name.slice(0, 120),
@@ -349,7 +810,7 @@ function sanitizeArgs(tool, args) {
     const automation_id = String(a.automation_id || '').trim();
     if (!automation_id || automation_id.length > 128) throw new Error('automation_id tidak valid');
     /** @type {Record<string, any>} */
-    const clean = {automation_id};
+    const clean = {...passthrough, automation_id};
     if (typeof a.is_active === 'boolean') clean.is_active = a.is_active;
     if (typeof a.name === 'string' && a.name.trim()) clean.name = a.name.trim().slice(0, 120);
     if (Array.isArray(a.keywords)) clean.keywords = a.keywords.map((/** @type {any} */ k) => String(k).trim()).filter(Boolean).slice(0, 10);
@@ -363,6 +824,7 @@ function sanitizeArgs(tool, args) {
     if (!post_id || !account_id) throw new Error('post_id dan account_id wajib diisi');
     /** @type {Record<string, any>} */
     const clean = {
+      ...passthrough,
       post_id,
       account_id,
       limit: Math.min(50, Math.max(1, Number(a.limit) || 40)),
@@ -375,70 +837,32 @@ function sanitizeArgs(tool, args) {
   if (tool === 'comments_list_inbox_comments') {
     /** @type {Record<string, any>} */
     const clean = {
+      ...passthrough,
       limit: Math.min(50, Math.max(1, Number(a.limit) || 40)),
       sort_by: a.sort_by === 'comments' ? 'comments' : 'date',
       sort_order: a.sort_order === 'asc' ? 'asc' : 'desc',
       view: a.view === 'summary' ? 'summary' : 'full',
     };
-    if (a.platform && ['instagram', 'tiktok'].includes(a.platform)) clean.platform = a.platform;
+    if (a.platform && ['instagram', 'tiktok', 'youtube', 'facebook'].includes(a.platform)) clean.platform = a.platform;
     if (a.account_id && String(a.account_id).length <= 128) clean.account_id = String(a.account_id);
     if (a.profile_id && String(a.profile_id).length <= 128) clean.profile_id = String(a.profile_id);
     if (a.cursor && String(a.cursor).length <= 512) clean.cursor = String(a.cursor);
     return clean;
   }
-  return a;
+  return {...a, ...passthrough};
 }
 
 /**
- * @param {any} req
- * @param {any} res
- */
-export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-store');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('Referrer-Policy', 'no-referrer');
-
-  if (req.method !== 'POST') {
-    res.status(405).json({error: 'Method not allowed'});
-    return;
-  }
-
-  let body = req.body;
-  if (typeof body === 'string') {
-    try { body = JSON.parse(body); } catch { body = {}; }
-  }
-  const {tool, args = {}} = body || {};
-
-  // PIN verification gate for protected comment tools & verify_pin
-  const needsPin = tool === 'verify_pin' || PIN_TOOLS.has(tool);
-  if (needsPin) {
-    if (!verifyAdminPin(req, res)) return;
-    if (tool === 'verify_pin') {
-      res.status(200).json({ok: true, verified: true});
-      return;
-    }
-  }
-
-  if (!tool || (!PUBLIC_TOOLS.has(tool) && !PIN_TOOLS.has(tool))) {
-    res.status(400).json({error: `Tool tidak diizinkan: ${String(tool || '')}`});
-    return;
-  }
-
-  let cleanArgs;
-  try {
-    cleanArgs = sanitizeArgs(tool, args);
-  } catch (err) {
-    res.status(400).json({error: err instanceof Error ? err.message : 'Argumen tidak valid'});
-    return;
-  }
-
-/**
- * Direct official Zernio REST API helper for inbox DM sending (supports TikTok Business + Instagram reliably).
- * @param {{conversation_id: string, account_id: string, message: string, idempotency_key?: string}} cleanArgs
+ * Direct official Zernio REST API helper for inbox DM sending (IG + TikTok Business + Facebook Messenger).
+ * @param {{conversation_id: string, account_id: string, message: string, idempotency_key?: string, workspace?: string}} cleanArgs
  */
 async function sendInboxMessageRest(cleanArgs) {
-  const apiKey = process.env.ZERNIO_API_KEY;
-  if (!apiKey) throw new Error('ZERNIO_API_KEY belum diatur di Environment Variables');
+  const ws = resolveWorkspace({
+    workspace: cleanArgs.workspace,
+    account_id: cleanArgs.account_id,
+    conversation_id: cleanArgs.conversation_id,
+  });
+  const apiKey = getZernioApiKey(ws);
   const url = `https://zernio.com/api/v1/inbox/conversations/${encodeURIComponent(cleanArgs.conversation_id)}/messages`;
   const headers = {
     'Content-Type': 'application/json',
@@ -457,7 +881,6 @@ async function sendInboxMessageRest(cleanArgs) {
   let parsed;
   try { parsed = JSON.parse(text); } catch { parsed = {raw: text}; }
   if (!resp.ok) {
-    // Retry IG human reply with HUMAN_AGENT tag if outside 24h standard window
     const errText = String(parsed?.error || parsed?.message || text || `Zernio HTTP ${resp.status}`);
     if (resp.status === 400 && /24.?hour|window|outside/i.test(errText)) {
       const retry = await fetch(url, {
@@ -481,6 +904,48 @@ async function sendInboxMessageRest(cleanArgs) {
   }
   return parsed;
 }
+
+/**
+ * @param {any} req
+ * @param {any} res
+ */
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+
+  if (req.method !== 'POST') {
+    res.status(405).json({error: 'Method not allowed'});
+    return;
+  }
+
+  let body = req.body;
+  if (typeof body === 'string') {
+    try { body = JSON.parse(body); } catch { body = {}; }
+  }
+  const {tool, args = {}} = body || {};
+
+  const needsPin = tool === 'verify_pin' || PIN_TOOLS.has(tool);
+  if (needsPin) {
+    if (!verifyAdminPin(req, res)) return;
+    if (tool === 'verify_pin') {
+      res.status(200).json({ok: true, verified: true, dualWorkspace: hasSecondaryZernio()});
+      return;
+    }
+  }
+
+  if (!tool || (!PUBLIC_TOOLS.has(tool) && !PIN_TOOLS.has(tool))) {
+    res.status(400).json({error: `Tool tidak diizinkan: ${String(tool || '')}`});
+    return;
+  }
+
+  let cleanArgs;
+  try {
+    cleanArgs = sanitizeArgs(tool, args);
+  } catch (err) {
+    res.status(400).json({error: err instanceof Error ? err.message : 'Argumen tidak valid'});
+    return;
+  }
 
   try {
     const data = tool === 'messages_send_inbox_message'

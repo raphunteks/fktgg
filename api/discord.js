@@ -13,6 +13,20 @@ export const DISCORD_COLORS = {
   alert_error: 0xdc2626,    // Dark red
 };
 
+/** @type {Record<string, number>} */
+export const PLATFORM_COLORS = {
+  instagram: 0xec4899, // Pink
+  tiktok: 0x06b6d4,    // Cyan
+  youtube: 0xef4444,   // Red
+  facebook: 0x3b82f6,  // Blue
+};
+
+/** @param {string} platform @param {number} [fallback] */
+export function platformColor(platform, fallback = DISCORD_COLORS.new_comment) {
+  const key = String(platform || '').toLowerCase();
+  return PLATFORM_COLORS[key] ?? fallback;
+}
+
 /** @param {string} s @param {number} max */
 function clip(s, max) {
   const clean = String(s || '').trim();

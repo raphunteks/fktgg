@@ -325,6 +325,20 @@ nav.tabs::-webkit-scrollbar{display:none}
 .qedit-box textarea{width:100%;min-height:68px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 10px;font:inherit;font-size:13px}
 .viral-svg{width:100%;height:auto;display:block;overflow:visible}
 .mention-card{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);min-width:0}
+.tag.p-ig{background:rgba(225,48,108,.14);color:#e1306c;border-color:rgba(225,48,108,.35)}
+.tag.p-tt{background:rgba(6,182,212,.14);color:#0891b2;border-color:rgba(6,182,212,.35)}
+.tag.p-yt{background:rgba(239,68,68,.14);color:#dc2626;border-color:rgba(239,68,68,.35)}
+.tag.p-fb{background:rgba(59,130,246,.14);color:#2563eb;border-color:rgba(59,130,246,.35)}
+[data-theme="dark"] .tag.p-tt,[data-theme="slate"] .tag.p-tt{color:#22d3ee}
+[data-theme="dark"] .tag.p-yt,[data-theme="slate"] .tag.p-yt{color:#f87171}
+[data-theme="dark"] .tag.p-fb,[data-theme="slate"] .tag.p-fb{color:#60a5fa}
+[data-theme="dark"] .tag.p-ig,[data-theme="slate"] .tag.p-ig{color:#f472b6}
+.plat-matrix{display:inline-flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.pm-chip{font-size:10.5px;font-weight:800;padding:2px 6px;border-radius:6px;border:1px solid var(--line);color:var(--muted);background:var(--bg)}
+.pm-chip.on{border-color:var(--mint);color:var(--mint);background:color-mix(in srgb,var(--mint) 12%,transparent)}
+.yt-tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px;margin-top:10px}
+.yt-tool-grid input,.yt-tool-grid textarea{width:100%;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:8px 10px;font:inherit;font-size:13px}
+.qedit-title{width:100%;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 10px;font:inherit;font-size:13px;font-weight:700}
 @media (max-width:860px){
   .dm-shell{grid-template-columns:1fr;min-height:460px}
   .dm-shell.dm-open .dm-sidebar{display:none}
@@ -344,7 +358,7 @@ nav.tabs::-webkit-scrollbar{display:none}
         <img src="/favicon.svg" alt="Logo faktagigi.id" width="40" height="40" style="display:block;flex:0 0 auto">
         <h1>Insight <em>faktagigi</em></h1>
       </div>
-      <p class="sub">Pusat kendali @faktagigi.id: performa IG &amp; TikTok, rencana produksi, rotasi bidang, dan ramuan FYP. <span class="mono">v2</span></p>
+      <p class="sub">Pusat kendali 4-Platform @faktagigi.id: Instagram, TikTok, YouTube Shorts, &amp; Facebook Reels. <span class="mono">v3</span></p>
     </div>
     <div class="controls">
       <label class="note" for="acct">Akun</label>
@@ -398,11 +412,11 @@ nav.tabs::-webkit-scrollbar{display:none}
     </div>
     <div class="grid3">
       <section class="card" aria-labelledby="h-pie-fol">
-        <div class="card-head"><h2 id="h-pie-fol">Pengikut IG vs TikTok</h2><span class="note">Realtime dari Zernio · arahkan/tap grafik</span></div>
+        <div class="card-head"><h2 id="h-pie-fol">Pengikut 4 Platform</h2><span class="note">IG · TikTok · YouTube · Facebook</span></div>
         <div id="pie-fol"><div class="skel"></div><div class="skel"></div></div>
       </section>
       <section class="card" aria-labelledby="h-pie-plat">
-        <div class="card-head"><h2 id="h-pie-plat">Porsi platform</h2><span class="note">Tayangan IG vs TikTok</span></div>
+        <div class="card-head"><h2 id="h-pie-plat">Porsi 4 platform</h2><span class="note">Tayangan IG · TT · YT · FB</span></div>
         <div id="pie-plat"><div class="skel"></div><div class="skel"></div></div>
       </section>
       <section class="card" aria-labelledby="h-pie-eng">
@@ -446,6 +460,13 @@ nav.tabs::-webkit-scrollbar{display:none}
       <div class="card-head">
         <h2 id="h-queue">Antrean Jadwal &amp; Post Gagal Realtime</h2>
         <div class="controls">
+          <select id="q-plat" aria-label="Filter platform antrean">
+            <option value="">Semua 4 platform</option>
+            <option value="instagram">Instagram</option>
+            <option value="tiktok">TikTok</option>
+            <option value="youtube">YouTube</option>
+            <option value="facebook">Facebook</option>
+          </select>
           <select id="q-filter" aria-label="Filter status antrean">
             <option value="all">Terjadwal &amp; Gagal</option>
             <option value="scheduled">Terjadwal</option>
@@ -483,8 +504,8 @@ nav.tabs::-webkit-scrollbar{display:none}
   <section class="panel" id="p-komentar" role="tabpanel" hidden>
     <section class="card" id="comm-lock-card">
       <div class="pin-gate">
-        <h2>Komentar Live IG &amp; TikTok</h2>
-        <p class="note" style="margin:0">Masukkan PIN admin setiap kali membuka tab ini untuk membaca dan membalas komentar langsung melalui Zernio.</p>
+        <h2>Komentar Live 4 Platform (IG · TikTok · YouTube · Facebook)</h2>
+        <p class="note" style="margin:0">Masukkan PIN admin setiap kali membuka tab ini untuk membaca dan membalas komentar langsung melalui Dual-Zernio.</p>
         <form class="pin-form" id="pinForm" autocomplete="off">
           <input class="pin-input" id="pinInput" type="password" inputmode="numeric" maxlength="16" placeholder="PIN" aria-label="PIN admin" required>
           <button class="btn" id="pinSubmit" type="submit">Buka Komentar</button>
@@ -497,9 +518,11 @@ nav.tabs::-webkit-scrollbar{display:none}
       <div class="comm-bar">
         <div class="controls">
           <select id="c-plat" aria-label="Filter platform komentar">
-            <option value="">Semua platform</option>
+            <option value="">Semua 4 platform</option>
             <option value="instagram">Instagram</option>
             <option value="tiktok">TikTok</option>
+            <option value="youtube">YouTube</option>
+            <option value="facebook">Facebook</option>
           </select>
           <select id="c-sort" aria-label="Urutkan konten">
             <option value="comments">Komentar terbanyak</option>
@@ -540,23 +563,30 @@ nav.tabs::-webkit-scrollbar{display:none}
         </div>
         <div class="auto-toggles">
           <label class="auto-tog"><input type="checkbox" id="t-primary" checked> Auto Komentar Utama</label>
-          <label class="auto-tog"><input type="checkbox" id="t-love" checked> Auto Love Utama</label>
+          <label class="auto-tog"><input type="checkbox" id="t-love" checked> Auto Love Utama (IG/TT)</label>
           <label class="auto-tog"><input type="checkbox" id="t-subreply"> Auto Pereply (Sub)</label>
           <label class="auto-tog"><input type="checkbox" id="t-xray-auto" checked> Auto Foto Rontgen (Guardrail)</label>
           <label class="auto-tog"><input type="checkbox" id="t-xray-rev" checked> Antrean Review 1-Klik</label>
           <label class="auto-tog"><input type="checkbox" id="t-ocr" checked> Tesseract OCR</label>
         </div>
+        <div class="auto-toggles" style="border-top:1px dashed var(--line);padding-top:8px">
+          <span class="note" style="margin:0;align-self:center;font-weight:700">Kanal Autopilot:</span>
+          <label class="auto-tog"><input type="checkbox" id="t-plat-ig" checked> Instagram</label>
+          <label class="auto-tog"><input type="checkbox" id="t-plat-tt" checked> TikTok</label>
+          <label class="auto-tog"><input type="checkbox" id="t-plat-yt" checked> YouTube</label>
+          <label class="auto-tog"><input type="checkbox" id="t-plat-fb" checked> Facebook</label>
+        </div>
         <div class="auto-head" style="border-top:1px solid var(--line);padding-top:10px">
           <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-            <b style="font-size:13px">Notifikasi Discord Realtime</b>
+            <b style="font-size:13px">Notifikasi Discord Realtime (4 Platform)</b>
             <span class="pill flat" id="dc-badge"><span class="dot"></span>Memuat…</span>
           </div>
-          <button class="btn ghost" id="dc-test" type="button" style="padding:5px 12px;font-size:12px;min-height:34px">Tes Discord</button>
+          <button class="btn ghost" id="dc-test" type="button" style="padding:5px 12px;font-size:12px;min-height:34px">Tes Discord 4-Platform</button>
         </div>
         <div class="auto-toggles">
           <label class="auto-tog"><input type="checkbox" id="t-dc-on" checked> Discord Aktif</label>
-          <label class="auto-tog"><input type="checkbox" id="t-dc-comm" checked> Komentar Baru</label>
-          <label class="auto-tog"><input type="checkbox" id="t-dc-dm" checked> Chat DM IG/TikTok</label>
+          <label class="auto-tog"><input type="checkbox" id="t-dc-comm" checked> Komentar 4 Platform</label>
+          <label class="auto-tog"><input type="checkbox" id="t-dc-dm" checked> Chat DM IG/TT/FB</label>
           <label class="auto-tog"><input type="checkbox" id="t-dc-ai" checked> Balasan AI</label>
           <label class="auto-tog"><input type="checkbox" id="t-dc-post" checked> Video Tayang/Gagal</label>
           <label class="auto-tog"><input type="checkbox" id="t-dc-red" checked> Alert Klinis/Rontgen</label>
@@ -598,8 +628,8 @@ nav.tabs::-webkit-scrollbar{display:none}
   <section class="panel" id="p-inbox" role="tabpanel" hidden>
     <section class="card" id="dm-lock-card">
       <div class="pin-gate">
-        <h2>Inbox DM &amp; Mentions Live IG &amp; TikTok</h2>
-        <p class="note" style="margin:0">Masukkan PIN admin untuk membaca chat DM Instagram &amp; TikTok secara live, membalas 1-on-1, serta memantau mentions @faktagigi.id.</p>
+        <h2>Inbox DM &amp; Mentions Live (IG · TikTok · FB Messenger)</h2>
+        <p class="note" style="margin:0">Masukkan PIN admin untuk membaca chat DM Instagram, TikTok, dan Facebook Messenger secara live, membalas 1-on-1, serta memantau mentions @faktagigi.id. (Catatan: YouTube tidak memiliki fitur DM via API.)</p>
         <form class="pin-form" id="dmPinForm" autocomplete="off">
           <input class="pin-input" id="dmPinInput" type="password" inputmode="numeric" maxlength="16" placeholder="PIN" aria-label="PIN admin Inbox DM" required>
           <button class="btn" id="dmPinSubmit" type="submit">Buka Inbox DM</button>
@@ -616,9 +646,10 @@ nav.tabs::-webkit-scrollbar{display:none}
             <button type="button" id="dm-sub-mentions" aria-pressed="false">Mentions @faktagigi.id</button>
           </div>
           <select id="dm-plat" aria-label="Filter platform DM">
-            <option value="">IG + TikTok</option>
+            <option value="">IG + TikTok + FB</option>
             <option value="instagram">Instagram</option>
             <option value="tiktok">TikTok</option>
+            <option value="facebook">Facebook Messenger</option>
           </select>
           <label class="pill flat" style="cursor:pointer"><input type="checkbox" id="dm-unread-only" style="margin:0"> Belum dibaca</label>
         </div>
@@ -724,6 +755,55 @@ nav.tabs::-webkit-scrollbar{display:none}
         <li>Skor rendah → uji hook atau jam tayang lain di episode berikutnya.</li>
       </ol></section>
     </div>
+    <section class="card" aria-labelledby="h-ytgen">
+      <div class="card-head">
+        <h2 id="h-ytgen">Generator &amp; Validator Judul YouTube Shorts + Caption Viral</h2>
+        <span class="note">Wajib ≤100 karakter · 5 hashtag sinkron (<span class="mono">#EPS&lt;N&gt;</span> + <span class="mono">#faktagigi</span> + 3 topik) · Tanpa DOI di caption</span>
+      </div>
+      <div class="yt-tool-grid">
+        <div>
+          <label class="note" for="yt-ep-num">No. Episode</label>
+          <input id="yt-ep-num" type="number" min="1" max="500" value="20" aria-label="Nomor Episode">
+        </div>
+        <div>
+          <label class="note" for="yt-hook-in">Hook / Pertanyaan Singkat</label>
+          <input id="yt-hook-in" type="text" value="Sisa akar gigi dibiarkan, aman?" maxlength="65" aria-label="Hook judul YouTube">
+        </div>
+        <div>
+          <label class="note" for="yt-tags-in">3 Hashtag Topik (pisah spasi, tanpa #)</label>
+          <input id="yt-tags-in" type="text" value="sisaakargigi kistagigi edukasigigi" aria-label="3 hashtag topik">
+        </div>
+      </div>
+      <div class="yt-tool-grid">
+        <div>
+          <label class="note" for="yt-fact-in">Inti Fakta Ringkas (1–2 kalimat)</label>
+          <textarea id="yt-fact-in" rows="2" aria-label="Inti fakta ringkas">Nggak nyeri bukan berarti sembuh, tapi saraf giginya sudah mati total. Bakteri tetap jalan diam-diam jadi kista yang menggerogoti tulang rahang.</textarea>
+        </div>
+        <div>
+          <label class="note" for="yt-src-in">Sumber Ringkas (Nama Tahun + Jurnal, TANPA DOI)</label>
+          <input id="yt-src-in" type="text" value="Huumonen 2022 (Eur J Oral Sci); Vitali 2023 (J Endod); Sugiharto 2025 (JKG Unpad)" aria-label="Sumber ringkas tanpa DOI">
+          <label class="note" for="yt-cta-in" style="margin-top:6px;display:block">Pertanyaan Pemicu Komentar</label>
+          <input id="yt-cta-in" type="text" value="Kamu masih punya sisa akar gigi yang didiamkan? Cerita di komentar 👇" aria-label="Pertanyaan pemicu komentar">
+        </div>
+      </div>
+      <div class="status" id="yt-val-pills" style="margin:10px 0 8px"></div>
+      <div class="yt-tool-grid">
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <b style="font-size:12.5px">Judul YouTube Shorts</b>
+            <button type="button" class="btn ghost" id="yt-copy-title" style="padding:3px 10px;font-size:11.5px;min-height:28px">Salin Judul</button>
+          </div>
+          <input id="yt-out-title" type="text" readonly aria-label="Hasil judul YouTube">
+        </div>
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+            <b style="font-size:12.5px">Caption Viral 4-Platform</b>
+            <button type="button" class="btn ghost" id="yt-copy-cap" style="padding:3px 10px;font-size:11.5px;min-height:28px">Salin Caption</button>
+          </div>
+          <textarea id="yt-out-cap" rows="5" readonly aria-label="Hasil caption viral"></textarea>
+        </div>
+      </div>
+    </section>
     <section class="card" aria-labelledby="h-fypc">
       <div class="card-head"><h2 id="h-fypc">Checklist ramuan per episode</h2><span class="note">Episode yang sudah terjadwal atau tayang.</span></div>
       <div class="tbl" id="fyplist"><div class="skel"></div></div>
@@ -737,6 +817,31 @@ nav.tabs::-webkit-scrollbar{display:none}
 
   <!-- WORKFLOW -->
   <section class="panel" id="p-alur" role="tabpanel" hidden>
+    <section class="card" aria-labelledby="h-omni">
+      <div class="card-head">
+        <h2 id="h-omni">Status 4-Platform Dual-Zernio &amp; Autopilot 24/7</h2>
+        <span class="note">Workspace 1 (IG + TikTok) · Workspace 2 (YouTube Shorts + Facebook Page Reels)</span>
+      </div>
+      <div class="status" id="wf-plat-status" style="margin-bottom:10px"></div>
+      <div class="port" style="margin-top:8px">
+        <section class="card" style="margin:0"><h3>Warna Notif Discord 4-Platform</h3><ul>
+          <li><span class="tag p-ig">IG</span> <b>Instagram Reels</b> · Pink · Komentar, DM, Mentions, Love</li>
+          <li><span class="tag p-tt">TT</span> <b>TikTok Business</b> · Cyan · Komentar, DM, Love, Pin/Hide</li>
+          <li><span class="tag p-yt">YT</span> <b>YouTube Shorts</b> · Merah · Komentar publik, Jadwal &amp; Edit Judul (tanpa DM/Love via API)</li>
+          <li><span class="tag p-fb">FB</span> <b>Facebook Page Reels</b> · Biru · Komentar, Hide/Unhide, &amp; FB Messenger DM 1-on-1</li>
+        </ul></section>
+        <section class="card" style="margin:0"><h3>Standar Riset &amp; Caption v3</h3><ul>
+          <li>Jurnal Internasional &amp; Nasional: <b>terbaru 5–8 tahun</b>; Textbook: <b>10–15 tahun</b>.</li>
+          <li>Caption ringkas tanpa DOI + disclaimer <span class="mono">⚠️ Konten edukasi...</span> + tepat 5 hashtag.</li>
+          <li>Judul YouTube wajib <span class="mono">≤100 kar</span> dengan <span class="mono">#EPS&lt;N&gt;</span> + 4 hashtag sinkron caption.</li>
+        </ul></section>
+        <section class="card" style="margin:0"><h3>Kontrol Cepat</h3><ul>
+          <li>Atur toggle Autopilot per platform (IG/TT/YT/FB) &amp; tes Discord di tab <a href="#komentar"><b>Komentar</b></a>.</li>
+          <li>Balas 1-on-1 IG, TikTok, &amp; FB Messenger di tab <a href="#inbox"><b>Inbox DM</b></a>.</li>
+          <li>Validasi judul YouTube &amp; caption ringkas di tab <a href="#fyp"><b>Ramuan FYP</b></a>.</li>
+        </ul></section>
+      </div>
+    </section>
     <section class="card"><div class="wfwrap"><svg class="wf" viewBox="0 0 1000 1028" role="img" aria-label="Diagram alur produksi faktagigi.id dalam enam fase: rencana, riset, naskah, produksi, publikasi, evaluasi"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ahead"/></marker></defs><text class="h" x="14" y="34">Alur produksi @faktagigi.id</text><text class="t2" x="14" y="54">Satu episode, dari tren sampai evaluasi. Aturan tetap: jurnal internasional + nasional + textbook → humanizer.</text><rect class="band" x="8" y="92" width="958" height="116" rx="18"/><text class="bnum" x="30" y="146.0">1</text><text class="bname" x="30" y="168.0">Rencana</text><g class="n-c"><title>Claude: Tren 30 hari, last30days · WebSearch</title><rect class="box" x="132.0" y="114" width="186.5" height="72" rx="12"/><rect class="tick" x="132.0" y="114" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="138">Tren 30 hari</text><text class="t2" x="146.0" y="156">last30days · WebSearch</text></g><g class="n-c"><title>Claude: Bank topik, rotasi 3–5 bidang/minggu</title><rect class="box" x="340.5" y="114" width="186.5" height="72" rx="12"/><rect class="tick" x="340.5" y="114" width="6" height="72" rx="3"/><text class="t1" x="354.5" y="138">Bank topik</text><text class="t2" x="354.5" y="156">rotasi 3–5 bidang/minggu</text></g><g class="n-t"><title>Otomatis: Cek duplikat, penjaga mitos di dashboard</title><rect class="box" x="549.0" y="114" width="186.5" height="72" rx="12"/><rect class="tick" x="549.0" y="114" width="6" height="72" rx="3"/><text class="t1" x="563.0" y="138">Cek duplikat</text><text class="t2" x="563.0" y="156">penjaga mitos di dashboard</text></g><g class="n-u"><title>Kamu: Pilih episode, topik + audiens</title><rect class="box" x="757.5" y="114" width="186.5" height="72" rx="12"/><rect class="tick" x="757.5" y="114" width="6" height="72" rx="3"/><text class="t1" x="771.5" y="138">Pilih episode</text><text class="t2" x="771.5" y="156">topik + audiens</text></g><rect class="band" x="8" y="242" width="958" height="116" rx="18"/><text class="bnum" x="30" y="296.0">2</text><text class="bname" x="30" y="318.0">Riset</text><g class="n-c"><title>Claude: Jurnal internasional, PubMed · ScienceDirect · EBSCOhost Unhas · SciSpace</title><rect class="box" x="132.0" y="264" width="186.5" height="72" rx="12"/><rect class="tick" x="132.0" y="264" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="288">Jurnal internasional</text><text class="t2" x="146.0" y="306">PubMed · ScienceDirect ·</text><text class="t2" x="146.0" y="319.5">EBSCOhost Unhas · SciSpace</text></g><g class="n-c"><title>Claude: Jurnal nasional, SINTA · Garuda · OJS kampus</title><rect class="box" x="340.5" y="264" width="186.5" height="72" rx="12"/><rect class="tick" x="340.5" y="264" width="6" height="72" rx="3"/><text class="t1" x="354.5" y="288">Jurnal nasional</text><text class="t2" x="354.5" y="306">SINTA · Garuda · OJS</text><text class="t2" x="354.5" y="319.5">kampus</text></g><g class="n-c"><title>Claude: Textbook, edisi · bab · halaman</title><rect class="box" x="549.0" y="264" width="186.5" height="72" rx="12"/><rect class="tick" x="549.0" y="264" width="6" height="72" rx="3"/><text class="t1" x="563.0" y="288">Textbook</text><text class="t2" x="563.0" y="306">edisi · bab · halaman</text></g><g class="n-c"><title>Claude: Tabel Bukti, klaim ↔ DOI ↔ angka</title><rect class="box" x="757.5" y="264" width="186.5" height="72" rx="12"/><rect class="tick" x="757.5" y="264" width="6" height="72" rx="3"/><text class="t1" x="771.5" y="288">Tabel Bukti</text><text class="t2" x="771.5" y="306">klaim ↔ DOI ↔ angka</text></g><rect class="band" x="8" y="392" width="958" height="116" rx="18"/><text class="bnum" x="30" y="446.0">3</text><text class="bname" x="30" y="468.0">Naskah</text><g class="n-c"><title>Claude: Alur dinamis, dari bentuk bukti</title><rect class="box" x="132.0" y="414" width="144.8" height="72" rx="12"/><rect class="tick" x="132.0" y="414" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="438">Alur dinamis</text><text class="t2" x="146.0" y="456">dari bentuk bukti</text></g><g class="n-c"><title>Claude: Naskah VO, ≈2,35 kata/detik</title><rect class="box" x="298.8" y="414" width="144.8" height="72" rx="12"/><rect class="tick" x="298.8" y="414" width="6" height="72" rx="3"/><text class="t1" x="312.8" y="438">Naskah VO</text><text class="t2" x="312.8" y="456">≈2,35 kata/detik</text></g><g class="n-c"><title>Claude: Humanizer, angka &amp; klaim tetap</title><rect class="box" x="465.6" y="414" width="144.8" height="72" rx="12"/><rect class="tick" x="465.6" y="414" width="6" height="72" rx="3"/><text class="t1" x="479.6" y="438">Humanizer</text><text class="t2" x="479.6" y="456">angka &amp; klaim tetap</text></g><g class="n-c"><title>Claude: Caption FYP, keyword ≤150 karakter</title><rect class="box" x="632.4" y="414" width="144.8" height="72" rx="12"/><rect class="tick" x="632.4" y="414" width="6" height="72" rx="3"/><text class="t1" x="646.4" y="438">Caption FYP</text><text class="t2" x="646.4" y="456">keyword ≤150</text><text class="t2" x="646.4" y="469.5">karakter</text></g><g class="n-g"><title>Gerbang: Kamu setujui, gerbang 1</title><rect class="box" x="799.2" y="414" width="144.8" height="72" rx="12"/><rect class="tick" x="799.2" y="414" width="6" height="72" rx="3"/><text class="t1" x="813.2" y="438">Kamu setujui</text><text class="t2" x="813.2" y="456">gerbang 1</text></g><rect class="band" x="8" y="542" width="958" height="116" rx="18"/><text class="bnum" x="30" y="596.0">4</text><text class="bname" x="30" y="618.0">Produksi</text><g class="n-u"><title>Kamu: VO Selina, kirim MP3</title><rect class="box" x="132.0" y="564" width="144.8" height="72" rx="12"/><rect class="tick" x="132.0" y="564" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="588">VO Selina</text><text class="t2" x="146.0" y="606">kirim MP3</text></g><g class="n-t"><title>Otomatis: Sinkron per kata, silencedetect + DP</title><rect class="box" x="298.8" y="564" width="144.8" height="72" rx="12"/><rect class="tick" x="298.8" y="564" width="6" height="72" rx="3"/><text class="t1" x="312.8" y="588">Sinkron per kata</text><text class="t2" x="312.8" y="606">silencedetect + DP</text></g><g class="n-c"><title>Claude: Remotion 2.5D, 9:16 · 60–120 dtk</title><rect class="box" x="465.6" y="564" width="144.8" height="72" rx="12"/><rect class="tick" x="465.6" y="564" width="6" height="72" rx="3"/><text class="t1" x="479.6" y="588">Remotion 2.5D</text><text class="t2" x="479.6" y="606">9:16 · 60–120 dtk</text></g><g class="n-t"><title>Otomatis: QA terukur, contact sheet · −14 LUFS</title><rect class="box" x="632.4" y="564" width="144.8" height="72" rx="12"/><rect class="tick" x="632.4" y="564" width="6" height="72" rx="3"/><text class="t1" x="646.4" y="588">QA terukur</text><text class="t2" x="646.4" y="606">contact sheet · −14</text><text class="t2" x="646.4" y="619.5">LUFS</text></g><g class="n-t"><title>Otomatis: Render + sampul, MP4 · 720p · cover</title><rect class="box" x="799.2" y="564" width="144.8" height="72" rx="12"/><rect class="tick" x="799.2" y="564" width="6" height="72" rx="3"/><text class="t1" x="813.2" y="588">Render + sampul</text><text class="t2" x="813.2" y="606">MP4 · 720p · cover</text></g><rect class="band" x="8" y="692" width="958" height="116" rx="18"/><text class="bnum" x="30" y="746.0">5</text><text class="bname" x="30" y="768.0">Publikasi</text><g class="n-g"><title>Gerbang: Kamu konfirmasi, akun · caption · jam</title><rect class="box" x="132.0" y="714" width="186.5" height="72" rx="12"/><rect class="tick" x="132.0" y="714" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="738">Kamu konfirmasi</text><text class="t2" x="146.0" y="756">akun · caption · jam</text></g><g class="n-t"><title>Otomatis: Zernio, IG + TikTok · sampul · label AI</title><rect class="box" x="340.5" y="714" width="186.5" height="72" rx="12"/><rect class="tick" x="340.5" y="714" width="6" height="72" rx="3"/><text class="t1" x="354.5" y="738">Zernio</text><text class="t2" x="354.5" y="756">IG + TikTok · sampul ·</text><text class="t2" x="354.5" y="769.5">label AI</text></g><g class="n-t"><title>Otomatis: Tayang, 5–15 mnt sebelum jam ramai</title><rect class="box" x="549.0" y="714" width="186.5" height="72" rx="12"/><rect class="tick" x="549.0" y="714" width="6" height="72" rx="3"/><text class="t1" x="563.0" y="738">Tayang</text><text class="t2" x="563.0" y="756">5–15 mnt sebelum jam ramai</text></g><g class="n-u"><title>Kamu: Satu jam pertama, balas · sematkan sumber</title><rect class="box" x="757.5" y="714" width="186.5" height="72" rx="12"/><rect class="tick" x="757.5" y="714" width="6" height="72" rx="3"/><text class="t1" x="771.5" y="738">Satu jam pertama</text><text class="t2" x="771.5" y="756">balas · sematkan sumber</text></g><rect class="band" x="8" y="842" width="958" height="116" rx="18"/><text class="bnum" x="30" y="896.0">6</text><text class="bname" x="30" y="918.0">Evaluasi</text><g class="n-t"><title>Otomatis: Dashboard 48 jam, Skor FYP · simpan · bagikan</title><rect class="box" x="132.0" y="864" width="256.0" height="72" rx="12"/><rect class="tick" x="132.0" y="864" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="888">Dashboard 48 jam</text><text class="t2" x="146.0" y="906">Skor FYP · simpan · bagikan</text></g><g class="n-c"><title>Claude: Analisis Claude, apa berhasil, apa lemah</title><rect class="box" x="410.0" y="864" width="256.0" height="72" rx="12"/><rect class="tick" x="410.0" y="864" width="6" height="72" rx="3"/><text class="t1" x="424.0" y="888">Analisis Claude</text><text class="t2" x="424.0" y="906">apa berhasil, apa lemah</text></g><g class="n-u"><title>Kamu: Keputusan, lanjutan · uji hook · jam lain</title><rect class="box" x="688.0" y="864" width="256.0" height="72" rx="12"/><rect class="tick" x="688.0" y="864" width="6" height="72" rx="3"/><text class="t1" x="702.0" y="888">Keputusan</text><text class="t2" x="702.0" y="906">lanjutan · uji hook · jam lain</text></g><path class="arr" d="M320.5 150.0 L337.5 150.0"/><path class="arr" d="M529.0 150.0 L546.0 150.0"/><path class="arr" d="M737.5 150.0 L754.5 150.0"/><path class="arr" d="M320.5 300.0 L337.5 300.0"/><path class="arr" d="M529.0 300.0 L546.0 300.0"/><path class="arr" d="M737.5 300.0 L754.5 300.0"/><path class="arr" d="M278.8 450.0 L295.8 450.0"/><path class="arr" d="M445.6 450.0 L462.6 450.0"/><path class="arr" d="M612.4 450.0 L629.4 450.0"/><path class="arr" d="M779.2 450.0 L796.2 450.0"/><path class="arr" d="M278.8 600.0 L295.8 600.0"/><path class="arr" d="M445.6 600.0 L462.6 600.0"/><path class="arr" d="M612.4 600.0 L629.4 600.0"/><path class="arr" d="M779.2 600.0 L796.2 600.0"/><path class="arr" d="M320.5 750.0 L337.5 750.0"/><path class="arr" d="M529.0 750.0 L546.0 750.0"/><path class="arr" d="M737.5 750.0 L754.5 750.0"/><path class="arr" d="M390.0 900.0 L407.0 900.0"/><path class="arr" d="M668.0 900.0 L685.0 900.0"/><path class="arr" d="M850.8 188 L850.8 225.0 L225.2 225.0 L225.2 261"/><path class="arr" d="M850.8 338 L850.8 375.0 L204.4 375.0 L204.4 411"/><path class="arr" d="M871.6 488 L871.6 525.0 L204.4 525.0 L204.4 561"/><path class="arr" d="M871.6 638 L871.6 675.0 L225.2 675.0 L225.2 711"/><path class="arr" d="M850.8 788 L850.8 825.0 L260.0 825.0 L260.0 861"/><path class="loop" d="M946.0 900.0 L988 900.0 L988 80 L225.2 80 L225.2 111"/><text class="looplbl" x="978" y="490.0" transform="rotate(-90 978 490.0)" text-anchor="middle">umpan balik → topik berikutnya</text><g class="n-c"><rect class="box" x="14" y="984" width="22" height="16" rx="5"/><rect class="tick" x="14" y="984" width="5" height="16" rx="2"/></g><text class="t2" x="44" y="996">Claude</text><g class="n-u"><rect class="box" x="134" y="984" width="22" height="16" rx="5"/><rect class="tick" x="134" y="984" width="5" height="16" rx="2"/></g><text class="t2" x="164" y="996">Kamu</text><g class="n-t"><rect class="box" x="254" y="984" width="22" height="16" rx="5"/><rect class="tick" x="254" y="984" width="5" height="16" rx="2"/></g><text class="t2" x="284" y="996">Otomatis</text><g class="n-g"><rect class="box" x="374" y="984" width="22" height="16" rx="5"/><rect class="tick" x="374" y="984" width="5" height="16" rx="2"/></g><text class="t2" x="404" y="996">Gerbang</text></svg></div></section>
     <div class="port">
       <section class="card"><h3>Pakai di akun Claude lain</h3><ul>
@@ -807,6 +912,17 @@ nav.tabs::-webkit-scrollbar{display:none}
     "Odontologi Forensik": "#D9C08F", "Kesehatan Gigi Masyarakat": "#A8E06B",
   };
   const bcol = (b) => { const k = Object.keys(BIDANG_COLOR).find((x) => String(b || "").startsWith(x)); return k ? BIDANG_COLOR[k] : "#D3E1DF"; };
+  const PLAT_META = {
+    instagram: { short: "IG", name: "Instagram", cls: "p-ig", color: "var(--mint)" },
+    tiktok: { short: "TT", name: "TikTok", cls: "p-tt", color: "var(--ink)" },
+    youtube: { short: "YT", name: "YouTube", cls: "p-yt", color: "#ef4444" },
+    facebook: { short: "FB", name: "Facebook", cls: "p-fb", color: "#3b82f6" },
+  };
+  const pMeta = (p) => {
+    const k = String(p || "").toLowerCase();
+    return PLAT_META[k] || { short: k.slice(0, 2).toUpperCase() || "?", name: p || "Lainnya", cls: "", color: "var(--muted)" };
+  };
+  const pTag = (p) => { const m = pMeta(p); return `<span class="tag ${m.cls}">${esc(m.short)}</span>`; };
 
   let accounts = [], acctId = null, range = 30, loadedKey = "";
   const state = { daily: null, prev: null, posts: null, best: null, followers: null };
@@ -910,23 +1026,37 @@ nav.tabs::-webkit-scrollbar{display:none}
 
   function renderAccounts(payload) {
     const list = (payload && Array.isArray(payload.accounts)) ? payload.accounts : Array.isArray(payload) ? payload : [];
-    accounts = list.filter((a) => ["instagram", "tiktok"].includes(String(a.platform || "").toLowerCase()));
+    accounts = list.filter((a) => ["instagram", "tiktok", "youtube", "facebook"].includes(String(a.platform || "").toLowerCase()));
     if (!accounts.length) {
       $("acct").innerHTML = "<option>Akun belum terbaca</option>";
-      setStatus(`<span class="pill warn"><span class="dot"></span>Zernio menjawab, tapi daftar akun IG/TikTok tidak terbaca. Tekan Muat ulang.</span>`);
+      setStatus(`<span class="pill warn"><span class="dot"></span>Zernio menjawab, tapi daftar akun tidak terbaca. Tekan Muat ulang.</span>`);
       return;
     }
-    const fg = accounts.filter((a) => /faktagigi/i.test(a.username || ""));
-    const combo = fg.length > 1 && fg.every((a) => a.profileId === fg[0].profileId) ? "profile:" + fg[0].profileId : null;
-    $("acct").innerHTML = (combo ? `<option value="${esc(combo)}">IG + TikTok · @faktagigi.id</option>` : "")
-      + accounts.map((a) => `<option value="${esc(a.accountId)}">${a.platform === "instagram" ? "Instagram" : "TikTok"} · @${esc(a.username)}</option>`).join("");
-    const valid = (id) => id && (id === combo || accounts.some((a) => a.accountId === id));
-    if (!valid(acctId)) acctId = combo || (fg[0] || accounts[0]).accountId;
+    const comboVal = accounts.length > 1 ? "all:4" : null;
+    const platSummary = accounts.map((a) => pMeta(a.platform).short).join(" + ");
+    $("acct").innerHTML = (comboVal ? `<option value="${comboVal}">Semua ${accounts.length} Platform (${esc(platSummary)})</option>` : "")
+      + accounts.map((a) => {
+        const id = a.accountId || a._id || a.id;
+        return `<option value="${esc(id)}">${esc(pMeta(a.platform).name)} · @${esc(a.username || a.displayName || "faktagigi")}</option>`;
+      }).join("");
+    const getAid = (a) => a.accountId || a._id || a.id;
+    const valid = (id) => id && (id === comboVal || accounts.some((a) => getAid(a) === id));
+    if (!valid(acctId)) acctId = comboVal || getAid(accounts[0]);
     $("acct").value = acctId;
     const sync = accounts.map((a) => a.analyticsSync?.lastSyncedAt).filter(Boolean).sort().pop();
-    setStatus(accounts.map((a) => `<span class="pill ${a.status === "healthy" ? "" : a.status === "warning" ? "warn" : "bad"}"><span class="dot"></span>${a.platform === "instagram" ? "IG" : "TikTok"} @${esc(a.username)}</span>`).join("")
-      + (sync ? `<span class="note">Sinkron: ${new Date(sync).toLocaleString("id-ID", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" })} WITA</span>` : ""));
-    $("banner").innerHTML = fg.length ? "" : `<div class="banner"><b>Akun @faktagigi.id belum terhubung ke Zernio.</b> Hubungkan di dashboard Zernio, lalu tekan Muat ulang.</div>`;
+    const pillsHtml = accounts.map((a) => {
+      const m = pMeta(a.platform);
+      const cls = a.status === "healthy" || a.isActive ? "" : a.status === "warning" ? "warn" : "bad";
+      return `<span class="pill ${cls}"><span class="dot"></span>${esc(m.short)} ${esc(a.username ? "@" + a.username : a.displayName || "")}</span>`;
+    }).join("");
+    setStatus(pillsHtml + (sync ? `<span class="note">Sinkron: ${new Date(sync).toLocaleString("id-ID", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" })} WITA</span>` : ""));
+    if ($("wf-plat-status")) {
+      $("wf-plat-status").innerHTML = pillsHtml + `<span class="note">${accounts.length}/4 kanal aktif terhubung</span>`;
+    }
+    const needsRec = accounts.filter((a) => a.needsReconnect || a.status === "error");
+    $("banner").innerHTML = needsRec.length
+      ? `<div class="banner"><b>Perlu cek koneksi akun:</b> ${needsRec.map((a) => `${esc(pMeta(a.platform).name)} (${esc(a.username || a.displayName || "")})`).join(", ")}. Perbarui di Zernio lalu klik Muat ulang.</div>`
+      : "";
     const key = acctId + "|" + range;
     if (key !== loadedKey) { loadedKey = key; loadAccount(); }
   }
@@ -935,9 +1065,10 @@ nav.tabs::-webkit-scrollbar{display:none}
     Object.keys(state).forEach((k) => (state[k] = null));
     ["daily", "posts", "pie-fol", "pie-plat", "pie-eng", "top5"].forEach((id) => ($(id).innerHTML = '<div class="skel"></div><div class="skel"></div>'));
     $("heat").innerHTML = '<div class="skel"></div>'; $("tops").innerHTML = ""; $("outlook").textContent = "";
-    const isCombo = acctId.startsWith("profile:");
-    const scope = isCombo ? { profile_id: acctId.slice(8) } : { account_id: acctId };
-    const followerIds = isCombo ? accounts.filter((a) => a.profileId === acctId.slice(8)).map((a) => a.accountId).join(",") : acctId;
+    const isAll = acctId === "all:4" || acctId.startsWith("profile:");
+    const pickedAcc = isAll ? null : accounts.find((a) => (a.accountId || a._id || a.id) === acctId);
+    const scope = isAll ? {} : { account_id: acctId, ...(pickedAcc?._workspace ? { workspace: pickedAcc._workspace } : {}) };
+    const followerScope = isAll ? {} : { account_ids: acctId, ...(pickedAcc?._workspace ? { workspace: pickedAcc._workspace } : {}) };
 
     const jobs = [
       callZernio("analytics_get_daily_metrics", { ...scope, from_date: isoDay(range), to_date: isoDay(0) })
@@ -946,7 +1077,7 @@ nav.tabs::-webkit-scrollbar{display:none}
       callZernio("analytics_get_daily_metrics", { ...scope, from_date: isoDay(range * 2), to_date: isoDay(range + 1) })
         .then((p) => { state.prev = p; renderKpis(); })
         .catch(() => {}),
-      callZernio("analytics_get_analytics", { ...scope, from_date: isoDay(range), to_date: isoDay(0), limit: 40, sort_by: "date", order: "desc" })
+      callZernio("analytics_get_analytics", { ...scope, from_date: isoDay(range), to_date: isoDay(0), limit: 60, sort_by: "date", order: "desc" })
         .then((p) => { state.posts = p; renderPosts(); renderKpis(); renderTop5(); renderPlanAll(); populateViralPosts(); })
         .catch((e) => sectionError("posts", e)),
       callZernio("analytics_get_content_decay", { ...scope })
@@ -956,7 +1087,7 @@ nav.tabs::-webkit-scrollbar{display:none}
       callZernio("analytics_get_best_time_to_post", { ...scope })
         .then((p) => { state.best = p; renderHeat(); })
         .catch((e) => sectionError("heat", e)),
-      callZernio("accounts_get_follower_stats", { account_ids: followerIds, from_date: isoDay(range), to_date: isoDay(0) })
+      callZernio("accounts_get_follower_stats", { ...followerScope, from_date: isoDay(range), to_date: isoDay(0) })
         .then((p) => { state.followers = p; renderKpis(); renderFollowerPie(); })
         .catch((e) => sectionError("pie-fol", e)),
     ];
@@ -1084,40 +1215,39 @@ nav.tabs::-webkit-scrollbar{display:none}
   function renderFollowerPie() {
     const fa = state.followers?.accounts || [];
     if (!fa.length) { $("pie-fol").innerHTML = '<div class="empty">Belum ada data pengikut dari Zernio.</div>'; return; }
-    const ig = fa.find((a) => a.platform === "instagram");
-    const tt = fa.find((a) => a.platform === "tiktok");
-    const items = [];
-    if (ig) {
-      const g = ig.growth || 0;
-      const gp = ig.growthPercentage != null ? ` (${g >= 0 ? "+" : ""}${pct(ig.growthPercentage, 1)})` : "";
-      items.push({ label: "Instagram", value: ig.currentFollowers || 0, color: "var(--mint)", sub: `@${ig.username || "faktagigi.id"} · ${g >= 0 ? "+" : ""}${fmt(g)} pengikut${gp} dalam ${range} hari` });
-    }
-    if (tt) {
-      const g = tt.growth || 0;
-      const gp = tt.growthPercentage != null ? ` (${g >= 0 ? "+" : ""}${pct(tt.growthPercentage, 1)})` : "";
-      items.push({ label: "TikTok", value: tt.currentFollowers || 0, color: "var(--ink)", sub: `@${tt.username || "faktagigi.id"} · ${g >= 0 ? "+" : ""}${fmt(g)} pengikut${gp} dalam ${range} hari` });
-    }
+    const items = ["instagram", "tiktok", "youtube", "facebook"].map((plat) => {
+      const a = fa.find((x) => String(x.platform || "").toLowerCase() === plat);
+      if (!a) return null;
+      const m = pMeta(plat);
+      const g = a.growth || 0;
+      const gp = a.growthPercentage != null ? ` (${g >= 0 ? "+" : ""}${pct(a.growthPercentage, 1)})` : "";
+      return {
+        label: m.name,
+        value: a.currentFollowers || a.followersCount || 0,
+        color: m.color,
+        sub: `@${a.username || a.displayName || "faktagigi"} · ${g >= 0 ? "+" : ""}${fmt(g)} pengikut${gp} dalam ${range} hari`,
+        short: m.short,
+        growth: g,
+      };
+    }).filter(Boolean);
     const tot = items.reduce((s, x) => s + x.value, 0);
     const totGrow = fa.reduce((s, a) => s + (a.growth || 0), 0);
+    const breakdown = items.map((x) => `${x.short} ${x.growth >= 0 ? "+" : ""}${fmt(x.growth)}`).join(" · ");
     $("pie-fol").innerHTML = donutSvg(items, fmt(tot), "pengikut")
-      + `<p class="note" style="margin:10px 0 0;text-align:center">Pertumbuhan ${range} hari terakhir: <b>${totGrow >= 0 ? "+" : ""}${fmt(totGrow)} pengikut</b>${ig && tt ? ` (IG ${ig.growth >= 0 ? "+" : ""}${fmt(ig.growth)} · TikTok ${tt.growth >= 0 ? "+" : ""}${fmt(tt.growth)})` : ""}</p>`;
+      + `<p class="note" style="margin:10px 0 0;text-align:center">Pertumbuhan ${range} hari: <b>${totGrow >= 0 ? "+" : ""}${fmt(totGrow)}</b>${breakdown ? ` (${breakdown})` : ""}</p>`;
   }
 
   function renderPies() {
     const pb = state.daily?.platformBreakdown || [];
-    const igObj = pb.find((x) => x.platform === "instagram");
-    const ttObj = pb.find((x) => x.platform === "tiktok");
-    const igV = igObj?.views || 0;
-    const ttV = ttObj?.views || 0;
-    const igEr = igV ? pct((eng(igObj) / igV) * 100) : "—";
-    const ttEr = ttV ? pct((eng(ttObj) / ttV) * 100) : "—";
-    $("pie-plat").innerHTML = donutSvg(
-      [
-        { label: "Instagram", value: igV, color: "var(--mint)", sub: `ER ${igEr} · ${fmt(igObj?.postCount || 0)} konten · ${fmt(eng(igObj))} interaksi` },
-        { label: "TikTok", value: ttV, color: "var(--ink)", sub: `ER ${ttEr} · ${fmt(ttObj?.postCount || 0)} konten · ${fmt(eng(ttObj))} interaksi` },
-      ],
-      fmt(igV + ttV), "tayangan"
-    );
+    const platItems = ["instagram", "tiktok", "youtube", "facebook"].map((plat) => {
+      const obj = pb.find((x) => String(x.platform || "").toLowerCase() === plat);
+      const v = obj?.views || 0;
+      const m = pMeta(plat);
+      const er = v ? pct((eng(obj) / v) * 100) : "—";
+      return { label: m.name, value: v, color: m.color, sub: `ER ${er} · ${fmt(obj?.postCount || 0)} konten · ${fmt(eng(obj))} interaksi` };
+    }).filter((x) => x.value > 0 || pb.some((o) => String(o.platform || "").toLowerCase() === x.label.toLowerCase()));
+    const totV = platItems.reduce((s, x) => s + x.value, 0);
+    $("pie-plat").innerHTML = donutSvg(platItems, fmt(totV), "tayangan");
     const t = state.daily?.totals || {};
     const totEng = eng(t);
     $("pie-eng").innerHTML = donutSvg(
@@ -1137,13 +1267,12 @@ nav.tabs::-webkit-scrollbar{display:none}
     if (!rows.length) { $("top5").innerHTML = '<div class="empty">Belum ada data konten.</div>'; return; }
     const max = Math.max(1, rows[0].views || 1);
     $("top5").innerHTML = rows.map((r) => {
-      const p = r.p, fullCap = (p.content || "(tanpa caption)").replace(/\s+/g, " ");
+      const p = r.p, fullCap = (p.title || p.content || "(tanpa caption)").replace(/\s+/g, " ");
       const cap = fullCap.slice(0, 44);
-      const col = p.platform === "tiktok" ? "var(--ink)" : "var(--mint)";
-      const plat = p.platform === "instagram" ? "Instagram" : "TikTok";
+      const pm = pMeta(p.platform);
       const tipVal = `${fmt(r.views)} tayangan · Skor FYP ${r.score == null ? "—" : r.score.toLocaleString("id-ID", { maximumFractionDigits: 1 })}`;
       const tipSub = `Suka ${fmt(r.likes)} · Simpan ${fmt(r.saves)} · Bagikan ${fmt(r.shares)} · Komentar ${fmt(r.comments)}`;
-      return `<div class="top-row tip-target" tabindex="0" data-tip-title="${esc(`[${plat}] ${fullCap.slice(0, 88)}`)}" data-tip-val="${esc(tipVal)}" data-tip-sub="${esc(tipSub)}"><div class="top-meta"><span><span class="tag">${p.platform === "instagram" ? "IG" : "TT"}</span>${esc(cap)}</span><b>${fmt(r.views)}</b></div><div class="top-bar"><i style="width:${((r.views || 0) / max) * 100}%;background:${col}"></i></div></div>`;
+      return `<div class="top-row tip-target" tabindex="0" data-tip-title="${esc(`[${pm.name}] ${fullCap.slice(0, 88)}`)}" data-tip-val="${esc(tipVal)}" data-tip-sub="${esc(tipSub)}"><div class="top-meta"><span>${pTag(p.platform)}${esc(cap)}</span><b>${fmt(r.views)}</b></div><div class="top-bar"><i style="width:${((r.views || 0) / max) * 100}%;background:${pm.color}"></i></div></div>`;
     }).join("");
   }
 
@@ -1153,9 +1282,9 @@ nav.tabs::-webkit-scrollbar{display:none}
     const max = Math.max(1, ...pb.map((x) => x.views || 0));
     $("split").innerHTML = pb.map((x) => {
       const er = x.views ? (eng(x) / x.views) * 100 : null;
-      const pname = x.platform === "instagram" ? "Instagram" : x.platform === "tiktok" ? "TikTok" : x.platform;
+      const pm = pMeta(x.platform);
       const tipSub = `ER ${pct(er)} · ${fmt(x.postCount)} konten · Suka ${fmt(x.likes)} · Simpan ${fmt(x.saves)} · Bagikan ${fmt(x.shares)}`;
-      return `<div class="hbar tip-target" tabindex="0" data-tip-title="${esc(pname)}" data-tip-val="${esc(fmt(x.views) + " tayangan")}" data-tip-sub="${esc(tipSub)}"><span>${esc(pname)}</span><div class="track"><div class="fill" style="width:${((x.views || 0) / max) * 100}%;background:${x.platform === "tiktok" ? "var(--ink)" : "var(--mint)"}"></div></div><b>${fmt(x.views)}</b></div><small class="split-sub">ER ${pct(er)} · ${fmt(x.postCount)} konten</small>`;
+      return `<div class="hbar tip-target" tabindex="0" data-tip-title="${esc(pm.name)}" data-tip-val="${esc(fmt(x.views) + " tayangan")}" data-tip-sub="${esc(tipSub)}"><span>${esc(pm.name)}</span><div class="track"><div class="fill" style="width:${((x.views || 0) / max) * 100}%;background:${pm.color}"></div></div><b>${fmt(x.views)}</b></div><small class="split-sub">ER ${pct(er)} · ${fmt(x.postCount)} konten</small>`;
     }).join("");
   }
 
@@ -1212,9 +1341,9 @@ nav.tabs::-webkit-scrollbar{display:none}
     const hi = q(0.75), mid = q(0.4);
     const head = `<tr><th>Konten</th>${COLS.map(([k, l]) => `<th class="num"><button type="button" data-sort="${k}" aria-sort="${k === sortKey ? "descending" : "none"}">${l}</button></th>`).join("")}</tr>`;
     const body = rows.map((r) => {
-      const p = r.p, cap = (p.content || "(tanpa caption)").replace(/\s+/g, " ").slice(0, 80);
+      const p = r.p, cap = (p.title || p.content || "(tanpa caption)").replace(/\s+/g, " ").slice(0, 80);
       const cls = r.score == null ? "" : r.score >= hi ? "hi" : r.score >= mid ? "mid" : "";
-      return `<tr><td class="cap"><span class="tag">${p.platform === "instagram" ? "IG" : "TikTok"}</span>${p.platformPostUrl ? `<a href="${esc(p.platformPostUrl)}" target="_blank" rel="noopener">${esc(cap)}</a>` : esc(cap)}<small class="m">${new Date(p.publishedAt).toLocaleString("id-ID", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" })} WITA</small></td>`
+      return `<tr><td class="cap">${pTag(p.platform)}${p.platformPostUrl ? `<a href="${esc(p.platformPostUrl)}" target="_blank" rel="noopener">${esc(cap)}</a>` : esc(cap)}<small class="m">${new Date(p.publishedAt).toLocaleString("id-ID", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" })} WITA</small></td>`
         + `<td class="num"><span class="score ${cls}">${r.score == null ? "—" : r.score.toLocaleString("id-ID", { maximumFractionDigits: 1 })}</span></td>`
         + `<td class="num">${fmt(r.views)}</td><td class="num">${pct(r.saveRate)}</td><td class="num">${pct(r.shareRate)}</td><td class="num">${fmt(r.comments)}</td><td class="num">${fmt(r.likes)}</td><td class="num">${pct(r.engagementRate)}</td><td class="num">${r.watch ? r.watch.toLocaleString("id-ID", { maximumFractionDigits: 1 }) + " dtk" : "—"}</td></tr>`;
     }).join("");
@@ -1278,16 +1407,39 @@ nav.tabs::-webkit-scrollbar{display:none}
       return `<button type="button" class="step${hit && k === "tayang" && !c.tayang ? " auto" : ""}" data-id="${esc(r.id)}" data-f="${field}" data-k="${k}" aria-pressed="${on}">${l}</button>`;
     }).join("");
   }
+  function episodePlatforms(r) {
+    const found = new Set();
+    const epTag = new RegExp(`#eps\\s*0?${r.ep}\\b`, "i");
+    const kw = String(r.keyword || "").trim().toLowerCase();
+    const checkPost = (p) => {
+      const txt = `${p.title || ""} ${p.content || ""}`.toLowerCase();
+      const hit = epTag.test(txt) || (kw && txt.includes(kw));
+      if (!hit) return;
+      if (Array.isArray(p.platforms)) {
+        p.platforms.forEach((x) => { const pl = String(x.platform || x).toLowerCase(); if (pl) found.add(pl); });
+      } else if (p.platform) {
+        found.add(String(p.platform).toLowerCase());
+      }
+    };
+    (state.posts?.posts || []).forEach(checkPost);
+    (queuePosts || []).forEach(checkPost);
+    if (r.checks?.tayang && !found.size) { found.add("instagram"); found.add("tiktok"); }
+    return ["instagram", "tiktok", "youtube", "facebook"].map((pl) => {
+      const on = found.has(pl);
+      const m = pMeta(pl);
+      return `<span class="pm-chip ${on ? "on" : ""}" title="${esc(m.name)}: ${on ? "terjadwal/tayang" : "belum terdeteksi"}">${esc(m.short)}${on ? " ✓" : ""}</span>`;
+    }).join("");
+  }
   function renderPlan() {
     if (!plan.length) { $("plan").innerHTML = '<div class="empty">Belum ada rencana konten.</div>'; return; }
     const fw = $("f-week").value, fb = $("f-bidang").value, fs = $("f-status").value;
     const rows = plan.filter((r) => (!fw || String(r.week) === fw) && (!fb || r.bidang === fb) && (!fs || status(r) === fs));
     const counts = { live: 0, sched: 0, todo: 0 }; plan.forEach((r) => counts[status(r)]++);
-    $("plan-sum").innerHTML = `<span class="pill"><span class="dot"></span>${counts.live} tayang</span><span class="pill warn"><span class="dot"></span>${counts.sched} terjadwal</span><span class="pill flat"><span class="dot"></span>${counts.todo} dalam pengerjaan</span><span class="note">${plan.length} topik total</span>`;
-    $("plan").innerHTML = rows.length ? `<table class="t" style="min-width:1040px"><thead><tr><th>Ep</th><th>Topik</th><th>Bidang</th><th>Minggu</th><th>Jadwal</th><th>Checklist produksi</th></tr></thead><tbody>` + rows.map((r) => {
+    $("plan-sum").innerHTML = `<span class="pill"><span class="dot"></span>${counts.live} tayang</span><span class="pill warn"><span class="dot"></span>${counts.sched} terjadwal</span><span class="pill flat"><span class="dot"></span>${counts.todo} dalam pengerjaan</span><span class="note">${plan.length} topik total · Matriks 4 Platform (IG · TT · YT · FB)</span>`;
+    $("plan").innerHTML = rows.length ? `<table class="t" style="min-width:1040px"><thead><tr><th>Ep</th><th>Topik &amp; 4 Platform</th><th>Bidang</th><th>Minggu</th><th>Jadwal</th><th>Checklist produksi</th></tr></thead><tbody>` + rows.map((r) => {
       const c = r.checks || {}, hit = autoLive(r);
       const done = STEPS.filter(([k]) => k === "tayang" ? (c.tayang || hit) : c[k]).length;
-      return `<tr class="${status(r) === "live" ? "done" : ""}"><td class="ep">${String(r.ep).padStart(2, "0")}</td><td><b>${esc(r.judul)}</b><small class="m">${esc(r.alur || "")} · ${esc(r.audiens || "")}</small></td><td>${bidangPill(r.bidang)}</td><td><small class="m" style="color:var(--ink)">${esc(r.minggu || "—")}</small></td><td style="white-space:nowrap">${esc(whenTxt(r))}${hit?.platformPostUrl ? `<small class="m"><a href="${esc(hit.platformPostUrl)}" target="_blank" rel="noopener">lihat postingan</a></small>` : ""}</td><td><div class="steps">${chips(r, STEPS, "checks")}</div><div class="bar"><i style="width:${Math.round((done / STEPS.length) * 100)}%"></i></div></td></tr>`;
+      return `<tr class="${status(r) === "live" ? "done" : ""}"><td class="ep">${String(r.ep).padStart(2, "0")}</td><td><b>${esc(r.judul)}</b><small class="m">${esc(r.alur || "")} · ${esc(r.audiens || "")}</small><div class="plat-matrix">${episodePlatforms(r)}</div></td><td>${bidangPill(r.bidang)}</td><td><small class="m" style="color:var(--ink)">${esc(r.minggu || "—")}</small></td><td style="white-space:nowrap">${esc(whenTxt(r))}${hit?.platformPostUrl ? `<small class="m"><a href="${esc(hit.platformPostUrl)}" target="_blank" rel="noopener">lihat postingan</a></small>` : ""}</td><td><div class="steps">${chips(r, STEPS, "checks")}</div><div class="bar"><i style="width:${Math.round((done / STEPS.length) * 100)}%"></i></div></td></tr>`;
     }).join("") + "</tbody></table>" : '<div class="empty">Tidak ada topik yang cocok dengan filter.</div>';
   }
   function renderUpcoming() {
@@ -1327,8 +1479,17 @@ nav.tabs::-webkit-scrollbar{display:none}
     const cnt = {}; plan.forEach((r) => { cnt[r.bidang] = (cnt[r.bidang] || 0) + 1; });
     const max = Math.max(1, ...Object.values(cnt));
     $("coverage").innerHTML = Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([b, n]) => `<div class="hbar tip-target" tabindex="0" style="grid-template-columns:minmax(100px,190px) minmax(0,1fr) auto" data-tip-title="${esc(b)}" data-tip-val="${n} topik" data-tip-sub="${pct((n / plan.length) * 100, 1)} dari total ${plan.length} episode di bank topik"><span>${esc(b)}</span><div class="track"><div class="fill" style="width:${(n / max) * 100}%;background:${bcol(b)}"></div></div><b>${n}</b></div>`).join("");
-    const mark = (v, todo) => !v ? '<span class="pill bad"><span class="dot"></span>belum</span>' : todo.test(v) ? '<span class="pill warn"><span class="dot"></span>dicari</span>' : `<small class="m" style="color:var(--ink)">${esc(v)}</small>`;
-    $("sources").innerHTML = `<table class="t" style="min-width:880px"><thead><tr><th>Ep</th><th>Topik</th><th>Internasional</th><th>Nasional</th><th>Textbook</th></tr></thead><tbody>` + plan.map((r) => `<tr><td class="ep">${String(r.ep).padStart(2, "0")}</td><td>${esc(r.judul)}</td><td>${mark(r.bukti, /diriset/i)}</td><td>${mark(r.nasional, /dicari/i)}</td><td>${mark(r.textbook, /^$/)}</td></tr>`).join("") + "</tbody></table>";
+    const freshBadge = (v) => {
+      const years = (String(v || "").match(/\b(19|20)\d{2}\b/g) || []).map(Number);
+      if (!years.length) return "";
+      const latest = Math.max(...years);
+      const age = 2026 - latest;
+      return age <= 8
+        ? ` <span class="pm-chip on" title="Jurnal terbaru (${latest})">${latest} ✓</span>`
+        : ` <span class="pm-chip" title="Terbit ${latest} (>8 th)">${latest}</span>`;
+    };
+    const mark = (v, todo) => !v ? '<span class="pill bad"><span class="dot"></span>belum</span>' : todo.test(v) ? '<span class="pill warn"><span class="dot"></span>dicari</span>' : `<small class="m" style="color:var(--ink)">${esc(v)}</small>${freshBadge(v)}`;
+    $("sources").innerHTML = `<table class="t" style="min-width:960px"><thead><tr><th>Ep</th><th>Topik &amp; 4 Platform</th><th>Internasional</th><th>Nasional</th><th>Textbook</th></tr></thead><tbody>` + plan.map((r) => `<tr><td class="ep">${String(r.ep).padStart(2, "0")}</td><td><b>${esc(r.judul)}</b><div class="plat-matrix">${episodePlatforms(r)}</div></td><td>${mark(r.bukti, /diriset/i)}</td><td>${mark(r.nasional, /dicari/i)}</td><td>${mark(r.textbook, /^$/)}</td></tr>`).join("") + "</tbody></table>";
   }
   function renderFyp() {
     const rows = plan.filter((r) => status(r) !== "todo");
@@ -1461,10 +1622,10 @@ nav.tabs::-webkit-scrollbar{display:none}
     }
     $("c-posts").innerHTML = list.map((p) => {
       const sel = selectedPost && selectedPost.id === p.id && selectedPost.accountId === p.accountId;
-      const cap = (p.content || "(tanpa caption)").replace(/\s+/g, " ").slice(0, 90);
+      const cap = (p.title || p.content || "(tanpa caption)").replace(/\s+/g, " ").slice(0, 90);
       return `<button type="button" class="cpost" data-cid="${esc(p.id)}" data-aid="${esc(p.accountId)}" aria-selected="${sel}">
         <div class="cpost-top">
-          <span><span class="tag">${p.platform === "instagram" ? "IG" : "TikTok"}</span><small class="m" style="display:inline">${esc(fmtDt(p.createdTime))}</small></span>
+          <span>${pTag(p.platform)}<small class="m" style="display:inline">${esc(fmtDt(p.createdTime))}</small></span>
           <span class="pill ${p.commentCount > 0 ? "" : "flat"}"><span class="dot"></span>${fmt(p.commentCount || 0)}</span>
         </div>
         <div class="cpost-cap">${esc(cap)}</div>
@@ -1551,6 +1712,10 @@ nav.tabs::-webkit-scrollbar{display:none}
       /** @type {HTMLInputElement} */ ($("t-primary")).checked = Boolean(s.autopilot_primary);
       /** @type {HTMLInputElement} */ ($("t-love")).checked = Boolean(s.auto_love_primary);
       /** @type {HTMLInputElement} */ ($("t-subreply")).checked = Boolean(s.autopilot_subreply);
+      if ($("t-plat-ig")) /** @type {HTMLInputElement} */ ($("t-plat-ig")).checked = s.autopilot_ig !== false;
+      if ($("t-plat-tt")) /** @type {HTMLInputElement} */ ($("t-plat-tt")).checked = s.autopilot_tiktok !== false;
+      if ($("t-plat-yt")) /** @type {HTMLInputElement} */ ($("t-plat-yt")).checked = s.autopilot_youtube !== false;
+      if ($("t-plat-fb")) /** @type {HTMLInputElement} */ ($("t-plat-fb")).checked = s.autopilot_facebook !== false;
       /** @type {HTMLInputElement} */ ($("t-xray-auto")).checked = Boolean(s.xray_autopilot);
       /** @type {HTMLInputElement} */ ($("t-xray-rev")).checked = Boolean(s.xray_review_queue);
       /** @type {HTMLInputElement} */ ($("t-ocr")).checked = Boolean(s.ocr_enricher);
@@ -1665,6 +1830,10 @@ nav.tabs::-webkit-scrollbar{display:none}
           autopilot_primary: /** @type {HTMLInputElement} */ ($("t-primary")).checked,
           auto_love_primary: /** @type {HTMLInputElement} */ ($("t-love")).checked,
           autopilot_subreply: /** @type {HTMLInputElement} */ ($("t-subreply")).checked,
+          autopilot_ig: Boolean($("t-plat-ig") ? /** @type {HTMLInputElement} */ ($("t-plat-ig")).checked : true),
+          autopilot_tiktok: Boolean($("t-plat-tt") ? /** @type {HTMLInputElement} */ ($("t-plat-tt")).checked : true),
+          autopilot_youtube: Boolean($("t-plat-yt") ? /** @type {HTMLInputElement} */ ($("t-plat-yt")).checked : true),
+          autopilot_facebook: Boolean($("t-plat-fb") ? /** @type {HTMLInputElement} */ ($("t-plat-fb")).checked : true),
           xray_autopilot: /** @type {HTMLInputElement} */ ($("t-xray-auto")).checked,
           xray_review_queue: /** @type {HTMLInputElement} */ ($("t-xray-rev")).checked,
           ocr_enricher: /** @type {HTMLInputElement} */ ($("t-ocr")).checked,
@@ -1800,9 +1969,9 @@ nav.tabs::-webkit-scrollbar{display:none}
           <div class="citem-actions">
             <button type="button" class="btn ghost open-reply" data-reply-id="${esc(c.id)}" style="padding:5px 12px;font-size:12px;min-height:34px">Balas ${esc(authorLabel)}</button>
             <button type="button" class="btn ghost ai-draft-btn" data-kind="primary" data-box-id="${esc(c.id)}" data-cid="${esc(c.id)}" data-author="${esc(who)}" style="padding:5px 12px;font-size:12px;min-height:34px">Draft AI</button>
-            <button type="button" class="btn ghost like-comm-btn" data-cid="${esc(c.id)}" style="padding:5px 12px;font-size:12px;min-height:34px">♥ Love</button>
+            ${(post.platform === "tiktok" || post.platform === "instagram") ? `<button type="button" class="btn ghost like-comm-btn" data-cid="${esc(c.id)}" style="padding:5px 12px;font-size:12px;min-height:34px">♥ Love</button>` : ""}
             ${post.platform === "tiktok" ? `<button type="button" class="btn ghost mod-comm-btn" data-mod="${c.isPinned ? "unpin" : "pin"}" data-cid="${esc(c.id)}" style="padding:5px 11px;font-size:12px;min-height:34px">${c.isPinned ? "Lepas Pin" : "Pin"}</button>` : ""}
-            <button type="button" class="btn ghost mod-comm-btn" data-mod="${c.isHidden ? "unhide" : "hide"}" data-cid="${esc(c.id)}" style="padding:5px 11px;font-size:12px;min-height:34px">${c.isHidden ? "Tampilkan" : "Sembunyikan"}</button>
+            ${post.platform !== "youtube" ? `<button type="button" class="btn ghost mod-comm-btn" data-mod="${c.isHidden ? "unhide" : "hide"}" data-cid="${esc(c.id)}" style="padding:5px 11px;font-size:12px;min-height:34px">${c.isHidden ? "Tampilkan" : "Sembunyikan"}</button>` : ""}
           </div>
           <div class="reply-box" id="rb-${esc(c.id)}" hidden>
             <textarea placeholder="Tulis balasan untuk ${esc(authorLabel)}…" maxlength="1000"></textarea>
@@ -1896,7 +2065,8 @@ nav.tabs::-webkit-scrollbar{display:none}
   $("c-refresh").addEventListener("click", () => { loadAutopilotStatus(); loadCommPosts(); });
   ["c-plat", "c-sort", "c-only"].forEach((id) => $(id).addEventListener("change", renderCommPosts));
   [
-    "t-primary", "t-love", "t-subreply", "t-xray-auto", "t-xray-rev", "t-ocr",
+    "t-primary", "t-love", "t-subreply", "t-plat-ig", "t-plat-tt", "t-plat-yt", "t-plat-fb",
+    "t-xray-auto", "t-xray-rev", "t-ocr",
     "t-dc-on", "t-dc-comm", "t-dc-dm", "t-dc-ai", "t-dc-post", "t-dc-red",
     "t-c2dm", "c2dm-kw", "c2dm-msg",
     "auto-model", "auto-fb1", "auto-fb2",
@@ -2358,21 +2528,26 @@ nav.tabs::-webkit-scrollbar{display:none}
     const retryAllBtn = $("q-retry-all");
     if (!el) return;
     const filter = /** @type {HTMLSelectElement | null} */ ($("q-filter"))?.value || "all";
+    const pFilter = /** @type {HTMLSelectElement | null} */ ($("q-plat"))?.value || "";
     const merged = [...queuePosts];
     for (const fp of failedPosts) {
       const fid = String(fp._id || fp.id || "");
       if (fid && !merged.some((x) => String(x._id || x.id || "") === fid)) merged.push({ ...fp, status: "failed" });
     }
-    const schedCount = merged.filter((p) => p.status === "scheduled").length;
-    const failCount = merged.filter((p) => p.status === "failed").length;
-    const pubCount = merged.filter((p) => p.status === "published").length;
+    const postPlats = (p) => Array.isArray(p.platforms)
+      ? p.platforms.map((/** @type {any} */ x) => String(x.platform || x).toLowerCase()).filter(Boolean)
+      : String(p.platform || "").toLowerCase().split(/[,+\s]+/).filter(Boolean);
+    const byPlat = pFilter ? merged.filter((p) => postPlats(p).includes(pFilter)) : merged;
+    const schedCount = byPlat.filter((p) => p.status === "scheduled").length;
+    const failCount = byPlat.filter((p) => p.status === "failed").length;
+    const pubCount = byPlat.filter((p) => p.status === "published").length;
     if (sum) {
       sum.innerHTML = `<span class="pill"><span class="dot"></span>${schedCount} terjadwal</span>`
         + `<span class="pill ${failCount ? "bad" : "flat"}"><span class="dot"></span>${failCount} gagal</span>`
         + `<span class="pill flat">${pubCount} tayang terbaru</span>`;
     }
     if (retryAllBtn) retryAllBtn.hidden = failCount === 0;
-    const shown = merged.filter((p) => {
+    const shown = byPlat.filter((p) => {
       if (filter === "all") return p.status === "scheduled" || p.status === "failed";
       return p.status === filter;
     });
@@ -2380,35 +2555,40 @@ nav.tabs::-webkit-scrollbar{display:none}
       el.innerHTML = '<div class="empty">Tidak ada post pada filter antrean ini.</div>';
       return;
     }
-    el.innerHTML = shown.slice(0, 25).map((p) => {
+    el.innerHTML = shown.slice(0, 45).map((p) => {
       const pid = String(p._id || p.id || "");
-      const plats = Array.isArray(p.platforms)
-        ? p.platforms.map((/** @type {any} */ x) => String(x.platform || x)).join(" + ")
-        : String(p.platform || "IG + TikTok");
+      const plList = postPlats(p);
+      const platBadges = plList.length ? plList.map((pl) => pTag(pl)).join("") : '<span class="tag">4-Plat</span>';
+      const ytEntry = Array.isArray(p.platforms) ? p.platforms.find((/** @type {any} */ x) => String(x.platform || "").toLowerCase() === "youtube") : null;
+      const ytTitle = String(ytEntry?.platformSpecificData?.title || p.title || "").trim();
+      const hasYt = plList.includes("youtube");
       const when = p.scheduledFor || p.publishedAt || p.createdAt || "";
       const whenTxt = when ? new Date(when).toLocaleString("id-ID", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }) + " WITA" : "—";
       const cap = String(p.content || p.title || "(tanpa caption)").replace(/\s+/g, " ");
       const badgeCls = p.status === "failed" ? "bad" : p.status === "scheduled" ? "warn" : "";
       const stLabel = p.status === "failed" ? "Gagal" : p.status === "scheduled" ? "Terjadwal" : "Tayang";
-      return `<div class="qitem" data-qid="${esc(pid)}">
+      const wsAttr = p._workspace || (plList.some((x) => x === "youtube" || x === "facebook") ? "ytb_fb" : "primary");
+      return `<div class="qitem" data-qid="${esc(pid)}" data-ws="${esc(wsAttr)}">
         <div class="qitem-top">
           <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
             <span class="pill ${badgeCls}"><span class="dot"></span>${stLabel}</span>
-            <span class="tag">${esc(plats)}</span>
+            ${platBadges}
             <small class="m">${esc(whenTxt)}</small>
           </div>
           <div class="qitem-actions">
-            ${p.status === "failed" ? `<button type="button" class="btn q-retry-btn" data-qid="${esc(pid)}" style="padding:4px 12px;font-size:12px;min-height:32px">Retry Post</button>` : ""}
-            ${p.status === "scheduled" ? `<button type="button" class="btn ghost q-edit-toggle" data-qid="${esc(pid)}" style="padding:4px 11px;font-size:12px;min-height:32px">Edit Caption</button>` : ""}
+            ${p.status === "failed" ? `<button type="button" class="btn q-retry-btn" data-qid="${esc(pid)}" data-ws="${esc(wsAttr)}" style="padding:4px 12px;font-size:12px;min-height:32px">Retry Post</button>` : ""}
+            ${p.status === "scheduled" ? `<button type="button" class="btn ghost q-edit-toggle" data-qid="${esc(pid)}" style="padding:4px 11px;font-size:12px;min-height:32px">${hasYt ? "Edit Judul / Caption" : "Edit Caption"}</button>` : ""}
           </div>
         </div>
+        ${ytTitle ? `<div style="font-size:13px;font-weight:800;color:var(--ink)">YT: ${esc(ytTitle)}</div>` : ""}
         <div class="qitem-cap">${esc(cap.slice(0, 220))}${cap.length > 220 ? "…" : ""}</div>
         ${p.error ? `<div class="note" style="color:var(--coral);margin:0">Error: ${esc(String(p.error).slice(0, 180))}</div>` : ""}
         <div class="qedit-box" id="qedit-${esc(pid)}" hidden>
-          <textarea class="qedit-ta" maxlength="2200">${esc(p.content || "")}</textarea>
+          ${hasYt ? `<input type="text" class="qedit-title" maxlength="100" value="${esc(ytTitle)}" placeholder="Judul YouTube Shorts (≤100 kar, wajib #EPS + 5 hashtag)">` : ""}
+          <textarea class="qedit-ta" maxlength="4900">${esc(p.content || "")}</textarea>
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <span class="note qedit-st" style="margin:0"></span>
-            <button type="button" class="btn q-save-btn" data-qid="${esc(pid)}" style="padding:5px 14px;font-size:12px;min-height:34px">Simpan ke Zernio</button>
+            <button type="button" class="btn q-save-btn" data-qid="${esc(pid)}" data-ws="${esc(wsAttr)}" style="padding:5px 14px;font-size:12px;min-height:34px">Simpan ke Zernio</button>
           </div>
         </div>
       </div>`;
@@ -2455,8 +2635,11 @@ nav.tabs::-webkit-scrollbar{display:none}
     queuePosts = [...sched, ...pub];
     failedPosts = failRes.status === "fulfilled" ? parseZernioPostList(failRes.value, "failed") : [];
     renderQueueList();
+    renderPlan();
+    renderBank();
   }
   if ($("q-filter")) $("q-filter").addEventListener("change", renderQueueList);
+  if ($("q-plat")) $("q-plat").addEventListener("change", renderQueueList);
   if ($("q-refresh")) $("q-refresh").addEventListener("click", () => { loadQueueData(); });
   if ($("q-retry-all")) {
     $("q-retry-all").addEventListener("click", () => {
@@ -2488,11 +2671,12 @@ nav.tabs::-webkit-scrollbar{display:none}
       const retryBtn = /** @type {HTMLButtonElement | null} */ (t?.closest("button.q-retry-btn") || null);
       if (retryBtn && retryBtn.dataset.qid) {
         const qid = retryBtn.dataset.qid;
+        const ws = retryBtn.dataset.ws || undefined;
         requireQueuePin(async (pin) => {
           retryBtn.disabled = true;
           retryBtn.textContent = "Mengulang…";
           try {
-            await callZernio("posts_retry", { post_id: qid }, pin);
+            await callZernio("posts_retry", { post_id: qid, ...(ws ? { workspace: ws } : {}) }, pin);
             await loadQueueData();
           } catch (err) {
             retryBtn.textContent = "Gagal";
@@ -2505,16 +2689,20 @@ nav.tabs::-webkit-scrollbar{display:none}
       const saveBtn = /** @type {HTMLButtonElement | null} */ (t?.closest("button.q-save-btn") || null);
       if (saveBtn && saveBtn.dataset.qid) {
         const qid = saveBtn.dataset.qid;
+        const ws = saveBtn.dataset.ws || undefined;
         const box = $("qedit-" + qid);
+        const titleIn = /** @type {HTMLInputElement | null} */ (box?.querySelector(".qedit-title") || null);
         const ta = /** @type {HTMLTextAreaElement | null} */ (box?.querySelector(".qedit-ta") || null);
         const st = box?.querySelector(".qedit-st");
         const content = (ta?.value || "").trim();
+        const title = (titleIn?.value || "").trim();
         if (!content) { if (st) st.textContent = "Caption tidak boleh kosong."; return; }
+        if (title && title.length > 100) { if (st) st.textContent = "Judul YouTube maksimal 100 karakter."; return; }
         requireQueuePin(async (pin) => {
           saveBtn.disabled = true;
           if (st) st.textContent = "Menyimpan…";
           try {
-            await callZernio("posts_update", { post_id: qid, content }, pin);
+            await callZernio("posts_update", { post_id: qid, content, ...(title ? { title } : {}), ...(ws ? { workspace: ws } : {}) }, pin);
             if (st) st.textContent = "Tersimpan ke Zernio.";
             await loadQueueData();
           } catch (err) {
@@ -2541,7 +2729,7 @@ nav.tabs::-webkit-scrollbar{display:none}
     if ($("dm-status")) {
       $("dm-status").innerHTML = `<span class="pill"><span class="dot"></span>${dmConvs.length} percakapan DM</span>`
         + `<span class="pill ${unreadTotal ? "warn" : "flat"}">${unreadTotal} belum dibaca</span>`
-        + `<span class="note">Balas 1-on-1 langsung ke Instagram &amp; TikTok via Zernio</span>`;
+        + `<span class="note">Balas 1-on-1 live ke Instagram, TikTok, &amp; Facebook Messenger (YouTube tidak mendukung DM)</span>`;
     }
     if (!list.length) {
       el.innerHTML = '<div class="empty">Belum ada percakapan DM pada filter ini.</div>';
@@ -2564,7 +2752,7 @@ nav.tabs::-webkit-scrollbar{display:none}
             <span class="dm-conv-name">${esc(name)}</span>
             <span style="display:flex;align-items:center;gap:4px;flex:0 0 auto">
               ${isUnread ? '<span class="dm-unread" title="Belum dibaca"></span>' : ""}
-              <span class="tag">${String(c.platform || "").toLowerCase() === "instagram" ? "IG" : "TT"}</span>
+              ${pTag(c.platform || "instagram")}
             </span>
           </span>
           <span class="dm-conv-snip">${esc(snip)}</span>
@@ -2621,9 +2809,10 @@ nav.tabs::-webkit-scrollbar{display:none}
     const dname = String(conv.participantName || conv.participant?.name || "").trim();
     const name = dname && uname && dname.toLowerCase() !== uname.toLowerCase() ? `${dname} (@${uname})` : (uname ? `@${uname}` : dname || "Pengguna");
     const plat = String(conv.platform || "instagram").toLowerCase();
+    const platLabel = plat === "instagram" ? "Instagram DM" : plat === "facebook" ? "Facebook Messenger" : "TikTok DM";
     if ($("dm-shell")) $("dm-shell").classList.add("dm-open");
     if ($("dm-active-name")) $("dm-active-name").textContent = name;
-    if ($("dm-active-meta")) $("dm-active-meta").textContent = `${plat === "instagram" ? "Instagram DM" : "TikTok DM"} · balas 1-on-1 realtime`;
+    if ($("dm-active-meta")) $("dm-active-meta").textContent = `${platLabel} · balas 1-on-1 realtime`;
     if ($("dm-input")) $("dm-input").disabled = false;
     if ($("dm-send-btn")) $("dm-send-btn").disabled = false;
     if ($("dm-draft-ai")) $("dm-draft-ai").disabled = false;
@@ -2816,6 +3005,7 @@ nav.tabs::-webkit-scrollbar{display:none}
           conversation_id: cid,
           account_id: aid,
           message: msg,
+          ...(selectedConv._workspace ? { workspace: selectedConv._workspace } : {}),
           idempotency_key: `fg-dm-${cid}-${Date.now()}`,
         }, activePin);
         ta.value = "";
@@ -2853,6 +3043,67 @@ nav.tabs::-webkit-scrollbar{display:none}
       }
     });
   }
+
+  // ---------- Generator & Validator Judul YouTube Shorts + Caption Viral Ringkas ----------
+  function updateYtGenerator() {
+    if (!$("yt-out-title") || !$("yt-out-cap")) return;
+    const epNum = Math.max(1, Number(/** @type {HTMLInputElement} */ ($("yt-ep-num"))?.value || 20));
+    const hook = String(/** @type {HTMLInputElement} */ ($("yt-hook-in"))?.value || "").trim();
+    const rawTags = String(/** @type {HTMLInputElement} */ ($("yt-tags-in"))?.value || "")
+      .split(/[\s,]+/)
+      .map((s) => s.replace(/^#+/, "").replace(/[^a-zA-Z0-9_]/g, ""))
+      .filter(Boolean)
+      .slice(0, 3);
+    const allTags = [`#EPS${epNum}`, "#faktagigi", ...rawTags.map((t) => `#${t}`)];
+    const tagStr = allTags.join(" ");
+    const ytTitle = `${hook} ${tagStr}`.trim();
+    const fact = String(/** @type {HTMLTextAreaElement} */ ($("yt-fact-in"))?.value || "").trim();
+    const src = String(/** @type {HTMLInputElement} */ ($("yt-src-in"))?.value || "").replace(/\bdoi:\s*\S+/gi, "").trim();
+    const cta = String(/** @type {HTMLInputElement} */ ($("yt-cta-in"))?.value || "").trim();
+    const caption = [
+      hook,
+      "",
+      fact,
+      "",
+      cta,
+      "",
+      `Sumber: ${src}`,
+      "⚠️ Konten edukasi, bukan pengganti pemeriksaan dokter gigi.",
+      "",
+      tagStr,
+    ].join("\n");
+    /** @type {HTMLInputElement} */ ($("yt-out-title")).value = ytTitle;
+    /** @type {HTMLTextAreaElement} */ ($("yt-out-cap")).value = caption;
+    const lenOk = ytTitle.length > 0 && ytTitle.length <= 100;
+    const tagOk = allTags.length === 5;
+    const noDoi = !/doi\.org|10\.\d{4,9}\//i.test(caption);
+    if ($("yt-val-pills")) {
+      $("yt-val-pills").innerHTML =
+        `<span class="pill ${lenOk ? "" : "bad"}"><span class="dot"></span>Judul YT: ${ytTitle.length}/100 kar</span>` +
+        `<span class="pill ${tagOk ? "" : "warn"}"><span class="dot"></span>${allTags.length}/5 hashtag (#EPS${epNum} ✓)</span>` +
+        `<span class="pill ${noDoi ? "" : "bad"}"><span class="dot"></span>${noDoi ? "Tanpa DOI ✓" : "Hapus DOI di sumber!"}</span>`;
+    }
+  }
+  ["yt-ep-num", "yt-hook-in", "yt-tags-in", "yt-fact-in", "yt-src-in", "yt-cta-in"].forEach((id) => {
+    if ($(id)) $(id).addEventListener("input", updateYtGenerator);
+  });
+  if ($("yt-copy-title")) {
+    $("yt-copy-title").addEventListener("click", () => {
+      const v = /** @type {HTMLInputElement} */ ($("yt-out-title"))?.value || "";
+      navigator.clipboard?.writeText(v).catch(() => {});
+      $("yt-copy-title").textContent = "Tersalin ✓";
+      setTimeout(() => { $("yt-copy-title").textContent = "Salin Judul"; }, 1400);
+    });
+  }
+  if ($("yt-copy-cap")) {
+    $("yt-copy-cap").addEventListener("click", () => {
+      const v = /** @type {HTMLTextAreaElement} */ ($("yt-out-cap"))?.value || "";
+      navigator.clipboard?.writeText(v).catch(() => {});
+      $("yt-copy-cap").textContent = "Tersalin ✓";
+      setTimeout(() => { $("yt-copy-cap").textContent = "Salin Caption"; }, 1400);
+    });
+  }
+  updateYtGenerator();
 
   bootPlan();
   refreshAll(false);

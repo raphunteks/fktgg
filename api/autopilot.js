@@ -7,8 +7,8 @@ import {execFile} from 'node:child_process';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {fetchAndNormalizeImage} from './media.js';
-import {callZernioMcp, verifyAdminPin} from './zernio.js';
-import {DISCORD_COLORS, isDiscordConfigured, sendDiscordEmbed} from './discord.js';
+import {callZernioMcp, hasSecondaryZernio, verifyAdminPin} from './zernio.js';
+import {DISCORD_COLORS, isDiscordConfigured, platformColor, sendDiscordEmbed} from './discord.js';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -49,7 +49,11 @@ function getDefaultSettings() {
   return {
     autopilot_primary: true,   // Auto-balas komentar utama (DEFAULT ON)
     autopilot_subreply: false, // Auto-balas pereply / sub-komentar (DEFAULT OFF)
-    auto_love_primary: true,   // Auto-love / tap love komentar utama (DEFAULT ON)
+    autopilot_ig: true,        // Aktif di Instagram Reels (DEFAULT ON)
+    autopilot_tiktok: true,    // Aktif di TikTok Business (DEFAULT ON)
+    autopilot_youtube: true,   // Aktif di YouTube Shorts (DEFAULT ON)
+    autopilot_facebook: true,  // Aktif di Facebook Page Reels (DEFAULT ON)
+    auto_love_primary: true,   // Auto-love / tap love komentar utama IG/TikTok (DEFAULT ON)
     xray_autopilot: true,      // Sub-Opsi B2: Auto-balas foto rontgen dgn guardrail klinis ketat (DEFAULT ON)
     xray_review_queue: true,   // Sub-Opsi B1: Simpan antrean Review 1-Klik / audit rontgen (DEFAULT ON)
     ocr_enricher: true,        // Jalankan tesseract_ocr_tool.py lokal sebagai enricher teks gambar (DEFAULT ON)
@@ -135,6 +139,10 @@ export function getSettings() {
   return {
     autopilot_primary: map.autopilot_primary !== 'false',
     autopilot_subreply: map.autopilot_subreply === 'true',
+    autopilot_ig: map.autopilot_ig !== 'false',
+    autopilot_tiktok: map.autopilot_tiktok !== 'false',
+    autopilot_youtube: map.autopilot_youtube !== 'false',
+    autopilot_facebook: map.autopilot_facebook !== 'false',
     auto_love_primary: map.auto_love_primary !== 'false',
     xray_autopilot: map.xray_autopilot !== 'false',
     xray_review_queue: map.xray_review_queue !== 'false',
@@ -159,7 +167,9 @@ export function updateSettings(patch) {
   const db = getDb();
   const up = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value');
   const boolKeys = [
-    'autopilot_primary', 'autopilot_subreply', 'auto_love_primary',
+    'autopilot_primary', 'autopilot_subreply',
+    'autopilot_ig', 'autopilot_tiktok', 'autopilot_youtube', 'autopilot_facebook',
+    'auto_love_primary',
     'xray_autopilot', 'xray_review_queue', 'ocr_enricher',
     'discord_enabled', 'discord_new_comment', 'discord_dm',
     'discord_ai_reply', 'discord_post_events', 'discord_red_flag',
@@ -484,6 +494,10 @@ function hasOwnerReplyOnThread(c) {
  * @param {{postId: string, accountId: string, commentId: string, platform: string}} target
  */
 export async function likePrimaryComment(target) {
+  const plat = String(target.platform || '').toLowerCase();
+  if (plat === 'youtube' || plat === 'facebook') {
+    return {action: 'unsupported', error: `${plat} tidak mendukung API love komentar`};
+  }
   const db = getDb();
   const existing = /** @type {{status: string} | undefined} */ (
     db.prepare('SELECT status FROM liked_comments WHERE comment_id = ?').get(target.commentId)
@@ -644,6 +658,15 @@ export async function processCommentAutopilot(item) {
       platform: item.platform,
     }).catch(() => ({action: 'error'}));
     loveOutcome = lr.action || 'error';
+  }
+
+  // Respect per-platform toggles (IG / TikTok / YouTube / Facebook)
+  const platKey = String(item.platform || '').toLowerCase();
+  if (!item.forceSend) {
+    if (platKey === 'instagram' && !settings.autopilot_ig) return {action: 'toggle_off', reason: 'autopilot_ig OFF'};
+    if (platKey === 'tiktok' && !settings.autopilot_tiktok) return {action: 'toggle_off', reason: 'autopilot_tiktok OFF'};
+    if (platKey === 'youtube' && !settings.autopilot_youtube) return {action: 'toggle_off', reason: 'autopilot_youtube OFF'};
+    if (platKey === 'facebook' && !settings.autopilot_facebook) return {action: 'toggle_off', reason: 'autopilot_facebook OFF'};
   }
 
   // Respect primary vs subreply toggles
@@ -1192,7 +1215,7 @@ export async function webhookHandler(req, res) {
       const roleTag = parentId ? 'Pereply' : 'Komentar Utama';
       await sendDiscordEmbed({
         title,
-        color: isRedFlag ? DISCORD_COLORS.red_flag : cat === 'rontgen' ? DISCORD_COLORS.ai_review : DISCORD_COLORS.new_comment,
+        color: isRedFlag ? DISCORD_COLORS.red_flag : cat === 'rontgen' ? DISCORD_COLORS.ai_review : platformColor(platform, DISCORD_COLORS.new_comment),
         fields: [
           {name: 'Pengirim', value: `@${author} (${roleTag})`, inline: true},
           ...(meta.parentAuthor ? [{name: 'Membalas ke', value: `@${meta.parentAuthor}`, inline: true}] : []),
@@ -1291,6 +1314,7 @@ export default async function handler(req, res) {
       models: getConfiguredModels(),
       visionModelsCount: parseModelList(process.env.NINE_ROUTER_VISION_MODELS).length,
       discordConfigured: isDiscordConfigured(),
+      dualWorkspace: hasSecondaryZernio(),
       stats: {...stats, liked: likedRow?.n || 0},
       backfill: backfillState,
       loveAll: loveState,
@@ -1414,12 +1438,12 @@ export default async function handler(req, res) {
 
     if (action === 'test_discord') {
       const r = await sendDiscordEmbed({
-        title: 'Tes Koneksi Notifikasi Realtime Aktif',
-        description: 'Dashboard FaktaGigi.id + Autopilot 24/7 sudah terhubung ke channel Discord ini. Notifikasi komentar baru, DM IG/TikTok, balasan AI, video tayang/gagal, dan alert klinis siap dikirim otomatis.',
+        title: 'Tes Koneksi Notifikasi Realtime 4-Platform Aktif',
+        description: 'Dashboard FaktaGigi.id + Autopilot 24/7 sudah terhubung ke channel Discord ini. Notifikasi komentar baru (IG/TikTok/YouTube/Facebook), DM (IG/TikTok/FB Messenger), balasan AI 9Router, video tayang/gagal, dan alert klinis siap dikirim otomatis.',
         color: DISCORD_COLORS.ai_reply_sent,
         fields: [
           {name: 'Status', value: 'ONLINE 24/7', inline: true},
-          {name: 'Platform', value: 'Instagram + TikTok', inline: true},
+          {name: 'Platform Aktif', value: hasSecondaryZernio() ? 'IG + TikTok + YouTube + Facebook' : 'Instagram + TikTok', inline: true},
         ],
       });
       res.status(r.ok ? 200 : 502).json(r);
