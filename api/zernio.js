@@ -15,6 +15,7 @@ const PIN_TOOLS = new Set([
   'comments_list_inbox_comments',
   'comments_get_inbox_post_comments',
   'comments_reply_to_inbox_post',
+  'comments_like_inbox_comment',
 ]);
 
 // Lightweight per-instance rate limit for failed PIN attempts (10 tries / 5 min per IP)
@@ -182,6 +183,15 @@ function sanitizeArgs(tool, args) {
     if (comment_id && comment_id.length <= 128) clean.comment_id = comment_id;
     if (idempotency_key && idempotency_key.length <= 200) clean.idempotency_key = idempotency_key;
     return clean;
+  }
+  if (tool === 'comments_like_inbox_comment') {
+    const post_id = String(a.post_id || '').trim();
+    const account_id = String(a.account_id || '').trim();
+    const comment_id = String(a.comment_id || '').trim();
+    if (!post_id || post_id.length > 128) throw new Error('post_id tidak valid');
+    if (!account_id || account_id.length > 128) throw new Error('account_id tidak valid');
+    if (!comment_id || comment_id.length > 128) throw new Error('comment_id tidak valid');
+    return {post_id, account_id, comment_id};
   }
   if (tool === 'comments_get_inbox_post_comments') {
     const post_id = String(a.post_id || '').trim();

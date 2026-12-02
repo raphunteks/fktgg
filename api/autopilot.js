@@ -48,6 +48,7 @@ function getDefaultSettings() {
   return {
     autopilot_primary: true,   // Auto-balas komentar utama (DEFAULT ON)
     autopilot_subreply: false, // Auto-balas pereply / sub-komentar (DEFAULT OFF)
+    auto_love_primary: true,   // Auto-love / tap love komentar utama (DEFAULT ON)
     xray_autopilot: true,      // Sub-Opsi B2: Auto-balas foto rontgen dgn guardrail klinis ketat (DEFAULT ON)
     xray_review_queue: true,   // Sub-Opsi B1: Simpan antrean Review 1-Klik / audit rontgen (DEFAULT ON)
     ocr_enricher: true,        // Jalankan tesseract_ocr_tool.py lokal sebagai enricher teks gambar (DEFAULT ON)
@@ -93,6 +94,15 @@ export function getDb() {
     );
     CREATE INDEX IF NOT EXISTS idx_replies_status ON replies_log(status, created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_replies_post ON replies_log(post_id, comment_kind);
+    CREATE TABLE IF NOT EXISTS liked_comments (
+      comment_id TEXT PRIMARY KEY,
+      post_id TEXT NOT NULL,
+      account_id TEXT NOT NULL,
+      platform TEXT NOT NULL,
+      status TEXT NOT NULL,
+      error_msg TEXT,
+      liked_at TEXT NOT NULL
+    );
   `);
   const ins = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
   for (const [k, v] of Object.entries(getDefaultSettings())) {
@@ -115,6 +125,7 @@ export function getSettings() {
   return {
     autopilot_primary: map.autopilot_primary !== 'false',
     autopilot_subreply: map.autopilot_subreply === 'true',
+    auto_love_primary: map.auto_love_primary !== 'false',
     xray_autopilot: map.xray_autopilot !== 'false',
     xray_review_queue: map.xray_review_queue !== 'false',
     ocr_enricher: map.ocr_enricher !== 'false',
@@ -128,7 +139,7 @@ export function getSettings() {
 export function updateSettings(patch) {
   const db = getDb();
   const up = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value');
-  const boolKeys = ['autopilot_primary', 'autopilot_subreply', 'xray_autopilot', 'xray_review_queue', 'ocr_enricher'];
+  const boolKeys = ['autopilot_primary', 'autopilot_subreply', 'auto_love_primary', 'xray_autopilot', 'xray_review_queue', 'ocr_enricher'];
   for (const k of boolKeys) {
     if (typeof patch[k] === 'boolean') up.run(k, String(patch[k]));
   }
@@ -437,6 +448,131 @@ function hasOwnerReplyOnThread(c) {
 }
 
 /**
+ * Like/Love a primary comment via official Zernio API (TikTok Business + Instagram Facebook Login).
+ * Graceful & non-blocking: records unsupported IG login errors cleanly without failing replies.
+ * @param {{postId: string, accountId: string, commentId: string, platform: string}} target
+ */
+export async function likePrimaryComment(target) {
+  const db = getDb();
+  const existing = /** @type {{status: string} | undefined} */ (
+    db.prepare('SELECT status FROM liked_comments WHERE comment_id = ?').get(target.commentId)
+  );
+  if (existing && existing.status === 'liked') return {action: 'already_liked'};
+
+  const now = new Date().toISOString();
+  const save = db.prepare(`
+    INSERT INTO liked_comments (comment_id, post_id, account_id, platform, status, error_msg, liked_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(comment_id) DO UPDATE SET status=excluded.status, error_msg=excluded.error_msg, liked_at=excluded.liked_at
+  `);
+  try {
+    await callZernioMcp('comments_like_inbox_comment', {
+      post_id: target.postId,
+      account_id: target.accountId,
+      comment_id: target.commentId,
+    });
+    save.run(target.commentId, target.postId, target.accountId, target.platform, 'liked', null, now);
+    return {action: 'liked'};
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    const isUnsupported = /facebook_login|PLATFORM_LIMITATION|not_supported|403|400/i.test(msg);
+    save.run(
+      target.commentId, target.postId, target.accountId, target.platform,
+      isUnsupported ? 'unsupported' : 'error', msg.slice(0, 260), now,
+    );
+    return {action: isUnsupported ? 'unsupported' : 'error', error: msg};
+  }
+}
+
+/** Background Love-All job state (single runner at a time). */
+export const loveState = {
+  running: false,
+  startedAt: '',
+  finishedAt: '',
+  scannedPosts: 0,
+  totalCandidates: 0,
+  processed: 0,
+  liked: 0,
+  skipped: 0,
+  unsupported: 0,
+  errors: 0,
+  lastItem: '',
+};
+
+/**
+ * Scan all commented posts (IG + TikTok) and Love every unliked primary comment one-by-one.
+ * @param {{delayMs?: number, postIdFilter?: string}} [opts]
+ */
+export async function runLoveAllPrimaryComments(opts = {}) {
+  if (loveState.running) return {started: false, state: loveState};
+  loveState.running = true;
+  loveState.startedAt = new Date().toISOString();
+  loveState.finishedAt = '';
+  loveState.scannedPosts = 0;
+  loveState.totalCandidates = 0;
+  loveState.processed = 0;
+  loveState.liked = 0;
+  loveState.skipped = 0;
+  loveState.unsupported = 0;
+  loveState.errors = 0;
+  loveState.lastItem = 'Memuat daftar konten…';
+
+  const delayMs = Math.max(800, Number(opts.delayMs) || 1200);
+  try {
+    const postsRes = await callZernioMcp('comments_list_inbox_comments', {
+      limit: 50,
+      sort_by: 'comments',
+      sort_order: 'desc',
+      view: 'full',
+    });
+    const posts = (Array.isArray(postsRes?.data) ? postsRes.data : Array.isArray(postsRes) ? postsRes : [])
+      .filter((/** @type {any} */ p) => (p.commentCount || 0) > 0 && (!opts.postIdFilter || p.id === opts.postIdFilter));
+
+    /** @type {Array<{postId: string, accountId: string, commentId: string, platform: string, author: string}>} */
+    const queue = [];
+    for (const post of posts) {
+      loveState.scannedPosts += 1;
+      const comments = await fetchAllPostComments(post.id, post.accountId);
+      for (const c of comments) {
+        if (isOwnerComment(c)) continue;
+        if (c.isLiked || c.liked) continue;
+        queue.push({
+          postId: String(post.id),
+          accountId: String(post.accountId),
+          commentId: String(c.id),
+          platform: String(post.platform || 'tiktok'),
+          author: String(c.from?.username || c.from?.name || 'pengguna'),
+        });
+      }
+    }
+    loveState.totalCandidates = queue.length;
+    for (const item of queue) {
+      loveState.lastItem = `@${item.author} (${item.platform})`;
+      const r = await likePrimaryComment(item);
+      loveState.processed += 1;
+      if (r.action === 'liked') {
+        loveState.liked += 1;
+        await sleep(delayMs);
+      } else if (r.action === 'already_liked') {
+        loveState.skipped += 1;
+      } else if (r.action === 'unsupported') {
+        loveState.unsupported += 1;
+      } else {
+        loveState.errors += 1;
+        await sleep(600);
+      }
+    }
+  } catch (err) {
+    loveState.errors += 1;
+    loveState.lastItem = 'Error: ' + (err instanceof Error ? err.message : String(err));
+  } finally {
+    loveState.running = false;
+    loveState.finishedAt = new Date().toISOString();
+  }
+  return {started: true, state: loveState};
+}
+
+/**
  * Process a single comment (from webhook or backfill) respecting all ON/OFF toggles & SQLite dedup.
  * @param {{
  *   commentId: string,
@@ -465,6 +601,16 @@ export async function processCommentAutopilot(item) {
   );
   if (existing && (existing.status === 'sent' || existing.status === 'skipped')) {
     return {action: 'already_handled', status: existing.status};
+  }
+
+  // Auto-Love primary comment (non-blocking; works on TikTok Business and IG Facebook Login)
+  if (item.commentKind === 'primary' && settings.auto_love_primary) {
+    await likePrimaryComment({
+      postId: item.postId,
+      accountId: item.accountId,
+      commentId: item.commentId,
+      platform: item.platform,
+    }).catch(() => {});
   }
 
   // Respect primary vs subreply toggles
@@ -868,6 +1014,9 @@ export default async function handler(req, res) {
     for (const c of counts) {
       if (c.status in stats) /** @type {any} */ (stats)[c.status] = c.n;
     }
+    const likedRow = /** @type {{n: number} | undefined} */ (
+      db.prepare('SELECT COUNT(*) as n FROM liked_comments WHERE status = ?').get('liked')
+    );
     const reviewQueue = db
       .prepare('SELECT * FROM replies_log WHERE status = ? ORDER BY created_at DESC LIMIT 30')
       .all('review');
@@ -879,8 +1028,9 @@ export default async function handler(req, res) {
       settings,
       models: getConfiguredModels(),
       visionModelsCount: parseModelList(process.env.NINE_ROUTER_VISION_MODELS).length,
-      stats,
+      stats: {...stats, liked: likedRow?.n || 0},
       backfill: backfillState,
+      loveAll: loveState,
       reviewQueue,
       recentLogs,
     });
@@ -975,6 +1125,29 @@ export default async function handler(req, res) {
       db.prepare('UPDATE replies_log SET status=?, error_msg=? WHERE comment_id=?')
         .run('skipped', 'Dilewati admin', commentId);
       res.status(200).json({ok: true, comment_id: commentId});
+      return;
+    }
+
+    if (action === 'like_comment') {
+      const resLike = await likePrimaryComment({
+        postId: String(body?.post_id || ''),
+        accountId: String(body?.account_id || ''),
+        commentId: String(body?.comment_id || ''),
+        platform: String(body?.platform || 'tiktok'),
+      });
+      res.status(200).json({ok: resLike.action === 'liked' || resLike.action === 'already_liked', ...resLike});
+      return;
+    }
+
+    if (action === 'love_all') {
+      if (loveState.running) {
+        res.status(200).json({ok: true, started: false, loveAll: loveState});
+        return;
+      }
+      runLoveAllPrimaryComments({
+        postIdFilter: body?.post_id ? String(body.post_id) : undefined,
+      }).catch(() => {});
+      res.status(200).json({ok: true, started: true, loveAll: loveState});
       return;
     }
 

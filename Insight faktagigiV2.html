@@ -403,6 +403,7 @@ nav.tabs::-webkit-scrollbar{display:none}
             <span class="pill" id="auto-badge"><span class="dot"></span>Memuat…</span>
           </div>
           <div class="controls">
+            <button class="btn ghost" id="auto-love-all" type="button">Love Semua Utama</button>
             <button class="btn" id="auto-backfill" type="button">Balas Semua Belum Dibalas</button>
           </div>
         </div>
@@ -422,6 +423,7 @@ nav.tabs::-webkit-scrollbar{display:none}
         </div>
         <div class="auto-toggles">
           <label class="auto-tog"><input type="checkbox" id="t-primary" checked> Auto Komentar Utama</label>
+          <label class="auto-tog"><input type="checkbox" id="t-love" checked> Auto Love Utama</label>
           <label class="auto-tog"><input type="checkbox" id="t-subreply"> Auto Pereply (Sub)</label>
           <label class="auto-tog"><input type="checkbox" id="t-xray-auto" checked> Auto Foto Rontgen (Guardrail)</label>
           <label class="auto-tog"><input type="checkbox" id="t-xray-rev" checked> Antrean Review 1-Klik</label>
@@ -1248,6 +1250,7 @@ nav.tabs::-webkit-scrollbar{display:none}
       const data = await callAutopilot("GET", null, activePin);
       const s = data.settings || {};
       /** @type {HTMLInputElement} */ ($("t-primary")).checked = Boolean(s.autopilot_primary);
+      /** @type {HTMLInputElement} */ ($("t-love")).checked = Boolean(s.auto_love_primary);
       /** @type {HTMLInputElement} */ ($("t-subreply")).checked = Boolean(s.autopilot_subreply);
       /** @type {HTMLInputElement} */ ($("t-xray-auto")).checked = Boolean(s.xray_autopilot);
       /** @type {HTMLInputElement} */ ($("t-xray-rev")).checked = Boolean(s.xray_review_queue);
@@ -1270,15 +1273,22 @@ nav.tabs::-webkit-scrollbar{display:none}
 
       const st = data.stats || {};
       const bf = data.backfill || {};
+      const lv = data.loveAll || {};
       const bfBtn = /** @type {HTMLButtonElement} */ ($("auto-backfill"));
       bfBtn.disabled = Boolean(bf.running);
       bfBtn.textContent = bf.running ? `Membalas ${bf.processed}/${bf.totalCandidates || "?"}…` : "Balas Semua Belum Dibalas";
+
+      const lvBtn = /** @type {HTMLButtonElement} */ ($("auto-love-all"));
+      lvBtn.disabled = Boolean(lv.running);
+      lvBtn.textContent = lv.running ? `Love ${lv.processed}/${lv.totalCandidates || "?"}…` : "Love Semua Utama";
 
       const chainTxt = [s.model, s.fallback_1, s.fallback_2].filter(Boolean).join(" → ") || "Belum diatur";
       const visInfo = data.visionModelsCount ? ` · Vision Adapter: ${data.visionModelsCount} model` : "";
       $("auto-info").textContent = bf.running
         ? `Sedang membalas ${bf.lastItem || "…"} · Terkirim ${bf.sent}, Review ${bf.review}, Lewati ${bf.skipped}, Gagal ${bf.errors}`
-        : `Terkirim AI: ${st.sent || 0} · Antrean Review: ${st.review || 0} · Dilewati (emoji/tag): ${st.skipped || 0} · Rantai: ${chainTxt}${visInfo}`;
+        : lv.running
+          ? `Sedang Love ${lv.lastItem || "…"} · Berhasil ${lv.liked}, Sudah ${lv.skipped}, Terbatas ${lv.unsupported}`
+          : `Terkirim AI: ${st.sent || 0} · Di-Love: ${st.liked || 0} · Review: ${st.review || 0} · Rantai: ${chainTxt}${visInfo}`;
 
       const revWrap = $("auto-review-wrap");
       const rq = Array.isArray(data.reviewQueue) ? data.reviewQueue : [];
@@ -1308,7 +1318,7 @@ nav.tabs::-webkit-scrollbar{display:none}
         revWrap.innerHTML = "";
       }
 
-      if (bf.running) {
+      if (bf.running || lv.running) {
         if (backfillPollTimer) clearTimeout(backfillPollTimer);
         backfillPollTimer = setTimeout(() => { loadAutopilotStatus(); }, 3000);
       } else if (backfillPollTimer) {
@@ -1328,6 +1338,7 @@ nav.tabs::-webkit-scrollbar{display:none}
         action: "save_settings",
         settings: {
           autopilot_primary: /** @type {HTMLInputElement} */ ($("t-primary")).checked,
+          auto_love_primary: /** @type {HTMLInputElement} */ ($("t-love")).checked,
           autopilot_subreply: /** @type {HTMLInputElement} */ ($("t-subreply")).checked,
           xray_autopilot: /** @type {HTMLInputElement} */ ($("t-xray-auto")).checked,
           xray_review_queue: /** @type {HTMLInputElement} */ ($("t-xray-rev")).checked,
@@ -1455,6 +1466,7 @@ nav.tabs::-webkit-scrollbar{display:none}
           <div class="citem-actions">
             <button type="button" class="btn ghost open-reply" data-reply-id="${esc(c.id)}" style="padding:5px 12px;font-size:12px;min-height:34px">Balas ${esc(authorLabel)}</button>
             <button type="button" class="btn ghost ai-draft-btn" data-kind="primary" data-box-id="${esc(c.id)}" data-cid="${esc(c.id)}" data-author="${esc(who)}" style="padding:5px 12px;font-size:12px;min-height:34px">Draft AI</button>
+            <button type="button" class="btn ghost like-comm-btn" data-cid="${esc(c.id)}" style="padding:5px 12px;font-size:12px;min-height:34px">♥ Love</button>
           </div>
           <div class="reply-box" id="rb-${esc(c.id)}" hidden>
             <textarea placeholder="Tulis balasan untuk ${esc(authorLabel)}…" maxlength="1000"></textarea>
@@ -1549,8 +1561,22 @@ nav.tabs::-webkit-scrollbar{display:none}
   });
   $("c-refresh").addEventListener("click", () => { loadAutopilotStatus(); loadCommPosts(); });
   ["c-plat", "c-sort", "c-only"].forEach((id) => $(id).addEventListener("change", renderCommPosts));
-  ["t-primary", "t-subreply", "t-xray-auto", "t-xray-rev", "t-ocr", "auto-model", "auto-fb1", "auto-fb2"].forEach((id) => {
+  ["t-primary", "t-love", "t-subreply", "t-xray-auto", "t-xray-rev", "t-ocr", "auto-model", "auto-fb1", "auto-fb2"].forEach((id) => {
     $(id).addEventListener("change", saveAutopilotSettings);
+  });
+
+  $("auto-love-all").addEventListener("click", async () => {
+    if (!activePin) return;
+    const btn = /** @type {HTMLButtonElement} */ ($("auto-love-all"));
+    btn.disabled = true;
+    $("auto-info").textContent = "Memulai proses Love seluruh komentar utama…";
+    try {
+      await callAutopilot("POST", { action: "love_all" }, activePin);
+      await loadAutopilotStatus();
+    } catch (e) {
+      $("auto-info").textContent = "Gagal mulai Love-All: " + (e instanceof Error ? e.message : String(e));
+      btn.disabled = false;
+    }
   });
 
   $("auto-backfill").addEventListener("click", async () => {
@@ -1622,6 +1648,26 @@ nav.tabs::-webkit-scrollbar{display:none}
     if (openBtn) {
       const box = $("rb-" + openBtn.dataset.replyId);
       if (box) { box.hidden = !box.hidden; if (!box.hidden) box.querySelector("textarea")?.focus(); }
+      return;
+    }
+    const likeBtn = /** @type {HTMLButtonElement | null} */ (t?.closest("button.like-comm-btn") || null);
+    if (likeBtn && selectedPost && activePin) {
+      likeBtn.disabled = true;
+      likeBtn.textContent = "♥ …";
+      try {
+        const lr = await callAutopilot("POST", {
+          action: "like_comment",
+          post_id: selectedPost.id,
+          account_id: selectedPost.accountId,
+          comment_id: likeBtn.dataset.cid || "",
+          platform: selectedPost.platform || "tiktok",
+        }, activePin);
+        likeBtn.textContent = lr.ok ? "♥ Disukai" : "♥ Terbatas";
+        if (!lr.ok && lr.error) likeBtn.title = lr.error;
+      } catch {
+        likeBtn.textContent = "♥ Gagal";
+        likeBtn.disabled = false;
+      }
       return;
     }
     const draftBtn = /** @type {HTMLButtonElement | null} */ (t?.closest("button.ai-draft-btn") || null);
