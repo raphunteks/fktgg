@@ -59,6 +59,9 @@ function getDefaultSettings() {
     discord_ai_reply: true,    // Notif balasan AI terkirim / review / error
     discord_post_events: true, // Notif video tayang / gagal tayang / akun terputus
     discord_red_flag: true,    // Alert khusus tanda bahaya klinis & foto rontgen
+    comment_to_dm_enabled: false, // Comment-to-DM Funnel Otomatis IG (DEFAULT OFF sesuai permintaan user)
+    comment_to_dm_keyword: 'FAKTA',
+    comment_to_dm_message: 'Halo kak, terima kasih sudah berkomentar di @faktagigi.id. Ini info edukasi lengkapnya ya.',
     model: primary,
     fallback_1: fb1,
     fallback_2: fb2,
@@ -142,6 +145,9 @@ export function getSettings() {
     discord_ai_reply: map.discord_ai_reply !== 'false',
     discord_post_events: map.discord_post_events !== 'false',
     discord_red_flag: map.discord_red_flag !== 'false',
+    comment_to_dm_enabled: map.comment_to_dm_enabled === 'true',
+    comment_to_dm_keyword: map.comment_to_dm_keyword || defs.comment_to_dm_keyword,
+    comment_to_dm_message: map.comment_to_dm_message || defs.comment_to_dm_message,
     model: map.model || defs.model,
     fallback_1: map.fallback_1 || defs.fallback_1,
     fallback_2: map.fallback_2 || defs.fallback_2,
@@ -157,6 +163,7 @@ export function updateSettings(patch) {
     'xray_autopilot', 'xray_review_queue', 'ocr_enricher',
     'discord_enabled', 'discord_new_comment', 'discord_dm',
     'discord_ai_reply', 'discord_post_events', 'discord_red_flag',
+    'comment_to_dm_enabled',
   ];
   for (const k of boolKeys) {
     if (typeof patch[k] === 'boolean') up.run(k, String(patch[k]));
@@ -165,6 +172,12 @@ export function updateSettings(patch) {
     if (typeof patch[mk] === 'string' && patch[mk].trim()) {
       up.run(mk, patch[mk].trim().slice(0, 120));
     }
+  }
+  if (typeof patch.comment_to_dm_keyword === 'string') {
+    up.run('comment_to_dm_keyword', patch.comment_to_dm_keyword.trim().slice(0, 60));
+  }
+  if (typeof patch.comment_to_dm_message === 'string') {
+    up.run('comment_to_dm_message', patch.comment_to_dm_message.trim().slice(0, 600));
   }
   return getSettings();
 }
@@ -1227,6 +1240,27 @@ export default async function handler(req, res) {
         ok: true,
         category: cat,
         reply: ai.reply,
+        modelUsed: ai.modelUsed,
+        ocrText: ai.ocrText,
+        usedVision: ai.usedVision,
+      });
+      return;
+    }
+
+    if (action === 'draft_dm') {
+      const p = body || {};
+      const ai = await generateAiReply({
+        postCaption: 'Percakapan Direct Message (DM) 1-on-1 dengan pengikut @faktagigi.id',
+        platform: String(p.platform || 'instagram'),
+        author: String(p.author || 'kak'),
+        commentText: String(p.message_text || ''),
+        commentKind: 'primary',
+        imageUrl: p.image_url ? String(p.image_url) : null,
+        model: p.model ? String(p.model) : undefined,
+      });
+      res.status(200).json({
+        ok: true,
+        reply: sanitizeReplyText(ai.reply, false),
         modelUsed: ai.modelUsed,
         ocrText: ai.ocrText,
         usedVision: ai.usedVision,

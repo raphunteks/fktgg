@@ -274,6 +274,53 @@ nav.tabs::-webkit-scrollbar{display:none}
   .citem-img-link,.citem-img{max-width:100%;max-height:260px}
 }
 
+/* Inbox DM Chat App, Mentions, Viral Curve, Queue & Comment-to-DM */
+.subtabs{display:inline-flex;gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px}
+.subtabs button{border:0;background:transparent;color:var(--ink-2);padding:6px 14px;border-radius:999px;font-size:12.5px;font-weight:700;cursor:pointer;min-height:34px;white-space:nowrap}
+.subtabs button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.dm-shell{display:grid;grid-template-columns:minmax(260px,330px) minmax(0,1fr);gap:14px;min-height:520px;align-items:stretch}
+.dm-sidebar{display:flex;flex-direction:column;gap:8px;min-width:0;max-height:640px;overflow-y:auto;padding-right:2px}
+.dm-conv{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:11px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s;min-width:0}
+.dm-conv:hover{border-color:var(--mint)}
+.dm-conv[aria-current="true"]{border-color:var(--ink);background:var(--mint-soft)}
+.dm-ava{width:38px;height:38px;border-radius:50%;flex:0 0 38px;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--ink);color:#fff}
+.dm-conv-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.dm-conv-top{display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0}
+.dm-conv-name{font-weight:800;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-conv-snip{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-unread{width:9px;height:9px;border-radius:50%;background:var(--coral);flex:0 0 9px;display:inline-block}
+.dm-chat{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;background:var(--surface-2);min-width:0;min-height:520px;max-height:640px;overflow:hidden}
+.dm-chat-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.dm-back{display:none}
+.dm-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
+.dm-msg{max-width:82%;padding:10px 13px;border-radius:16px;font-size:13.5px;line-height:1.45;overflow-wrap:anywhere;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.dm-msg.in{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:4px}
+.dm-msg.out{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:4px}
+.dm-msg-meta{font-size:11px;opacity:.72;margin-top:4px;display:flex;gap:6px;justify-content:flex-end}
+.dm-compose{padding:10px 12px;background:var(--surface);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
+.dm-compose textarea{width:100%;min-height:62px;max-height:140px;resize:vertical;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:9px 11px;font:inherit;font-size:13.5px}
+.dm-compose-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.c2dm-box{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;background:var(--surface-2);display:flex;flex-direction:column;gap:8px}
+.c2dm-grid{display:grid;grid-template-columns:minmax(140px,200px) minmax(0,1fr);gap:8px}
+.c2dm-grid input{width:100%;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px}
+.queue-list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+.qitem{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);min-width:0}
+.qitem-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.qitem-cap{font-size:13.5px;color:var(--ink);overflow-wrap:anywhere;line-height:1.45}
+.qitem-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.qedit-box{display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
+.qedit-box textarea{width:100%;min-height:68px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 10px;font:inherit;font-size:13px}
+.viral-svg{width:100%;height:auto;display:block;overflow:visible}
+.mention-card{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);min-width:0}
+@media (max-width:860px){
+  .dm-shell{grid-template-columns:1fr;min-height:460px}
+  .dm-shell.dm-open .dm-sidebar{display:none}
+  .dm-shell:not(.dm-open) .dm-chat{display:none}
+  .dm-back{display:inline-flex;align-items:center;gap:4px}
+  .dm-msg{max-width:90%}
+  .c2dm-grid{grid-template-columns:1fr}
+}
+
 </style>
 </head>
 <body>
@@ -305,6 +352,7 @@ nav.tabs::-webkit-scrollbar{display:none}
     <button class="tab" role="tab" data-tab="ringkasan" type="button">Ringkasan</button>
     <button class="tab" role="tab" data-tab="konten" type="button">Konten</button>
     <button class="tab" role="tab" data-tab="komentar" type="button">Komentar</button>
+    <button class="tab" role="tab" data-tab="inbox" type="button">Inbox DM</button>
     <button class="tab" role="tab" data-tab="rencana" type="button">Rencana</button>
     <button class="tab" role="tab" data-tab="bank" type="button">Bank topik</button>
     <button class="tab" role="tab" data-tab="fyp" type="button">Ramuan FYP</button>
@@ -354,6 +402,54 @@ nav.tabs::-webkit-scrollbar{display:none}
 
   <!-- KONTEN -->
   <section class="panel" id="p-konten" role="tabpanel" hidden>
+    <div class="grid2">
+      <section class="card" aria-labelledby="h-viral">
+        <div class="card-head">
+          <h2 id="h-viral">Kurva Viral per Konten</h2>
+          <select id="viral-post-sel" aria-label="Pilih konten untuk kurva viral" style="max-width:260px"><option value="">Memuat konten…</option></select>
+        </div>
+        <div id="viral-curve"><div class="skel"></div></div>
+        <p class="note" style="margin-top:8px">Lacak lonjakan tayangan harian per episode langsung dari Zernio (<span class="mono">analytics_get_post_timeline</span>).</p>
+      </section>
+      <section class="card" aria-labelledby="h-decay">
+        <div class="card-head">
+          <h2 id="h-decay">Content Decay (Umur Tayangan)</h2>
+          <span class="note">Akumulasi tayangan 24j · 48j · 7h · 30h</span>
+        </div>
+        <div id="decay-chart"><div class="skel"></div></div>
+        <p class="note" style="margin-top:8px">Menunjukkan seberapa cepat video mencapai puncak tayangan dan apakah punya ekor panjang (evergreen).</p>
+      </section>
+    </div>
+
+    <section class="card" aria-labelledby="h-queue">
+      <div class="card-head">
+        <h2 id="h-queue">Antrean Jadwal &amp; Post Gagal Realtime</h2>
+        <div class="controls">
+          <select id="q-filter" aria-label="Filter status antrean">
+            <option value="all">Terjadwal &amp; Gagal</option>
+            <option value="scheduled">Terjadwal</option>
+            <option value="failed">Gagal saja</option>
+            <option value="published">Sudah tayang</option>
+          </select>
+          <button class="btn ghost" id="q-refresh" type="button">Muat ulang</button>
+          <button class="btn" id="q-retry-all" type="button" hidden>Retry Semua Gagal</button>
+        </div>
+      </div>
+      <div class="status" id="q-summary" style="margin-bottom:10px"></div>
+      <div id="q-pin-bar" class="c2dm-box" hidden style="margin-bottom:10px">
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+          <span class="note" style="margin:0;color:var(--ink)"><b>Butuh PIN Admin</b> untuk aksi Retry / Edit / Tayangkan Sekarang.</span>
+          <form id="qPinForm" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center" autocomplete="off">
+            <input id="qPinInput" class="pin-input" type="password" inputmode="numeric" maxlength="16" placeholder="PIN admin" style="max-width:150px;padding:6px 10px;font-size:13px" required>
+            <button class="btn" type="submit" style="min-height:34px;padding:5px 12px;font-size:12.5px">Buka Aksi</button>
+            <button class="btn ghost" type="button" id="qPinCancel" style="min-height:34px;padding:5px 10px;font-size:12.5px">Batal</button>
+          </form>
+        </div>
+        <div id="qPinErr" class="note" style="color:var(--coral);margin:0;font-weight:700"></div>
+      </div>
+      <div class="queue-list" id="q-list"><div class="skel"></div></div>
+    </section>
+
     <section class="card" aria-labelledby="h-posts">
       <div class="card-head"><h2 id="h-posts">Per konten</h2><div class="controls"><span class="note" id="posts-note"></span><button class="btn ghost" id="csv" type="button">Unduh CSV</button></div></div>
       <div class="tbl" id="posts"><div class="skel"></div><div class="skel"></div></div>
@@ -444,6 +540,24 @@ nav.tabs::-webkit-scrollbar{display:none}
           <label class="auto-tog"><input type="checkbox" id="t-dc-post" checked> Video Tayang/Gagal</label>
           <label class="auto-tog"><input type="checkbox" id="t-dc-red" checked> Alert Klinis/Rontgen</label>
         </div>
+        <div class="c2dm-box" id="c2dm-panel">
+          <div class="auto-head" style="padding-top:0">
+            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+              <b style="font-size:13px">Comment-to-DM Funnel Otomatis (IG)</b>
+              <span class="pill flat" id="c2dm-badge"><span class="dot"></span>NONAKTIF (Default OFF)</span>
+            </div>
+            <label class="auto-tog" style="margin:0"><input type="checkbox" id="t-c2dm"> Aktifkan Funnel IG</label>
+          </div>
+          <div class="note" style="margin:0">Siap pakai saat nanti ingin CTA kata kunci (mis. komentar "FAKTA" → otomatis kirim DM). Saat ini dinonaktifkan sesuai preferensi CTA.</div>
+          <div class="c2dm-grid">
+            <input type="text" id="c2dm-kw" placeholder="Kata kunci (mis. FAKTA)" maxlength="60" aria-label="Kata kunci Comment-to-DM" disabled>
+            <input type="text" id="c2dm-msg" placeholder="Template DM otomatis IG…" maxlength="600" aria-label="Template pesan DM otomatis" disabled>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between">
+            <span class="note" id="c2dm-info" style="margin:0">Status: Nonaktif — tidak ada DM otomatis yang dikirim.</span>
+            <button class="btn ghost" id="c2dm-sync" type="button" style="padding:5px 12px;font-size:12px;min-height:34px" disabled>Sinkron ke Zernio IG</button>
+          </div>
+        </div>
         <div class="note" id="auto-info" style="margin:0">Menghubungkan ke server Autopilot…</div>
         <div id="auto-review-wrap" hidden></div>
       </div>
@@ -454,6 +568,84 @@ nav.tabs::-webkit-scrollbar{display:none}
         </div>
         <div class="comm-pane" id="c-detail">
           <div class="empty">Pilih salah satu konten untuk melihat dan membalas komentar live.</div>
+        </div>
+      </div>
+    </section>
+  </section>
+
+  <!-- INBOX DM & MENTIONS (PIN-GATED LIVE CHAT IG & TIKTOK) -->
+  <section class="panel" id="p-inbox" role="tabpanel" hidden>
+    <section class="card" id="dm-lock-card">
+      <div class="pin-gate">
+        <h2>Inbox DM &amp; Mentions Live IG &amp; TikTok</h2>
+        <p class="note" style="margin:0">Masukkan PIN admin untuk membaca chat DM Instagram &amp; TikTok secara live, membalas 1-on-1, serta memantau mentions @faktagigi.id.</p>
+        <form class="pin-form" id="dmPinForm" autocomplete="off">
+          <input class="pin-input" id="dmPinInput" type="password" inputmode="numeric" maxlength="16" placeholder="PIN" aria-label="PIN admin Inbox DM" required>
+          <button class="btn" id="dmPinSubmit" type="submit">Buka Inbox DM</button>
+        </form>
+        <div id="dmPinErr" class="note" style="color:var(--coral);font-weight:700"></div>
+      </div>
+    </section>
+
+    <section class="card" id="dm-app-card" hidden>
+      <div class="comm-bar">
+        <div class="controls">
+          <div class="subtabs" role="group" aria-label="Mode Inbox">
+            <button type="button" id="dm-sub-chat" aria-pressed="true">Chat DM 1-on-1</button>
+            <button type="button" id="dm-sub-mentions" aria-pressed="false">Mentions @faktagigi.id</button>
+          </div>
+          <select id="dm-plat" aria-label="Filter platform DM">
+            <option value="">IG + TikTok</option>
+            <option value="instagram">Instagram</option>
+            <option value="tiktok">TikTok</option>
+          </select>
+          <label class="pill flat" style="cursor:pointer"><input type="checkbox" id="dm-unread-only" style="margin:0"> Belum dibaca</label>
+        </div>
+        <div class="controls">
+          <button class="btn ghost" id="dm-refresh" type="button">Muat ulang</button>
+          <button class="btn ghost" id="dm-lock" type="button">Kunci tab</button>
+        </div>
+      </div>
+      <div class="status" id="dm-status" style="margin-bottom:12px"></div>
+
+      <!-- CHAT 1-ON-1 VIEW -->
+      <div id="dm-view-chat">
+        <div class="dm-shell" id="dm-shell">
+          <div class="dm-sidebar" id="dm-convs">
+            <div class="skel"></div><div class="skel"></div>
+          </div>
+          <div class="dm-chat" id="dm-chat-pane">
+            <div class="dm-chat-head" id="dm-thread-head">
+              <div style="display:flex;align-items:center;gap:8px;min-width:0">
+                <button type="button" class="btn ghost dm-back" id="dm-back-btn" style="padding:5px 10px;font-size:12px;min-height:34px">← Daftar</button>
+                <div style="min-width:0">
+                  <b id="dm-active-name" style="font-size:14px">Pilih percakapan</b>
+                  <div class="note" id="dm-active-meta" style="margin:0">Chat DM Instagram &amp; TikTok realtime</div>
+                </div>
+              </div>
+              <span class="pill flat" id="dm-live-pill"><span class="dot"></span>Live 15 dtk</span>
+            </div>
+            <div class="dm-msgs" id="dm-msgs">
+              <div class="empty">Pilih salah satu chat di daftar untuk membaca pesan dan membalas 1-on-1 secara live.</div>
+            </div>
+            <form class="dm-compose" id="dm-compose-form" autocomplete="off">
+              <textarea id="dm-input" placeholder="Tulis balasan DM 1-on-1…" maxlength="1000" disabled></textarea>
+              <div class="dm-compose-bar">
+                <span class="note" id="dm-send-st" style="margin:0"></span>
+                <div style="display:flex;gap:6px;flex-wrap:wrap">
+                  <button type="button" class="btn ghost" id="dm-draft-ai" style="padding:6px 12px;font-size:12.5px;min-height:36px" disabled>Draft AI</button>
+                  <button type="submit" class="btn" id="dm-send-btn" style="padding:6px 16px;font-size:12.5px;min-height:36px" disabled>Kirim DM</button>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+
+      <!-- MENTIONS VIEW -->
+      <div id="dm-view-mentions" hidden>
+        <div class="queue-list" id="mentions-list">
+          <div class="skel"></div>
         </div>
       </div>
     </section>
@@ -569,18 +761,35 @@ nav.tabs::-webkit-scrollbar{display:none}
   let plan = [];
 
   // ---------- tabs (hash routing) ----------
-  const TABS = ["ringkasan", "konten", "komentar", "rencana", "bank", "fyp", "alur"];
+  const TABS = ["ringkasan", "konten", "komentar", "inbox", "rencana", "bank", "fyp", "alur"];
+  const PRIVATE_TABS = new Set(["komentar", "inbox"]);
   let activePin = "", commPosts = [], selectedPost = null, commReqSeq = 0;
+  let dmConvs = [], selectedConv = null, dmMsgs = [], dmReqSeq = 0, dmPollTimer = null, dmMode = "chat";
+  let mentionsList = [], queuePosts = [], failedPosts = [], pendingQueueAction = null;
   let activeTipEl = null;
   function lockComments() {
     commReqSeq++;
+    dmReqSeq++;
+    if (dmPollTimer) { clearInterval(dmPollTimer); dmPollTimer = null; }
     activePin = "";
     commPosts = [];
     selectedPost = null;
+    dmConvs = [];
+    selectedConv = null;
+    dmMsgs = [];
+    mentionsList = [];
     if ($("pinInput")) $("pinInput").value = "";
     if ($("pinErr")) $("pinErr").textContent = "";
+    if ($("dmPinInput")) $("dmPinInput").value = "";
+    if ($("dmPinErr")) $("dmPinErr").textContent = "";
     if ($("comm-lock-card")) $("comm-lock-card").hidden = false;
     if ($("comm-app-card")) $("comm-app-card").hidden = true;
+    if ($("dm-lock-card")) $("dm-lock-card").hidden = false;
+    if ($("dm-app-card")) $("dm-app-card").hidden = true;
+    if ($("dm-shell")) $("dm-shell").classList.remove("dm-open");
+    if ($("dm-convs")) $("dm-convs").innerHTML = "";
+    if ($("dm-msgs")) $("dm-msgs").innerHTML = '<div class="empty">Pilih salah satu chat di daftar untuk membaca pesan dan membalas 1-on-1 secara live.</div>';
+    if ($("mentions-list")) $("mentions-list").innerHTML = "";
     if ($("c-posts")) $("c-posts").innerHTML = "";
     if ($("c-detail")) $("c-detail").innerHTML = '<div class="empty">Pilih salah satu konten untuk melihat dan membalas komentar live.</div>';
     ["auto-model", "auto-fb1", "auto-fb2"].forEach((id) => {
@@ -590,22 +799,40 @@ nav.tabs::-webkit-scrollbar{display:none}
     if ($("auto-info")) $("auto-info").textContent = "Terkunci.";
     if ($("auto-review-wrap")) { $("auto-review-wrap").hidden = true; $("auto-review-wrap").innerHTML = ""; }
   }
+  function unlockPrivateUi(pin) {
+    activePin = pin;
+    if ($("pinInput")) $("pinInput").value = "";
+    if ($("pinErr")) $("pinErr").textContent = "";
+    if ($("dmPinInput")) $("dmPinInput").value = "";
+    if ($("dmPinErr")) $("dmPinErr").textContent = "";
+    if ($("comm-lock-card")) $("comm-lock-card").hidden = true;
+    if ($("comm-app-card")) $("comm-app-card").hidden = false;
+    if ($("dm-lock-card")) $("dm-lock-card").hidden = true;
+    if ($("dm-app-card")) $("dm-app-card").hidden = false;
+  }
   function showTab() {
     if (typeof hideTip === "function") hideTip();
     const h = location.hash.slice(1);
     const cur = TABS.includes(h) ? h : "ringkasan";
-    if (cur !== "komentar") lockComments();
+    if (!PRIVATE_TABS.has(cur)) lockComments();
     else if (!activePin) {
       if ($("comm-lock-card")) $("comm-lock-card").hidden = false;
       if ($("comm-app-card")) $("comm-app-card").hidden = true;
-      setTimeout(() => { try { if (!$("pinInput").value) $("pinInput").focus(); } catch {} }, 40);
+      if ($("dm-lock-card")) $("dm-lock-card").hidden = false;
+      if ($("dm-app-card")) $("dm-app-card").hidden = true;
+      const focusId = cur === "inbox" ? "dmPinInput" : "pinInput";
+      setTimeout(() => { try { if ($(focusId) && !$(focusId).value) $(focusId).focus(); } catch {} }, 40);
+    } else if (cur === "inbox") {
+      if (!dmConvs.length && typeof loadDmConversations === "function") loadDmConversations();
+    } else if (cur === "komentar") {
+      if (!commPosts.length && typeof loadCommPosts === "function") { loadAutopilotStatus(); loadCommPosts(); }
     }
     TABS.forEach((t) => { $("p-" + t).hidden = t !== cur; });
     document.querySelectorAll(".tab").forEach((b) => { const el = /** @type {HTMLElement} */ (b); el.setAttribute("aria-selected", String(el.dataset.tab === cur)); });
   }
   document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => {
     const next = /** @type {HTMLElement} */ (b).dataset.tab || "ringkasan";
-    if (next !== "komentar") lockComments();
+    if (!PRIVATE_TABS.has(next)) lockComments();
     location.hash = next;
     showTab();
   }));
@@ -667,8 +894,12 @@ nav.tabs::-webkit-scrollbar{display:none}
         .then((p) => { state.prev = p; renderKpis(); })
         .catch(() => {}),
       callZernio("analytics_get_analytics", { ...scope, from_date: isoDay(range), to_date: isoDay(0), limit: 40, sort_by: "date", order: "desc" })
-        .then((p) => { state.posts = p; renderPosts(); renderKpis(); renderTop5(); renderPlanAll(); })
+        .then((p) => { state.posts = p; renderPosts(); renderKpis(); renderTop5(); renderPlanAll(); populateViralPosts(); })
         .catch((e) => sectionError("posts", e)),
+      callZernio("analytics_get_content_decay", { ...scope })
+        .then((p) => { renderDecayChart(p); })
+        .catch(() => { if ($("decay-chart")) $("decay-chart").innerHTML = '<div class="empty">Data content decay belum tersedia untuk rentang ini.</div>'; }),
+      loadQueueData().catch(() => {}),
       callZernio("analytics_get_best_time_to_post", { ...scope })
         .then((p) => { state.best = p; renderHeat(); })
         .catch((e) => sectionError("heat", e)),
@@ -1276,6 +1507,20 @@ nav.tabs::-webkit-scrollbar{display:none}
       /** @type {HTMLInputElement} */ ($("t-dc-ai")).checked = Boolean(s.discord_ai_reply);
       /** @type {HTMLInputElement} */ ($("t-dc-post")).checked = Boolean(s.discord_post_events);
       /** @type {HTMLInputElement} */ ($("t-dc-red")).checked = Boolean(s.discord_red_flag);
+      const c2dmOn = Boolean(s.comment_to_dm_enabled);
+      if ($("t-c2dm")) /** @type {HTMLInputElement} */ ($("t-c2dm")).checked = c2dmOn;
+      if ($("c2dm-kw")) { /** @type {HTMLInputElement} */ ($("c2dm-kw")).value = s.comment_to_dm_keyword || "FAKTA"; $("c2dm-kw").disabled = !c2dmOn; }
+      if ($("c2dm-msg")) { /** @type {HTMLInputElement} */ ($("c2dm-msg")).value = s.comment_to_dm_message || ""; $("c2dm-msg").disabled = !c2dmOn; }
+      if ($("c2dm-sync")) $("c2dm-sync").disabled = !c2dmOn;
+      if ($("c2dm-badge")) {
+        $("c2dm-badge").className = "pill " + (c2dmOn ? "" : "flat");
+        $("c2dm-badge").innerHTML = `<span class="dot"></span>${c2dmOn ? "AKTIF (IG)" : "NONAKTIF (Default OFF)"}`;
+      }
+      if ($("c2dm-info")) {
+        $("c2dm-info").textContent = c2dmOn
+          ? `Aktif — komentar IG berisi "${s.comment_to_dm_keyword || "FAKTA"}" siap disinkron ke Zernio.`
+          : "Status: Nonaktif — tidak ada DM otomatis yang dikirim.";
+      }
       const dcBadge = $("dc-badge");
       if (dcBadge) {
         const dcOk = Boolean(data.discordConfigured) && Boolean(s.discord_enabled);
@@ -1376,6 +1621,9 @@ nav.tabs::-webkit-scrollbar{display:none}
           discord_ai_reply: /** @type {HTMLInputElement} */ ($("t-dc-ai")).checked,
           discord_post_events: /** @type {HTMLInputElement} */ ($("t-dc-post")).checked,
           discord_red_flag: /** @type {HTMLInputElement} */ ($("t-dc-red")).checked,
+          comment_to_dm_enabled: Boolean($("t-c2dm") && /** @type {HTMLInputElement} */ ($("t-c2dm")).checked),
+          comment_to_dm_keyword: $("c2dm-kw") ? /** @type {HTMLInputElement} */ ($("c2dm-kw")).value.trim() : "FAKTA",
+          comment_to_dm_message: $("c2dm-msg") ? /** @type {HTMLInputElement} */ ($("c2dm-msg")).value.trim() : "",
           model: /** @type {HTMLSelectElement} */ ($("auto-model")).value,
           fallback_1: /** @type {HTMLSelectElement} */ ($("auto-fb1")).value,
           fallback_2: /** @type {HTMLSelectElement} */ ($("auto-fb2")).value,
@@ -1500,6 +1748,8 @@ nav.tabs::-webkit-scrollbar{display:none}
             <button type="button" class="btn ghost open-reply" data-reply-id="${esc(c.id)}" style="padding:5px 12px;font-size:12px;min-height:34px">Balas ${esc(authorLabel)}</button>
             <button type="button" class="btn ghost ai-draft-btn" data-kind="primary" data-box-id="${esc(c.id)}" data-cid="${esc(c.id)}" data-author="${esc(who)}" style="padding:5px 12px;font-size:12px;min-height:34px">Draft AI</button>
             <button type="button" class="btn ghost like-comm-btn" data-cid="${esc(c.id)}" style="padding:5px 12px;font-size:12px;min-height:34px">♥ Love</button>
+            ${post.platform === "tiktok" ? `<button type="button" class="btn ghost mod-comm-btn" data-mod="${c.isPinned ? "unpin" : "pin"}" data-cid="${esc(c.id)}" style="padding:5px 11px;font-size:12px;min-height:34px">${c.isPinned ? "Lepas Pin" : "Pin"}</button>` : ""}
+            <button type="button" class="btn ghost mod-comm-btn" data-mod="${c.isHidden ? "unhide" : "hide"}" data-cid="${esc(c.id)}" style="padding:5px 11px;font-size:12px;min-height:34px">${c.isHidden ? "Tampilkan" : "Sembunyikan"}</button>
           </div>
           <div class="reply-box" id="rb-${esc(c.id)}" hidden>
             <textarea placeholder="Tulis balasan untuk ${esc(authorLabel)}…" maxlength="1000"></textarea>
@@ -1508,6 +1758,8 @@ nav.tabs::-webkit-scrollbar{display:none}
               <button type="button" class="btn send-reply" data-reply-id="${esc(c.id)}" data-target-id="${esc(c.id)}">Kirim balasan</button>
             </div>
           </div>
+        </div>` : isOwn && post.platform === "tiktok" ? `<div class="citem-actions" style="margin-top:4px">
+          <button type="button" class="btn ghost mod-comm-btn" data-mod="${c.isPinned ? "unpin" : "pin"}" data-cid="${esc(c.id)}" style="padding:5px 11px;font-size:12px;min-height:34px">${c.isPinned ? "Lepas Pin" : "Pin Komentar Sendiri"}</button>
         </div>` : ""}
       </div>`;
     }).join("") + `</div>` : '<div class="empty">Tidak ada komentar pada kategori ini.</div>';
@@ -1566,11 +1818,7 @@ nav.tabs::-webkit-scrollbar{display:none}
     $("pinErr").textContent = "Memverifikasi PIN ke server…";
     try {
       await callZernio("verify_pin", {}, val);
-      activePin = val;
-      $("pinInput").value = "";
-      $("pinErr").textContent = "";
-      $("comm-lock-card").hidden = true;
-      $("comm-app-card").hidden = false;
+      unlockPrivateUi(val);
       loadAutopilotStatus();
       loadCommPosts();
     } catch (err) {
@@ -1597,10 +1845,60 @@ nav.tabs::-webkit-scrollbar{display:none}
   [
     "t-primary", "t-love", "t-subreply", "t-xray-auto", "t-xray-rev", "t-ocr",
     "t-dc-on", "t-dc-comm", "t-dc-dm", "t-dc-ai", "t-dc-post", "t-dc-red",
+    "t-c2dm", "c2dm-kw", "c2dm-msg",
     "auto-model", "auto-fb1", "auto-fb2",
   ].forEach((id) => {
-    $(id).addEventListener("change", saveAutopilotSettings);
+    if ($(id)) $(id).addEventListener("change", saveAutopilotSettings);
   });
+
+  if ($("c2dm-sync")) {
+    $("c2dm-sync").addEventListener("click", async () => {
+      if (!activePin) return;
+      const enabled = Boolean($("t-c2dm") && /** @type {HTMLInputElement} */ ($("t-c2dm")).checked);
+      if (!enabled) {
+        if ($("c2dm-info")) $("c2dm-info").textContent = "Aktifkan dulu toggle Funnel IG sebelum sinkron ke Zernio.";
+        return;
+      }
+      const ig = accounts.find((a) => String(a.platform || "").toLowerCase() === "instagram");
+      if (!ig || !ig.accountId || !ig.profileId) {
+        if ($("c2dm-info")) $("c2dm-info").textContent = "Akun Instagram belum terdeteksi di Zernio.";
+        return;
+      }
+      const kw = (/** @type {HTMLInputElement} */ ($("c2dm-kw")).value || "FAKTA").trim();
+      const dmMsg = (/** @type {HTMLInputElement} */ ($("c2dm-msg")).value || "").trim();
+      const btn = /** @type {HTMLButtonElement} */ ($("c2dm-sync"));
+      btn.disabled = true;
+      if ($("c2dm-info")) $("c2dm-info").textContent = "Menyinkronkan Comment-to-DM Funnel ke Zernio IG…";
+      try {
+        const listRes = await callZernio("comment_automations_list_comment_automations", { profile_id: ig.profileId }, activePin);
+        const existing = (Array.isArray(listRes?.automations) ? listRes.automations : Array.isArray(listRes?.data) ? listRes.data : [])
+          .find((/** @type {any} */ a) => /faktagigi/i.test(String(a.name || "")));
+        if (existing && (existing.id || existing._id)) {
+          await callZernio("comment_automations_update_comment_automation", {
+            automation_id: String(existing.id || existing._id),
+            is_active: true,
+            keywords: kw.split(",").map((s) => s.trim()).filter(Boolean),
+            dm_message: dmMsg,
+          }, activePin);
+        } else {
+          await callZernio("comment_automations_create_comment_automation", {
+            profile_id: ig.profileId,
+            account_id: ig.accountId,
+            name: "FaktaGigi Comment-to-DM",
+            trigger: "comment",
+            match_mode: "contains",
+            keywords: kw.split(",").map((s) => s.trim()).filter(Boolean),
+            dm_message: dmMsg || "Halo kak, terima kasih sudah berkomentar di @faktagigi.id.",
+          }, activePin);
+        }
+        if ($("c2dm-info")) $("c2dm-info").textContent = "Tersinkron ke Zernio IG (Comment-to-DM aktif).";
+      } catch (err) {
+        if ($("c2dm-info")) $("c2dm-info").textContent = "Gagal sinkron Zernio: " + (err instanceof Error ? err.message : String(err));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
 
   $("dc-test").addEventListener("click", async () => {
     if (!activePin) return;
@@ -1723,6 +2021,42 @@ nav.tabs::-webkit-scrollbar{display:none}
       }
       return;
     }
+    const modBtn = /** @type {HTMLButtonElement | null} */ (t?.closest("button.mod-comm-btn") || null);
+    if (modBtn && selectedPost && activePin) {
+      const action = modBtn.dataset.mod || "";
+      const cid = modBtn.dataset.cid || "";
+      const toolMap = {
+        pin: "comments_pin_inbox_comment",
+        unpin: "comments_unpin_inbox_comment",
+        hide: "comments_hide_inbox_comment",
+        unhide: "comments_unhide_inbox_comment",
+      };
+      const tool = /** @type {any} */ (toolMap)[action];
+      if (!tool || !cid) return;
+      const origTxt = modBtn.textContent;
+      modBtn.disabled = true;
+      modBtn.textContent = "Memproses…";
+      try {
+        await callZernio(tool, {
+          post_id: selectedPost.id,
+          account_id: selectedPost.accountId,
+          comment_id: cid,
+        }, activePin);
+        const item = loadedComments.find((x) => String(x.id) === cid);
+        if (item) {
+          if (action === "pin") item.isPinned = true;
+          if (action === "unpin") item.isPinned = false;
+          if (action === "hide") item.isHidden = true;
+          if (action === "unhide") item.isHidden = false;
+        }
+        renderSelectedPostComments();
+      } catch (err) {
+        modBtn.textContent = "Gagal";
+        modBtn.title = err instanceof Error ? err.message : String(err);
+        setTimeout(() => { modBtn.textContent = origTxt; modBtn.disabled = false; }, 1800);
+      }
+      return;
+    }
     const draftBtn = /** @type {HTMLButtonElement | null} */ (t?.closest("button.ai-draft-btn") || null);
     if (draftBtn && selectedPost && activePin) {
       const boxId = draftBtn.dataset.boxId || "";
@@ -1815,6 +2149,653 @@ nav.tabs::-webkit-scrollbar{display:none}
       }
     }
   });
+
+  // ---------- Kurva Viral & Content Decay (Konten) ----------
+  function renderDecayChart(payload) {
+    const el = $("decay-chart");
+    if (!el) return;
+    const raw = Array.isArray(payload?.buckets) ? payload.buckets
+      : Array.isArray(payload?.decay) ? payload.decay
+      : Array.isArray(payload?.data) ? payload.data
+      : Array.isArray(payload) ? payload : [];
+    if (!raw.length) {
+      el.innerHTML = '<div class="empty">Belum cukup data lintas hari untuk menghitung kurva decay.</div>';
+      return;
+    }
+    const items = raw.slice(0, 8).map((/** @type {any} */ b, idx) => {
+      const lbl = String(b.bucket_label || b.label || b.bucket || b.window || (b.days != null ? `${b.days}h` : `Tahap ${idx + 1}`));
+      const val = Number(b.avg_pct_of_final ?? b.percentage ?? b.pct ?? b.share ?? b.cumulativePct ?? b.views ?? 0);
+      const isPct = b.avg_pct_of_final != null || b.percentage != null || b.pct != null || b.share != null || b.cumulativePct != null;
+      const count = Number(b.post_count || 0);
+      return { lbl, val: isNaN(val) ? 0 : val, isPct, count };
+    });
+    const maxV = Math.max(1, ...items.map((x) => x.val));
+    el.innerHTML = `<div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">` + items.map((x) => {
+      const w = Math.max(4, Math.round((x.val / maxV) * 100));
+      const disp = x.isPct ? pct(x.val, 1) : fmt(x.val);
+      const sub = x.count ? `Rata-rata dari ${x.count} konten pada jendela ${x.lbl}` : `Akumulasi performa pada jendela ${x.lbl}`;
+      return `<div class="hbar tip-target" tabindex="0" data-tip-title="Content Decay · ${esc(x.lbl)}" data-tip-val="${esc(disp)}" data-tip-sub="${esc(sub)}">
+        <span class="note" style="margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(x.lbl)}</span>
+        <div class="bar"><i style="width:${w}%;background:var(--mint)"></i></div>
+        <b class="mono" style="font-size:12px">${esc(disp)}</b>
+      </div>`;
+    }).join("") + `</div>`;
+  }
+
+  function renderViralCurve(payload, postLabel) {
+    const el = $("viral-curve");
+    if (!el) return;
+    const raw = Array.isArray(payload?.timeline) ? payload.timeline
+      : Array.isArray(payload?.data) ? payload.data
+      : Array.isArray(payload?.points) ? payload.points
+      : Array.isArray(payload) ? payload : [];
+    if (!raw.length) {
+      el.innerHTML = '<div class="empty">Belum ada snapshot timeline harian untuk konten ini.</div>';
+      return;
+    }
+    const pts = raw.map((/** @type {any} */ p, idx) => ({
+      date: String(p.date || p.day || p.timestamp || `#${idx + 1}`),
+      views: Number(p.views ?? p.impressions ?? p.reach ?? p.plays ?? 0) || 0,
+      likes: Number(p.likes ?? 0) || 0,
+    }));
+    const W = 460, H = 160, padL = 16, padR = 16, padT = 18, padB = 26;
+    const maxY = Math.max(1, ...pts.map((p) => p.views));
+    const stepX = pts.length > 1 ? (W - padL - padR) / (pts.length - 1) : 0;
+    const coords = pts.map((p, i) => ({
+      ...p,
+      x: pts.length > 1 ? padL + i * stepX : W / 2,
+      y: padT + (1 - p.views / maxY) * (H - padT - padB),
+    }));
+    const lineD = coords.map((c, i) => `${i === 0 ? "M" : "L"}${c.x.toFixed(1)},${c.y.toFixed(1)}`).join(" ");
+    const areaD = `${lineD} L${coords[coords.length - 1].x.toFixed(1)},${H - padB} L${coords[0].x.toFixed(1)},${H - padB} Z`;
+    const peak = coords.reduce((a, b) => (b.views > a.views ? b : a), coords[0]);
+    const dots = coords.map((c) => {
+      const lbl = /^\d{4}-\d{2}-\d{2}/.test(c.date) ? day(c.date) : c.date;
+      return `<circle class="tip-target" tabindex="0" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="${c === peak ? 5.5 : 4}" fill="${c === peak ? "var(--coral)" : "var(--mint)"}" stroke="var(--surface)" stroke-width="2" data-tip-title="${esc(postLabel)} · ${esc(lbl)}" data-tip-val="${esc(fmt(c.views))} tayangan" data-tip-sub="Suka: ${esc(fmt(c.likes))}"></circle>`;
+    }).join("");
+    const firstLbl = /^\d{4}-\d{2}-\d{2}/.test(coords[0].date) ? day(coords[0].date) : coords[0].date;
+    const lastLbl = /^\d{4}-\d{2}-\d{2}/.test(coords[coords.length - 1].date) ? day(coords[coords.length - 1].date) : coords[coords.length - 1].date;
+    el.innerHTML = `<svg class="viral-svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Kurva viral tayangan konten">
+      <path d="${areaD}" fill="var(--mint)" opacity="0.16"></path>
+      <path d="${lineD}" fill="none" stroke="var(--mint)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></path>
+      ${dots}
+      <text x="${padL}" y="${H - 6}" font-size="11" fill="var(--ink-2)">${esc(firstLbl)}</text>
+      <text x="${W - padR}" y="${H - 6}" font-size="11" fill="var(--ink-2)" text-anchor="end">${esc(lastLbl)} · Puncak ${esc(fmt(peak.views))}</text>
+    </svg>`;
+  }
+
+  async function loadViralTimeline(postId, label) {
+    const el = $("viral-curve");
+    if (!el || !postId) return;
+    el.innerHTML = '<div class="skel"></div>';
+    try {
+      const data = await callZernio("analytics_get_post_timeline", { post_id: postId, from_date: isoDay(range), to_date: isoDay(0) });
+      renderViralCurve(data, label || "Konten");
+    } catch {
+      el.innerHTML = '<div class="empty">Timeline tayangan belum tersedia untuk konten ini.</div>';
+    }
+  }
+
+  function populateViralPosts() {
+    const sel = /** @type {HTMLSelectElement | null} */ ($("viral-post-sel"));
+    if (!sel) return;
+    const list = Array.isArray(state.posts?.posts) ? state.posts.posts : Array.isArray(state.posts?.data) ? state.posts.data : [];
+    if (!list.length) {
+      sel.innerHTML = '<option value="">Belum ada konten</option>';
+      if ($("viral-curve")) $("viral-curve").innerHTML = '<div class="empty">Belum ada konten tayang di rentang ini.</div>';
+      return;
+    }
+    const items = list.slice(0, 20).map((/** @type {any} */ p) => {
+      const id = String(p._id || p.postId || p.id || p.platformPostId || "");
+      const rawPlat = String(p.platform || p.platforms?.[0]?.platform || "").toLowerCase();
+      const plat = rawPlat === "instagram" ? "IG" : rawPlat === "tiktok" ? "TT" : "POST";
+      const cap = String(p.content || p.caption || p.title || "").replace(/\s+/g, " ").trim().slice(0, 44);
+      const fallbackLbl = `${p.publishedAt ? day(p.publishedAt) : "Post"} · ${fmt(p.analytics?.views ?? p.views ?? 0)} tayangan`;
+      return { id, label: `[${plat}] ${cap || fallbackLbl}` };
+    }).filter((x) => x.id);
+    sel.innerHTML = items.map((x) => `<option value="${esc(x.id)}">${esc(x.label)}</option>`).join("");
+    if (items[0]) loadViralTimeline(items[0].id, items[0].label);
+  }
+  if ($("viral-post-sel")) {
+    $("viral-post-sel").addEventListener("change", () => {
+      const sel = /** @type {HTMLSelectElement} */ ($("viral-post-sel"));
+      const opt = sel.options[sel.selectedIndex];
+      if (sel.value) loadViralTimeline(sel.value, opt ? opt.text : "Konten");
+    });
+  }
+
+  // ---------- Antrean Jadwal & Post Gagal Realtime (Zernio) ----------
+  function requireQueuePin(fn) {
+    if (activePin) { fn(activePin); return; }
+    pendingQueueAction = fn;
+    if ($("q-pin-bar")) $("q-pin-bar").hidden = false;
+    if ($("qPinErr")) $("qPinErr").textContent = "";
+    if ($("qPinInput")) { $("qPinInput").value = ""; $("qPinInput").focus(); }
+  }
+  if ($("qPinCancel")) {
+    $("qPinCancel").addEventListener("click", () => {
+      pendingQueueAction = null;
+      if ($("q-pin-bar")) $("q-pin-bar").hidden = true;
+    });
+  }
+  if ($("qPinForm")) {
+    $("qPinForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const val = String($("qPinInput")?.value || "").trim();
+      if (!val) return;
+      if ($("qPinErr")) $("qPinErr").textContent = "Memverifikasi PIN…";
+      try {
+        await callZernio("verify_pin", {}, val);
+        activePin = val;
+        if ($("q-pin-bar")) $("q-pin-bar").hidden = true;
+        if ($("qPinInput")) $("qPinInput").value = "";
+        if ($("qPinErr")) $("qPinErr").textContent = "";
+        const act = pendingQueueAction;
+        pendingQueueAction = null;
+        if (typeof act === "function") act(val);
+      } catch (err) {
+        if ($("qPinErr")) $("qPinErr").textContent = err instanceof Error ? err.message : "PIN salah.";
+      }
+    });
+  }
+
+  function renderQueueList() {
+    const el = $("q-list");
+    const sum = $("q-summary");
+    const retryAllBtn = $("q-retry-all");
+    if (!el) return;
+    const filter = /** @type {HTMLSelectElement | null} */ ($("q-filter"))?.value || "all";
+    const merged = [...queuePosts];
+    for (const fp of failedPosts) {
+      const fid = String(fp._id || fp.id || "");
+      if (fid && !merged.some((x) => String(x._id || x.id || "") === fid)) merged.push({ ...fp, status: "failed" });
+    }
+    const schedCount = merged.filter((p) => p.status === "scheduled").length;
+    const failCount = merged.filter((p) => p.status === "failed").length;
+    const pubCount = merged.filter((p) => p.status === "published").length;
+    if (sum) {
+      sum.innerHTML = `<span class="pill"><span class="dot"></span>${schedCount} terjadwal</span>`
+        + `<span class="pill ${failCount ? "bad" : "flat"}"><span class="dot"></span>${failCount} gagal</span>`
+        + `<span class="pill flat">${pubCount} tayang terbaru</span>`;
+    }
+    if (retryAllBtn) retryAllBtn.hidden = failCount === 0;
+    const shown = merged.filter((p) => {
+      if (filter === "all") return p.status === "scheduled" || p.status === "failed";
+      return p.status === filter;
+    });
+    if (!shown.length) {
+      el.innerHTML = '<div class="empty">Tidak ada post pada filter antrean ini.</div>';
+      return;
+    }
+    el.innerHTML = shown.slice(0, 25).map((p) => {
+      const pid = String(p._id || p.id || "");
+      const plats = Array.isArray(p.platforms)
+        ? p.platforms.map((/** @type {any} */ x) => String(x.platform || x)).join(" + ")
+        : String(p.platform || "IG + TikTok");
+      const when = p.scheduledFor || p.publishedAt || p.createdAt || "";
+      const whenTxt = when ? new Date(when).toLocaleString("id-ID", { timeZone: TZ, dateStyle: "medium", timeStyle: "short" }) + " WITA" : "—";
+      const cap = String(p.content || p.title || "(tanpa caption)").replace(/\s+/g, " ");
+      const badgeCls = p.status === "failed" ? "bad" : p.status === "scheduled" ? "warn" : "";
+      const stLabel = p.status === "failed" ? "Gagal" : p.status === "scheduled" ? "Terjadwal" : "Tayang";
+      return `<div class="qitem" data-qid="${esc(pid)}">
+        <div class="qitem-top">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+            <span class="pill ${badgeCls}"><span class="dot"></span>${stLabel}</span>
+            <span class="tag">${esc(plats)}</span>
+            <small class="m">${esc(whenTxt)}</small>
+          </div>
+          <div class="qitem-actions">
+            ${p.status === "failed" ? `<button type="button" class="btn q-retry-btn" data-qid="${esc(pid)}" style="padding:4px 12px;font-size:12px;min-height:32px">Retry Post</button>` : ""}
+            ${p.status === "scheduled" ? `<button type="button" class="btn ghost q-edit-toggle" data-qid="${esc(pid)}" style="padding:4px 11px;font-size:12px;min-height:32px">Edit Caption</button>` : ""}
+          </div>
+        </div>
+        <div class="qitem-cap">${esc(cap.slice(0, 220))}${cap.length > 220 ? "…" : ""}</div>
+        ${p.error ? `<div class="note" style="color:var(--coral);margin:0">Error: ${esc(String(p.error).slice(0, 180))}</div>` : ""}
+        <div class="qedit-box" id="qedit-${esc(pid)}" hidden>
+          <textarea class="qedit-ta" maxlength="2200">${esc(p.content || "")}</textarea>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <span class="note qedit-st" style="margin:0"></span>
+            <button type="button" class="btn q-save-btn" data-qid="${esc(pid)}" style="padding:5px 14px;font-size:12px;min-height:34px">Simpan ke Zernio</button>
+          </div>
+        </div>
+      </div>`;
+    }).join("");
+  }
+
+  function parseZernioPostList(val, fallbackStatus = "") {
+    if (Array.isArray(val?.posts)) return val.posts;
+    if (Array.isArray(val?.data)) return val.data;
+    if (Array.isArray(val)) return val;
+    if (typeof val !== "string" || !val.trim()) return [];
+    /** @type {any[]} */
+    const out = [];
+    const lines = val.split("\n");
+    for (let i = 0; i < lines.length; i++) {
+      const m = lines[i].match(/^\s*-\s*\[([a-z_]+)\]\s*(.*)$/i);
+      if (!m) continue;
+      const status = String(m[1] || fallbackStatus || "scheduled").toLowerCase();
+      const content = String(m[2] || "").trim();
+      const next = lines[i + 1] || "";
+      const platM = next.match(/Platforms?:\s*([^|\n]+)/i);
+      const idM = next.match(/ID:\s*([a-z0-9_-]+)/i);
+      const schedM = next.match(/Scheduled:\s*([^|\n]+)/i);
+      out.push({
+        id: idM ? idM[1].trim() : `post-${i}`,
+        status,
+        content,
+        platform: platM ? platM[1].trim() : "instagram, tiktok",
+        scheduledFor: schedM ? schedM[1].trim() : "",
+      });
+    }
+    return out;
+  }
+
+  async function loadQueueData() {
+    if ($("q-list")) $("q-list").innerHTML = '<div class="skel"></div>';
+    const [schedRes, failRes, pubRes] = await Promise.allSettled([
+      callZernio("posts_list", { limit: 25, status: "scheduled" }),
+      callZernio("posts_list_failed", { limit: 20 }),
+      callZernio("posts_list", { limit: 10, status: "published" }),
+    ]);
+    const sched = schedRes.status === "fulfilled" ? parseZernioPostList(schedRes.value, "scheduled") : [];
+    const pub = pubRes.status === "fulfilled" ? parseZernioPostList(pubRes.value, "published") : [];
+    queuePosts = [...sched, ...pub];
+    failedPosts = failRes.status === "fulfilled" ? parseZernioPostList(failRes.value, "failed") : [];
+    renderQueueList();
+  }
+  if ($("q-filter")) $("q-filter").addEventListener("change", renderQueueList);
+  if ($("q-refresh")) $("q-refresh").addEventListener("click", () => { loadQueueData(); });
+  if ($("q-retry-all")) {
+    $("q-retry-all").addEventListener("click", () => {
+      requireQueuePin(async (pin) => {
+        const btn = /** @type {HTMLButtonElement} */ ($("q-retry-all"));
+        btn.disabled = true;
+        btn.textContent = "Mencoba ulang…";
+        try {
+          await callZernio("posts_retry_all_failed", {}, pin);
+          await loadQueueData();
+        } catch (err) {
+          if ($("q-summary")) $("q-summary").innerHTML += `<span class="pill bad">${esc(err instanceof Error ? err.message : String(err))}</span>`;
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Retry Semua Gagal";
+        }
+      });
+    });
+  }
+  if ($("q-list")) {
+    $("q-list").addEventListener("click", (e) => {
+      const t = e.target instanceof Element ? e.target : null;
+      const editBtn = /** @type {HTMLElement | null} */ (t?.closest("button.q-edit-toggle") || null);
+      if (editBtn) {
+        const box = $("qedit-" + editBtn.dataset.qid);
+        if (box) box.hidden = !box.hidden;
+        return;
+      }
+      const retryBtn = /** @type {HTMLButtonElement | null} */ (t?.closest("button.q-retry-btn") || null);
+      if (retryBtn && retryBtn.dataset.qid) {
+        const qid = retryBtn.dataset.qid;
+        requireQueuePin(async (pin) => {
+          retryBtn.disabled = true;
+          retryBtn.textContent = "Mengulang…";
+          try {
+            await callZernio("posts_retry", { post_id: qid }, pin);
+            await loadQueueData();
+          } catch (err) {
+            retryBtn.textContent = "Gagal";
+            retryBtn.title = err instanceof Error ? err.message : String(err);
+            retryBtn.disabled = false;
+          }
+        });
+        return;
+      }
+      const saveBtn = /** @type {HTMLButtonElement | null} */ (t?.closest("button.q-save-btn") || null);
+      if (saveBtn && saveBtn.dataset.qid) {
+        const qid = saveBtn.dataset.qid;
+        const box = $("qedit-" + qid);
+        const ta = /** @type {HTMLTextAreaElement | null} */ (box?.querySelector(".qedit-ta") || null);
+        const st = box?.querySelector(".qedit-st");
+        const content = (ta?.value || "").trim();
+        if (!content) { if (st) st.textContent = "Caption tidak boleh kosong."; return; }
+        requireQueuePin(async (pin) => {
+          saveBtn.disabled = true;
+          if (st) st.textContent = "Menyimpan…";
+          try {
+            await callZernio("posts_update", { post_id: qid, content }, pin);
+            if (st) st.textContent = "Tersimpan ke Zernio.";
+            await loadQueueData();
+          } catch (err) {
+            if (st) st.textContent = "Gagal: " + (err instanceof Error ? err.message : String(err));
+            saveBtn.disabled = false;
+          }
+        });
+      }
+    });
+  }
+
+  // ---------- Inbox DM 1-on-1 Realtime Chat & Mentions (IG & TikTok) ----------
+  function renderDmList() {
+    const el = $("dm-convs");
+    if (!el) return;
+    const plat = /** @type {HTMLSelectElement | null} */ ($("dm-plat"))?.value || "";
+    const unreadOnly = Boolean(/** @type {HTMLInputElement | null} */ ($("dm-unread-only"))?.checked);
+    const list = dmConvs.filter((c) => {
+      if (plat && String(c.platform || "").toLowerCase() !== plat) return false;
+      if (unreadOnly && !(c.unreadCount > 0 || c.unread)) return false;
+      return true;
+    });
+    const unreadTotal = dmConvs.filter((c) => c.unreadCount > 0 || c.unread).length;
+    if ($("dm-status")) {
+      $("dm-status").innerHTML = `<span class="pill"><span class="dot"></span>${dmConvs.length} percakapan DM</span>`
+        + `<span class="pill ${unreadTotal ? "warn" : "flat"}">${unreadTotal} belum dibaca</span>`
+        + `<span class="note">Balas 1-on-1 langsung ke Instagram &amp; TikTok via Zernio</span>`;
+    }
+    if (!list.length) {
+      el.innerHTML = '<div class="empty">Belum ada percakapan DM pada filter ini.</div>';
+      return;
+    }
+    el.innerHTML = list.map((c) => {
+      const cid = String(c.id || c._id || c.conversationId || "");
+      const name = String(c.participant?.name || c.participant?.username || c.participantName || c.senderName || "Pengguna");
+      const initials = name.replace(/^@/, "").slice(0, 2).toUpperCase() || "DM";
+      const snip = String(c.lastMessage?.text || c.lastMessage || c.snippet || "(pesan media)").replace(/\s+/g, " ");
+      const isCur = selectedConv && String(selectedConv.id || selectedConv._id || selectedConv.conversationId) === cid;
+      const isUnread = Boolean(c.unreadCount > 0 || c.unread);
+      const dt = c.lastMessageAt || c.updatedAt || c.createdAt || "";
+      return `<button type="button" class="dm-conv" data-conv-id="${esc(cid)}" aria-current="${isCur ? "true" : "false"}">
+        <span class="dm-ava">${esc(initials)}</span>
+        <span class="dm-conv-body">
+          <span class="dm-conv-top">
+            <span class="dm-conv-name">${esc(name)}</span>
+            <span style="display:flex;align-items:center;gap:4px;flex:0 0 auto">
+              ${isUnread ? '<span class="dm-unread" title="Belum dibaca"></span>' : ""}
+              <span class="tag">${String(c.platform || "").toLowerCase() === "instagram" ? "IG" : "TT"}</span>
+            </span>
+          </span>
+          <span class="dm-conv-snip">${esc(snip)}</span>
+          <small class="m">${esc(dt ? fmtDt(dt) : "")}</small>
+        </span>
+      </button>`;
+    }).join("");
+  }
+
+  function renderDmMessages() {
+    const box = $("dm-msgs");
+    if (!box) return;
+    if (!selectedConv) {
+      box.innerHTML = '<div class="empty">Pilih salah satu chat di daftar untuk membaca pesan dan membalas 1-on-1 secara live.</div>';
+      return;
+    }
+    if (!dmMsgs.length) {
+      box.innerHTML = '<div class="empty">Belum ada pesan di percakapan ini.</div>';
+      return;
+    }
+    box.innerHTML = dmMsgs.map((m) => {
+      const isOut = Boolean(m.direction === "outgoing" || m.direction === "outbound" || m.isFromMe || m.sender?.isOwner || /faktagigi/i.test(String(m.senderName || m.sender?.username || m.from?.username || "")));
+      const txt = String(m.text || m.message || m.body || "");
+      const att = m.attachment || m.attachments?.[0] || null;
+      const attUrl = String(att?.url || m.mediaUrl || "");
+      const attType = String(att?.type || "").toLowerCase();
+      const isProxyableImg = Boolean(
+        attUrl && /^https:\/\//i.test(attUrl) &&
+        (attType === "image" || /\.(jpg|jpeg|png|webp|gif|heic)(\?|$)/i.test(attUrl)) &&
+        !/tiktok\.com\/player/i.test(attUrl),
+      );
+      const mediaHtml = isProxyableImg
+        ? renderCommImg(attUrl)
+        : attUrl && /^https:\/\//i.test(attUrl)
+          ? `<a href="${esc(attUrl)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:inherit;text-decoration:none;font-size:12.5px;font-weight:700">${attType === "share" ? "Postingan / video dibagikan ↗" : "Buka lampiran media ↗"}</a>`
+          : "";
+      const senderLbl = isOut ? "@faktagigi.id" : String(m.senderName || m.sender?.username || m.sender?.name || "Pengikut");
+      const dt = m.createdAt || m.timestamp || m.sentAt || "";
+      return `<div class="dm-msg ${isOut ? "out" : "in"}">
+        ${txt ? `<div>${esc(txt)}</div>` : ""}
+        ${mediaHtml}
+        <div class="dm-msg-meta"><span>${esc(senderLbl)}</span><span>${esc(dt ? fmtDt(dt) : "")}</span></div>
+      </div>`;
+    }).join("");
+    box.scrollTop = box.scrollHeight;
+  }
+
+  async function openDmConversation(conv, silent = false) {
+    if (!activePin || !conv) return;
+    selectedConv = conv;
+    const cid = String(conv.id || conv._id || conv.conversationId || "");
+    const aid = String(conv.accountId || conv.account_id || "");
+    const name = String(conv.participant?.name || conv.participant?.username || conv.participantName || "Pengguna");
+    const plat = String(conv.platform || "instagram").toLowerCase();
+    if ($("dm-shell")) $("dm-shell").classList.add("dm-open");
+    if ($("dm-active-name")) $("dm-active-name").textContent = name;
+    if ($("dm-active-meta")) $("dm-active-meta").textContent = `${plat === "instagram" ? "Instagram DM" : "TikTok DM"} · balas 1-on-1 realtime`;
+    if ($("dm-input")) $("dm-input").disabled = false;
+    if ($("dm-send-btn")) $("dm-send-btn").disabled = false;
+    if ($("dm-draft-ai")) $("dm-draft-ai").disabled = false;
+    renderDmList();
+    if (!silent && $("dm-msgs")) $("dm-msgs").innerHTML = '<div class="skel"></div><div class="skel"></div>';
+    const seq = ++dmReqSeq;
+    try {
+      const res = await callZernio("messages_get_inbox_conversation_messages", {
+        conversation_id: cid,
+        account_id: aid || undefined,
+        limit: 40,
+        sort_order: "asc",
+      }, activePin);
+      if (seq !== dmReqSeq || !activePin) return;
+      dmMsgs = Array.isArray(res?.messages) ? res.messages : Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+      renderDmMessages();
+    } catch (err) {
+      if (!silent && $("dm-msgs")) $("dm-msgs").innerHTML = `<div class="empty">${esc(err instanceof Error ? err.message : String(err))}</div>`;
+    }
+  }
+
+  async function loadDmConversations(silent = false) {
+    if (!activePin) return;
+    if (!silent && $("dm-convs")) $("dm-convs").innerHTML = '<div class="skel"></div><div class="skel"></div>';
+    try {
+      const res = await callZernio("messages_list_inbox_conversations", { limit: 35, sort_order: "desc" }, activePin);
+      dmConvs = Array.isArray(res?.conversations) ? res.conversations : Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+      renderDmList();
+      if (!dmPollTimer) {
+        dmPollTimer = setInterval(() => {
+          if (location.hash.slice(1) !== "inbox" || !activePin) return;
+          if (dmMode === "chat") {
+            loadDmConversations(true);
+            if (selectedConv) openDmConversation(selectedConv, true);
+          }
+        }, 15000);
+      }
+    } catch (err) {
+      if (!silent && $("dm-convs")) $("dm-convs").innerHTML = `<div class="empty">${esc(err instanceof Error ? err.message : String(err))}</div>`;
+      if (/PIN|401/i.test(err instanceof Error ? err.message : "")) lockComments();
+    }
+  }
+
+  function renderMentions() {
+    const el = $("mentions-list");
+    if (!el) return;
+    if (!mentionsList.length) {
+      el.innerHTML = '<div class="empty">Belum ada mention @faktagigi.id terbaru di Instagram.</div>';
+      return;
+    }
+    el.innerHTML = mentionsList.map((m, idx) => {
+      const mid = String(m.mediaId || m.media_id || m.id || "");
+      const cid = String(m.commentId || m.comment_id || "");
+      const aid = String(m.accountId || m.account_id || accounts.find((a) => a.platform === "instagram")?.accountId || "");
+      const author = String(m.author?.username || m.from?.username || m.username || "pengguna");
+      const txt = String(m.text || m.caption || m.message || "(menyebut @faktagigi.id)");
+      const dt = m.createdAt || m.timestamp || "";
+      return `<div class="mention-card">
+        <div class="qitem-top">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+            <b>@${esc(author.replace(/^@/, ""))}</b>
+            <span class="tag">${cid ? "Mention Komentar" : "Mention Caption"}</span>
+            <small class="m">${esc(dt ? fmtDt(dt) : "")}</small>
+          </div>
+          ${m.permalink ? `<a class="btn ghost" href="${esc(m.permalink)}" target="_blank" rel="noopener" style="text-decoration:none;padding:4px 10px;font-size:12px;min-height:30px">Buka ↗</a>` : ""}
+        </div>
+        <div class="qitem-cap">${esc(txt)}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <input type="text" class="mention-in" id="m-in-${idx}" placeholder="Balas mention @${esc(author.replace(/^@/, ""))}…" maxlength="500" style="flex:1 1 200px;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:13px">
+          <button type="button" class="btn mention-send-btn" data-idx="${idx}" data-aid="${esc(aid)}" data-mid="${esc(mid)}" data-cid="${esc(cid)}" style="padding:5px 14px;font-size:12px;min-height:34px">Balas Mention</button>
+        </div>
+        <div class="note" id="m-st-${idx}" style="margin:0"></div>
+      </div>`;
+    }).join("");
+  }
+
+  async function loadMentions() {
+    if (!activePin) return;
+    if ($("mentions-list")) $("mentions-list").innerHTML = '<div class="skel"></div>';
+    try {
+      const res = await callZernio("mentions_list_inbox_mentions", { limit: 30, sort_order: "desc" }, activePin);
+      mentionsList = Array.isArray(res?.mentions) ? res.mentions : Array.isArray(res?.data) ? res.data : Array.isArray(res) ? res : [];
+      renderMentions();
+    } catch (err) {
+      if ($("mentions-list")) $("mentions-list").innerHTML = `<div class="empty">${esc(err instanceof Error ? err.message : String(err))}</div>`;
+    }
+  }
+
+  if ($("dmPinForm")) {
+    $("dmPinForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const val = String($("dmPinInput").value || "").trim();
+      if (!val) return;
+      $("dmPinSubmit").disabled = true;
+      $("dmPinErr").textContent = "Memverifikasi PIN ke server…";
+      try {
+        await callZernio("verify_pin", {}, val);
+        unlockPrivateUi(val);
+        loadDmConversations();
+      } catch (err) {
+        activePin = "";
+        $("dmPinErr").textContent = err instanceof Error ? err.message : "PIN salah.";
+        $("dmPinInput").select();
+      } finally {
+        $("dmPinSubmit").disabled = false;
+      }
+    });
+  }
+  if ($("dm-lock")) $("dm-lock").addEventListener("click", lockComments);
+  if ($("dm-refresh")) {
+    $("dm-refresh").addEventListener("click", () => {
+      if (dmMode === "mentions") loadMentions();
+      else { loadDmConversations(); if (selectedConv) openDmConversation(selectedConv); }
+    });
+  }
+  ["dm-plat", "dm-unread-only"].forEach((id) => { if ($(id)) $(id).addEventListener("change", renderDmList); });
+  if ($("dm-sub-chat")) {
+    $("dm-sub-chat").addEventListener("click", () => {
+      dmMode = "chat";
+      $("dm-sub-chat").setAttribute("aria-pressed", "true");
+      $("dm-sub-mentions").setAttribute("aria-pressed", "false");
+      $("dm-view-chat").hidden = false;
+      $("dm-view-mentions").hidden = true;
+      if (!dmConvs.length) loadDmConversations();
+    });
+  }
+  if ($("dm-sub-mentions")) {
+    $("dm-sub-mentions").addEventListener("click", () => {
+      dmMode = "mentions";
+      $("dm-sub-chat").setAttribute("aria-pressed", "false");
+      $("dm-sub-mentions").setAttribute("aria-pressed", "true");
+      $("dm-view-chat").hidden = true;
+      $("dm-view-mentions").hidden = false;
+      loadMentions();
+    });
+  }
+  if ($("dm-back-btn")) {
+    $("dm-back-btn").addEventListener("click", () => {
+      if ($("dm-shell")) $("dm-shell").classList.remove("dm-open");
+    });
+  }
+  if ($("dm-convs")) {
+    $("dm-convs").addEventListener("click", (e) => {
+      const t = e.target instanceof Element ? e.target : null;
+      const btn = /** @type {HTMLElement | null} */ (t?.closest("button.dm-conv") || null);
+      if (!btn || !btn.dataset.convId) return;
+      const conv = dmConvs.find((c) => String(c.id || c._id || c.conversationId || "") === btn.dataset.convId);
+      if (conv) openDmConversation(conv);
+    });
+  }
+  if ($("dm-draft-ai")) {
+    $("dm-draft-ai").addEventListener("click", async () => {
+      if (!activePin || !selectedConv) return;
+      const lastIn = [...dmMsgs].reverse().find((m) => !(m.direction === "outbound" || m.isFromMe));
+      const msgTxt = String(lastIn?.text || lastIn?.message || selectedConv.lastMessage?.text || selectedConv.lastMessage || "");
+      const imgUrl = lastIn?.attachment?.url || lastIn?.attachments?.[0]?.url || null;
+      const btn = /** @type {HTMLButtonElement} */ ($("dm-draft-ai"));
+      btn.disabled = true;
+      if ($("dm-send-st")) $("dm-send-st").textContent = "Menyusun draft AI 1-on-1…";
+      try {
+        const res = await callAutopilot("POST", {
+          action: "draft_dm",
+          platform: String(selectedConv.platform || "instagram"),
+          author: String(selectedConv.participant?.username || selectedConv.participant?.name || "kak"),
+          message_text: msgTxt,
+          image_url: imgUrl,
+        }, activePin);
+        if ($("dm-input")) { $("dm-input").value = res.reply || ""; $("dm-input").focus(); }
+        if ($("dm-send-st")) $("dm-send-st").textContent = `Draft siap (${res.modelUsed}${res.usedVision ? " · Vision" : ""})`;
+      } catch (err) {
+        if ($("dm-send-st")) $("dm-send-st").textContent = "Gagal draft AI: " + (err instanceof Error ? err.message : String(err));
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  }
+  if ($("dm-compose-form")) {
+    $("dm-compose-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (!activePin || !selectedConv) return;
+      const ta = /** @type {HTMLTextAreaElement} */ ($("dm-input"));
+      const msg = ta.value.trim();
+      if (!msg) return;
+      const cid = String(selectedConv.id || selectedConv._id || selectedConv.conversationId || "");
+      const aid = String(selectedConv.accountId || selectedConv.account_id || "");
+      $("dm-send-btn").disabled = true;
+      if ($("dm-send-st")) $("dm-send-st").textContent = "Mengirim DM…";
+      try {
+        await callZernio("messages_send_inbox_message", {
+          conversation_id: cid,
+          account_id: aid,
+          message: msg,
+          idempotency_key: `fg-dm-${cid}-${Date.now()}`,
+        }, activePin);
+        ta.value = "";
+        if ($("dm-send-st")) $("dm-send-st").textContent = "Terkirim.";
+        await openDmConversation(selectedConv, true);
+      } catch (err) {
+        if ($("dm-send-st")) $("dm-send-st").textContent = "Gagal kirim: " + (err instanceof Error ? err.message : String(err));
+      } finally {
+        $("dm-send-btn").disabled = false;
+      }
+    });
+  }
+  if ($("mentions-list")) {
+    $("mentions-list").addEventListener("click", async (e) => {
+      const t = e.target instanceof Element ? e.target : null;
+      const btn = /** @type {HTMLButtonElement | null} */ (t?.closest("button.mention-send-btn") || null);
+      if (!btn || !activePin) return;
+      const idx = btn.dataset.idx;
+      const inp = /** @type {HTMLInputElement | null} */ ($("m-in-" + idx));
+      const st = $("m-st-" + idx);
+      const msg = (inp?.value || "").trim();
+      if (!msg) { if (st) st.textContent = "Isi balasan mention dulu."; return; }
+      btn.disabled = true;
+      if (st) st.textContent = "Mengirim balasan mention…";
+      try {
+        /** @type {Record<string, any>} */
+        const args = { account_id: btn.dataset.aid, media_id: btn.dataset.mid, message: msg };
+        if (btn.dataset.cid) args.comment_id = btn.dataset.cid;
+        await callZernio("mentions_reply_to_mention", args, activePin);
+        if (inp) inp.value = "";
+        if (st) st.textContent = "Balasan mention terkirim ke Instagram.";
+      } catch (err) {
+        if (st) st.textContent = "Gagal: " + (err instanceof Error ? err.message : String(err));
+        btn.disabled = false;
+      }
+    });
+  }
 
   bootPlan();
   refreshAll(false);

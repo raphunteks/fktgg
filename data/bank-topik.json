@@ -578,12 +578,21 @@
     "week": 5,
     "alur": "Bongkar mitos",
     "audiens": "Umum",
-    "bukti": "Diriset",
-    "nasional": "Dicari (SINTA/Garuda)",
-    "textbook": "Hupp JR, Contemporary Oral and Maxillofacial Surgery",
+    "bukti": "Senthoor dkk. 2020 (J Maxillofac Oral Surg 19(2)); Shurtz dkk. 2015 (J Endod 41(9))",
+    "nasional": "Qalbi dkk. 2023 (PJDRS UNPAD); Rasyid dkk. (MKGK UGM)",
+    "textbook": "Hupp JR dkk., Contemporary Oral and Maxillofacial Surgery; Malamed SF, Handbook of Local Anesthesia",
     "jadwal": "2026-12-18T09:15:00+08:00",
     "keyword": "sakit gigi bengkak tidak boleh cabut",
-    "checks": {},
+    "checks": {
+      "riset": true,
+      "naskah": true,
+      "humanizer": true,
+      "vo": true,
+      "video": true,
+      "cover": true,
+      "jadwal": false,
+      "tayang": false
+    },
     "fyp": {}
   },
   {

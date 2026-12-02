@@ -7,8 +7,11 @@ const PUBLIC_TOOLS = new Set([
   'analytics_get_daily_metrics',
   'analytics_get_analytics',
   'analytics_get_best_time_to_post',
+  'analytics_get_post_timeline',
+  'analytics_get_content_decay',
   'accounts_get_follower_stats',
   'posts_list',
+  'posts_list_failed',
 ]);
 
 const PIN_TOOLS = new Set([
@@ -16,6 +19,23 @@ const PIN_TOOLS = new Set([
   'comments_get_inbox_post_comments',
   'comments_reply_to_inbox_post',
   'comments_like_inbox_comment',
+  'comments_pin_inbox_comment',
+  'comments_unpin_inbox_comment',
+  'comments_hide_inbox_comment',
+  'comments_unhide_inbox_comment',
+  'messages_list_inbox_conversations',
+  'messages_get_inbox_conversation_messages',
+  'messages_send_inbox_message',
+  'mentions_list_inbox_mentions',
+  'mentions_reply_to_mention',
+  'posts_retry',
+  'posts_retry_all_failed',
+  'posts_update',
+  'posts_edit_post',
+  'posts_publish_now',
+  'comment_automations_list_comment_automations',
+  'comment_automations_create_comment_automation',
+  'comment_automations_update_comment_automation',
 ]);
 
 // Lightweight per-instance rate limit for failed PIN attempts (10 tries / 5 min per IP)
@@ -89,7 +109,11 @@ function unwrapMcpResult(rpc) {
       try { p = JSON.parse(p); continue; } catch { break; }
     }
     if (p && typeof p === 'object' && !Array.isArray(p)) {
-      if (p.accounts || p.dailyData || p.posts || p.slots || p.totals || p.overview || p.comments || p.data) break;
+      if (
+        p.accounts || p.dailyData || p.posts || p.slots || p.totals || p.overview ||
+        p.comments || p.data || p.conversations || p.messages || p.mentions ||
+        p.timeline || p.buckets || p.automations
+      ) break;
       if (Array.isArray(p.content) && typeof p.content[0]?.text === 'string') {
         p = p.content[0].text;
         continue;
@@ -139,28 +163,35 @@ export function verifyAdminPin(req, res) {
 export async function callZernioMcp(tool, args = {}) {
   const apiKey = process.env.ZERNIO_API_KEY;
   if (!apiKey) throw new Error('ZERNIO_API_KEY belum diatur di Environment Variables');
-  const upstream = await fetch('https://mcp.zernio.com/mcp', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json, text/event-stream',
-      Authorization: `Bearer ${apiKey}`,
-    },
-    body: JSON.stringify({
-      jsonrpc: '2.0',
-      id: Date.now(),
-      method: 'tools/call',
-      params: {name: tool, arguments: args},
-    }),
-  });
-  const text = await upstream.text();
-  if (!upstream.ok) {
-    const err = new Error(`Zernio HTTP ${upstream.status}`);
-    /** @type {any} */ (err).statusCode = upstream.status;
-    throw err;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const upstream = await fetch('https://mcp.zernio.com/mcp', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/json, text/event-stream',
+        Authorization: `Bearer ${apiKey}`,
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: Date.now() + attempt,
+        method: 'tools/call',
+        params: {name: tool, arguments: args},
+      }),
+    });
+    const text = await upstream.text();
+    if (!upstream.ok) {
+      if ((upstream.status === 429 || upstream.status >= 500) && attempt === 0) {
+        await new Promise((r) => setTimeout(r, 600));
+        continue;
+      }
+      const err = new Error(`Zernio HTTP ${upstream.status}`);
+      /** @type {any} */ (err).statusCode = upstream.status;
+      throw err;
+    }
+    const rpc = parseSseOrJson(text);
+    return unwrapMcpResult(rpc);
   }
-  const rpc = parseSseOrJson(text);
-  return unwrapMcpResult(rpc);
+  throw new Error('Zernio MCP tidak merespons');
 }
 
 /**
@@ -184,7 +215,13 @@ function sanitizeArgs(tool, args) {
     if (idempotency_key && idempotency_key.length <= 200) clean.idempotency_key = idempotency_key;
     return clean;
   }
-  if (tool === 'comments_like_inbox_comment') {
+  if (
+    tool === 'comments_like_inbox_comment' ||
+    tool === 'comments_pin_inbox_comment' ||
+    tool === 'comments_unpin_inbox_comment' ||
+    tool === 'comments_hide_inbox_comment' ||
+    tool === 'comments_unhide_inbox_comment'
+  ) {
     const post_id = String(a.post_id || '').trim();
     const account_id = String(a.account_id || '').trim();
     const comment_id = String(a.comment_id || '').trim();
@@ -192,6 +229,132 @@ function sanitizeArgs(tool, args) {
     if (!account_id || account_id.length > 128) throw new Error('account_id tidak valid');
     if (!comment_id || comment_id.length > 128) throw new Error('comment_id tidak valid');
     return {post_id, account_id, comment_id};
+  }
+  if (tool === 'messages_list_inbox_conversations') {
+    /** @type {Record<string, any>} */
+    const clean = {
+      limit: Math.min(50, Math.max(1, Number(a.limit) || 30)),
+      sort_order: a.sort_order === 'asc' ? 'asc' : 'desc',
+    };
+    if (a.platform && ['instagram', 'tiktok'].includes(a.platform)) clean.platform = a.platform;
+    if (a.account_id && String(a.account_id).length <= 128) clean.account_id = String(a.account_id);
+    if (a.profile_id && String(a.profile_id).length <= 128) clean.profile_id = String(a.profile_id);
+    if (a.cursor && String(a.cursor).length <= 512) clean.cursor = String(a.cursor);
+    if (typeof a.unread === 'boolean') clean.unread = a.unread;
+    return clean;
+  }
+  if (tool === 'messages_get_inbox_conversation_messages') {
+    const conversation_id = String(a.conversation_id || '').trim();
+    if (!conversation_id || conversation_id.length > 200) throw new Error('conversation_id tidak valid');
+    /** @type {Record<string, any>} */
+    const clean = {
+      conversation_id,
+      limit: Math.min(50, Math.max(1, Number(a.limit) || 40)),
+      sort_order: a.sort_order === 'desc' ? 'desc' : 'asc',
+    };
+    if (a.account_id && String(a.account_id).length <= 128) clean.account_id = String(a.account_id);
+    if (a.cursor && String(a.cursor).length <= 512) clean.cursor = String(a.cursor);
+    return clean;
+  }
+  if (tool === 'messages_send_inbox_message') {
+    const conversation_id = String(a.conversation_id || '').trim();
+    const account_id = String(a.account_id || '').trim();
+    const message = String(a.message || '').trim();
+    if (!conversation_id || conversation_id.length > 200) throw new Error('conversation_id tidak valid');
+    if (!account_id || account_id.length > 128) throw new Error('account_id tidak valid');
+    if (!message || message.length > 1000) throw new Error('Pesan DM harus 1–1000 karakter');
+    /** @type {Record<string, any>} */
+    const clean = {conversation_id, account_id, message};
+    if (a.idempotency_key && String(a.idempotency_key).length <= 200) clean.idempotency_key = String(a.idempotency_key);
+    return clean;
+  }
+  if (tool === 'mentions_list_inbox_mentions') {
+    /** @type {Record<string, any>} */
+    const clean = {
+      limit: Math.min(50, Math.max(1, Number(a.limit) || 30)),
+      sort_order: a.sort_order === 'asc' ? 'asc' : 'desc',
+    };
+    if (a.account_id && String(a.account_id).length <= 128) clean.account_id = String(a.account_id);
+    if (a.profile_id && String(a.profile_id).length <= 128) clean.profile_id = String(a.profile_id);
+    if (a.cursor && String(a.cursor).length <= 512) clean.cursor = String(a.cursor);
+    return clean;
+  }
+  if (tool === 'mentions_reply_to_mention') {
+    const account_id = String(a.account_id || '').trim();
+    const media_id = String(a.media_id || '').trim();
+    const message = String(a.message || '').trim();
+    if (!account_id || account_id.length > 128) throw new Error('account_id tidak valid');
+    if (!media_id || media_id.length > 128) throw new Error('media_id tidak valid');
+    if (!message || message.length > 1000) throw new Error('Pesan balasan mention harus 1–1000 karakter');
+    /** @type {Record<string, any>} */
+    const clean = {account_id, media_id, message};
+    if (a.comment_id && String(a.comment_id).length <= 128) clean.comment_id = String(a.comment_id);
+    return clean;
+  }
+  if (tool === 'analytics_get_post_timeline') {
+    const post_id = String(a.post_id || '').trim();
+    if (!post_id || post_id.length > 128) throw new Error('post_id tidak valid');
+    /** @type {Record<string, any>} */
+    const clean = {post_id};
+    if (a.from_date && String(a.from_date).length <= 40) clean.from_date = String(a.from_date);
+    if (a.to_date && String(a.to_date).length <= 40) clean.to_date = String(a.to_date);
+    return clean;
+  }
+  if (tool === 'analytics_get_content_decay') {
+    /** @type {Record<string, any>} */
+    const clean = {source: 'all'};
+    if (a.platform && ['instagram', 'tiktok'].includes(a.platform)) clean.platform = a.platform;
+    if (a.account_id && String(a.account_id).length <= 128) clean.account_id = String(a.account_id);
+    if (a.profile_id && String(a.profile_id).length <= 128) clean.profile_id = String(a.profile_id);
+    return clean;
+  }
+  if (tool === 'posts_retry') {
+    const post_id = String(a.post_id || '').trim();
+    if (!post_id || post_id.length > 128) throw new Error('post_id tidak valid');
+    return {post_id};
+  }
+  if (tool === 'posts_retry_all_failed') {
+    return {};
+  }
+  if (tool === 'posts_update') {
+    const post_id = String(a.post_id || '').trim();
+    if (!post_id || post_id.length > 128) throw new Error('post_id tidak valid');
+    /** @type {Record<string, any>} */
+    const clean = {post_id};
+    if (typeof a.content === 'string' && a.content.trim()) clean.content = a.content.trim().slice(0, 2200);
+    if (typeof a.scheduled_for === 'string' && a.scheduled_for.trim()) clean.scheduled_for = a.scheduled_for.trim().slice(0, 40);
+    if (typeof a.title === 'string' && a.title.trim()) clean.title = a.title.trim().slice(0, 200);
+    return clean;
+  }
+  if (tool === 'comment_automations_create_comment_automation') {
+    const profile_id = String(a.profile_id || '').trim();
+    const account_id = String(a.account_id || '').trim();
+    const name = String(a.name || '').trim();
+    if (!profile_id || !account_id || !name) throw new Error('profile_id, account_id, dan name wajib diisi');
+    /** @type {Record<string, any>} */
+    const clean = {
+      profile_id,
+      account_id,
+      name: name.slice(0, 120),
+      trigger: 'comment',
+      match_mode: ['exact', 'contains', 'word'].includes(a.match_mode) ? a.match_mode : 'contains',
+    };
+    if (Array.isArray(a.keywords)) clean.keywords = a.keywords.map((/** @type {any} */ k) => String(k).trim()).filter(Boolean).slice(0, 10);
+    if (typeof a.dm_message === 'string' && a.dm_message.trim()) clean.dm_message = a.dm_message.trim().slice(0, 640);
+    if (typeof a.comment_reply === 'string' && a.comment_reply.trim()) clean.comment_reply = a.comment_reply.trim().slice(0, 400);
+    return clean;
+  }
+  if (tool === 'comment_automations_update_comment_automation') {
+    const automation_id = String(a.automation_id || '').trim();
+    if (!automation_id || automation_id.length > 128) throw new Error('automation_id tidak valid');
+    /** @type {Record<string, any>} */
+    const clean = {automation_id};
+    if (typeof a.is_active === 'boolean') clean.is_active = a.is_active;
+    if (typeof a.name === 'string' && a.name.trim()) clean.name = a.name.trim().slice(0, 120);
+    if (Array.isArray(a.keywords)) clean.keywords = a.keywords.map((/** @type {any} */ k) => String(k).trim()).filter(Boolean).slice(0, 10);
+    if (typeof a.dm_message === 'string') clean.dm_message = a.dm_message.trim().slice(0, 640);
+    if (typeof a.comment_reply === 'string') clean.comment_reply = a.comment_reply.trim().slice(0, 400);
+    return clean;
   }
   if (tool === 'comments_get_inbox_post_comments') {
     const post_id = String(a.post_id || '').trim();

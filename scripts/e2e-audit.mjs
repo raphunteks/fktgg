@@ -46,7 +46,7 @@ const server = spawn(process.execPath, [path.join(ROOT, 'dev-server.mjs')], {
   stdio: ['ignore', 'pipe', 'pipe'],
 });
 
-const TABS = ['ringkasan', 'konten', 'komentar', 'rencana', 'bank', 'fyp', 'alur'];
+const TABS = ['ringkasan', 'konten', 'komentar', 'inbox', 'rencana', 'bank', 'fyp', 'alur'];
 const VIEWPORTS = [
   {name: 'desktop', width: 1440, height: 900},
   {name: 'tablet', width: 768, height: 1024},
@@ -142,10 +142,10 @@ try {
 
   const apGet = await fetch(`${BASE}/api/autopilot`, {headers: {'x-admin-pin': adminPin}});
   const apJson = await apGet.json();
-  if (!apGet.ok || !apJson.ok || apJson.settings?.autopilot_primary !== true || apJson.settings?.autopilot_subreply !== false || apJson.settings?.xray_autopilot !== true || apJson.settings?.xray_review_queue !== true) {
+  if (!apGet.ok || !apJson.ok || apJson.settings?.autopilot_primary !== true || apJson.settings?.autopilot_subreply !== false || apJson.settings?.xray_autopilot !== true || apJson.settings?.xray_review_queue !== true || apJson.settings?.comment_to_dm_enabled !== false) {
     fail(`/api/autopilot defaults invalid: ${JSON.stringify(apJson.settings)}`);
   } else {
-    console.log('PASS: /api/autopilot defaults verified (primary=ON, subreply=OFF, xray_auto=ON, xray_review=ON)');
+    console.log('PASS: /api/autopilot defaults verified (primary=ON, subreply=OFF, xray_auto=ON, xray_review=ON, comment_to_dm=OFF)');
   }
 
   const whBody = JSON.stringify({event: 'webhook.test'});
@@ -196,7 +196,15 @@ try {
     const page = await ctx.newPage();
     /** @type {string[]} */
     const consoleErrs = [];
+    let allowExpected401 = false;
     page.on('pageerror', (e) => consoleErrs.push(e.message));
+    page.on('console', (m) => {
+      if (m.type() === 'error') {
+        const txt = m.text();
+        if (allowExpected401 && /status of 401/i.test(txt)) return;
+        consoleErrs.push(`console.error: ${txt}`);
+      }
+    });
 
     await page.goto(BASE, {waitUntil: 'networkidle'});
     // Wait until KPIs load live numbers
@@ -259,9 +267,11 @@ try {
       if (tab === 'komentar') {
         // Test PIN gate: wrong PIN first (desktop only to avoid tripping rate limit across 3 viewports)
         if (vp.name === 'desktop') {
+          allowExpected401 = true;
           await page.fill('#pinInput', '000');
           await page.click('#pinSubmit');
           await page.waitForFunction(() => /salah|ditolak/i.test(document.getElementById('pinErr')?.textContent || ''), null, {timeout: 10000});
+          allowExpected401 = false;
           console.log('PASS: Wrong PIN rejected on UI');
         }
 
@@ -280,8 +290,13 @@ try {
         await page.waitForSelector('#auto-panel #auto-fb2', {timeout: 10000});
         await page.waitForSelector('.cat-bar .cat-chip', {timeout: 10000});
         const aiBtnCount = await page.locator('#c-detail button.ai-draft-btn').count();
+        const modBtnCount = await page.locator('#c-detail button.mod-comm-btn').count();
+        const c2dmChecked = await page.locator('#t-c2dm').isChecked();
+        const c2dmSyncDisabled = await page.locator('#c2dm-sync').isDisabled();
         if (aiBtnCount === 0) fail(`[${vp.name}:komentar] Missing Draft AI buttons`);
-        else console.log(`PASS: Autopilot panel, category chips & ${aiBtnCount} Draft AI buttons rendered [${vp.name}]`);
+        else if (modBtnCount === 0) fail(`[${vp.name}:komentar] Missing 1-click moderation (Pin/Hide) buttons`);
+        else if (c2dmChecked || !c2dmSyncDisabled) fail(`[${vp.name}:komentar] Comment-to-DM Funnel must be OFF/disabled by default`);
+        else console.log(`PASS: Autopilot, ${aiBtnCount} Draft AI, ${modBtnCount} Pin/Hide buttons & Comment-to-DM default OFF verified [${vp.name}]`);
 
         // Wait for all comment images to finish loading (including HEIC->JPEG conversion via /api/media)
         await page.waitForFunction(() => {
@@ -327,8 +342,63 @@ try {
         const lockedAgain = await page.locator('#comm-lock-card:not([hidden])').isVisible();
         if (!lockedAgain) fail(`[${vp.name}] Komentar tab did NOT re-lock after leaving!`);
         else console.log(`PASS: Komentar auto-relocked on re-entry [${vp.name}]`);
+      } else if (tab === 'inbox') {
+        await page.waitForSelector('#dm-lock-card:not([hidden])', {timeout: 10000});
+        await page.fill('#dmPinInput', adminPin);
+        await page.click('#dmPinSubmit');
+        await page.waitForSelector('#dm-app-card:not([hidden])', {timeout: 15000});
+        await page.waitForFunction(() => {
+          const el = document.getElementById('dm-convs');
+          return Boolean(el && !el.querySelector('.skel'));
+        }, null, {timeout: 20000});
+        const convCount = await page.locator('#dm-convs button.dm-conv').count();
+        if (convCount > 0) {
+          await page.click('#dm-convs button.dm-conv >> nth=0');
+          await page.waitForFunction(() => {
+            const el = document.getElementById('dm-msgs');
+            return Boolean(el && !el.querySelector('.skel'));
+          }, null, {timeout: 15000});
+        }
+        if (SCREENSHOT_DIR && (vp.name === 'desktop' || vp.name === 'mobile')) {
+          await page.screenshot({path: path.join(SCREENSHOT_DIR, `inbox-dm-${vp.name}.png`), fullPage: false});
+        }
+        await auditGeometry(page, `${vp.name}:inbox-chat`);
+        if (vp.name === 'mobile' && convCount > 0) {
+          await page.click('#dm-back-btn');
+          const backOk = await page.locator('#dm-convs').isVisible();
+          if (!backOk) fail('[mobile:inbox] Back button did not return to conversation list');
+          else console.log('PASS: Mobile Inbox DM back button returns to chat list');
+        }
+        // Switch to Mentions sub-view
+        await page.click('#dm-sub-mentions');
+        await page.waitForSelector('#dm-view-mentions:not([hidden])', {timeout: 5000});
+        await page.waitForFunction(() => {
+          const el = document.getElementById('mentions-list');
+          return Boolean(el && !el.querySelector('.skel'));
+        }, null, {timeout: 15000});
+        await auditGeometry(page, `${vp.name}:inbox-mentions`);
+        console.log(`PASS: Inbox DM (${convCount} convs) + Mentions rendered cleanly [${vp.name}]`);
+        // Leave Inbox to public tab & confirm auto-relock
+        await page.click('.tab[data-tab="ringkasan"]');
+        await page.click('.tab[data-tab="inbox"]');
+        const dmLockedAgain = await page.locator('#dm-lock-card:not([hidden])').isVisible();
+        if (!dmLockedAgain) fail(`[${vp.name}] Inbox DM did NOT re-lock after leaving!`);
+        else console.log(`PASS: Inbox DM auto-relocked on re-entry [${vp.name}]`);
       } else {
-        await sleep(120);
+        await sleep(160);
+        if (tab === 'konten') {
+          await page.waitForFunction(() => {
+            const q = document.getElementById('q-list');
+            const d = document.getElementById('decay-chart');
+            return Boolean(q && !q.querySelector('.skel') && d && !d.querySelector('.skel'));
+          }, null, {timeout: 20000});
+          const qItems = await page.locator('#q-list .qitem').count();
+          if (qItems === 0) fail(`[${vp.name}:konten] Realtime queue rendered 0 items`);
+          if (SCREENSHOT_DIR && (vp.name === 'desktop' || vp.name === 'mobile')) {
+            await page.screenshot({path: path.join(SCREENSHOT_DIR, `konten-viral-queue-${vp.name}.png`), fullPage: false});
+          }
+          console.log(`PASS: Konten viral curve, content decay & realtime queue (${qItems} items) loaded [${vp.name}]`);
+        }
         if (tab === 'rencana' && vp.name === 'desktop') {
           const falseLive = await page.evaluate(() => {
             const bad = [];
