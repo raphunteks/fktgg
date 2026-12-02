@@ -632,13 +632,24 @@
     "week": 6,
     "alur": "Waspada",
     "audiens": "Umum",
-    "bukti": "Diriset",
-    "nasional": "Dicari (SINTA/Garuda)",
-    "textbook": "Hupp JR, Contemporary Oral and Maxillofacial Surgery",
+    "bukti": "Huumonen S dkk. 2022 (Eur J Oral Sci, doi:10.1111/eos.12862); Vitali FC dkk. 2023 (J Endod, doi:10.1016/j.joen.2023.01.010)",
+    "nasional": "Sugiharto TAK & Pranoto AE 2025 (JKG Unpad 37(3):400-410, doi:10.24198/jkg.v37i3.61488); Yudianto A dkk. 2026 (JFLM, doi:10.1016/j.jflm.2026.103184); Putri KAM dkk. 2025 (Jurrike 4(3), doi:10.55606/jurrike.v4i3.6599)",
+    "textbook": "Neville BW dkk. — Oral and Maxillofacial Pathology (Elsevier); Hupp JR dkk. — Contemporary Oral and Maxillofacial Surgery (Elsevier)",
     "jadwal": "2026-12-21T21:45:00+08:00",
     "keyword": "sisa akar gigi dibiarkan",
-    "checks": {},
-    "fyp": {}
+    "checks": {
+      "riset": true,
+      "naskah": true,
+      "humanizer": true,
+      "vo": true,
+      "video": true,
+      "cover": true,
+      "jadwal": true,
+      "tayang": false
+    },
+    "fyp": {},
+    "zernioPostId": "6b101fc3e3d8f09cb1066b5c",
+    "zernioYtbFbPostId": "6b101fca0915d0268b1181c2"
   },
   {
     "id": "ep-21",
