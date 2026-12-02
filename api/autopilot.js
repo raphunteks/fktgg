@@ -963,6 +963,75 @@ function verifyWebhookSignature(rawBody, sigHeader) {
 }
 
 /**
+ * Resolve exact commenter username, owner status, and parent comment author from Zernio when webhook omits them.
+ * @param {string} postId
+ * @param {string} accountId
+ * @param {string} commentId
+ * @param {string | null} parentId
+ * @param {string} fallbackAuthor
+ */
+async function resolveCommentMeta(postId, accountId, commentId, parentId, fallbackAuthor) {
+  let author = String(fallbackAuthor || '').replace(/^@/, '').trim();
+  let isOwner = /faktagigi/i.test(author);
+  let parentAuthor = '';
+  let postCaption = '';
+
+  const needsLookup = !author || /^(user|pengguna|unknown)$/i.test(author) || Boolean(parentId);
+  if (!needsLookup || !postId || !accountId) {
+    return {author: author || 'pengguna', isOwner, parentAuthor, postCaption};
+  }
+  try {
+    const res = await callZernioMcp('comments_get_inbox_post_comments', {
+      post_id: postId,
+      account_id: accountId,
+      limit: 50,
+      view: 'full',
+    });
+    const list = Array.isArray(res?.comments) ? res.comments : Array.isArray(res?.data) ? res.data : [];
+    for (const c of list) {
+      const cAuthor = String(c?.from?.username || c?.from?.name || c?.author?.username || c?.author?.name || '').replace(/^@/, '').trim();
+      if (String(c.id) === String(commentId)) {
+        if (cAuthor) author = cAuthor;
+        if (c?.from?.isOwner || /faktagigi/i.test(author)) isOwner = true;
+      }
+      if (parentId && String(c.id) === String(parentId) && cAuthor) {
+        parentAuthor = cAuthor;
+      }
+      if (Array.isArray(c.replies)) {
+        for (const r of c.replies) {
+          if (String(r.id) === String(commentId)) {
+            const rAuthor = String(r?.from?.username || r?.from?.name || r?.author?.username || r?.author?.name || '').replace(/^@/, '').trim();
+            if (rAuthor) author = rAuthor;
+            if (r?.from?.isOwner || /faktagigi/i.test(author)) isOwner = true;
+            if (cAuthor && !parentAuthor) parentAuthor = cAuthor;
+          }
+        }
+      }
+    }
+  } catch {}
+  return {author: author || 'pengguna', isOwner, parentAuthor, postCaption};
+}
+
+/**
+ * Resolve DM sender username/name from Zernio conversations if webhook omits senderName.
+ * @param {string} convId
+ * @param {string} fallbackName
+ */
+async function resolveDmSender(convId, fallbackName) {
+  const clean = String(fallbackName || '').replace(/^@/, '').trim();
+  if (clean && !/^(user|pengguna|unknown)$/i.test(clean)) return clean;
+  if (!convId) return clean || 'pengguna';
+  try {
+    const res = await callZernioMcp('messages_list_inbox_conversations', {limit: 25, sort_order: 'desc'});
+    const list = Array.isArray(res?.data) ? res.data : Array.isArray(res?.conversations) ? res.conversations : [];
+    const hit = list.find((/** @type {any} */ c) => String(c.id || c._id || c.conversationId) === String(convId));
+    const resolved = String(hit?.participantUsername || hit?.participantName || hit?.participant?.username || hit?.participant?.name || '').replace(/^@/, '').trim();
+    if (resolved) return resolved;
+  } catch {}
+  return clean || 'pengguna';
+}
+
+/**
  * Zernio 24/7 Webhook Receiver (`POST /api/webhook/zernio`).
  * @param {any} req
  * @param {any} res
@@ -1012,19 +1081,26 @@ export async function webhookHandler(req, res) {
     res.status(200).json({ok: true, received: true, event});
     const msg = d.message || d;
     const sender = d.sender || msg.sender || {};
-    const senderName = String(sender.username || sender.name || d.from?.username || 'pengguna');
-    const isOutbound = Boolean(msg.direction === 'outbound' || msg.isFromOwner || /faktagigi/i.test(senderName));
-    if (!isOutbound && settings.discord_enabled && settings.discord_dm) {
-      const plat = String(d.platform || msg.platform || 'instagram').toUpperCase();
-      const text = String(msg.text || msg.body || msg.content || '(lampiran media/stiker)');
-      sendDiscordEmbed({
-        title: `Chat DM Baru (${plat})`,
-        color: DISCORD_COLORS.dm_received,
-        fields: [
-          {name: 'Pengirim', value: `@${senderName}`, inline: true},
-          {name: 'Platform', value: plat, inline: true},
-          {name: 'Isi Pesan DM', value: text},
-        ],
+    const convId = String(d.conversationId || msg.conversationId || d.conversation?.id || '');
+    const rawSender = String(
+      sender.username || sender.displayName || sender.name ||
+      msg.senderName || d.senderName || d.from?.username || d.from?.name ||
+      d.participant?.username || d.participant?.name || '',
+    );
+    const isOutbound = Boolean(msg.direction === 'outbound' || msg.direction === 'outgoing' || msg.isFromOwner || /faktagigi/i.test(rawSender));
+    if (settings.discord_enabled && settings.discord_dm) {
+      const plat = String(d.platform || msg.platform || d.conversation?.platform || 'instagram').toUpperCase();
+      const text = String(msg.text || msg.message || msg.body || msg.content || '(lampiran media/stiker)');
+      resolveDmSender(convId, rawSender).then((resolvedName) => {
+        sendDiscordEmbed({
+          title: isOutbound ? `Balasan DM Admin (${plat})` : `Chat DM Baru (${plat})`,
+          color: isOutbound ? DISCORD_COLORS.ai_reply_sent : DISCORD_COLORS.dm_received,
+          fields: [
+            {name: 'Pengirim', value: isOutbound ? '@faktagigi.id (Admin)' : `@${resolvedName}`, inline: true},
+            {name: 'Platform', value: plat, inline: true},
+            {name: isOutbound ? 'Balasan Admin' : 'Isi Pesan DM', value: text},
+          ],
+        }).catch(() => {});
       }).catch(() => {});
     }
     return;
@@ -1065,52 +1141,84 @@ export async function webhookHandler(req, res) {
   const postId = String(post.id || d.postId || comment.postId || '');
   const accountId = String(d.accountId || d.account?.id || post.accountId || '');
   const platform = String(d.platform || post.platform || comment.platform || 'instagram');
-  const author = String(comment.author?.username || comment.from?.username || comment.author?.name || '');
+  const rawAuthor = String(
+    comment.author?.username || comment.author?.handle || comment.authorUsername || comment.username ||
+    comment.from?.username || comment.from?.displayName || comment.from?.name ||
+    comment.author?.name || comment.authorName || d.author?.username || d.sender?.username || '',
+  );
   const message = String(comment.text || comment.message || '');
   const parentId = comment.parentId || comment.parentCommentId || d.parentCommentId || null;
   const imageUrl = comment.attachment?.imageUrl || comment.imageUrl || d.imageUrl || null;
 
-  // Respond 200 immediately so Zernio never times out, then notify Discord + process asynchronously with human jitter
+  // Respond 200 immediately so Zernio never times out, then resolve real username + notify Discord + process autopilot
   res.status(200).json({ok: true, received: true, event, commentId});
 
   if (!commentId || !postId || !accountId) return;
-  if (/faktagigi/i.test(author) || comment.from?.isOwner) return;
 
-  const isRedFlag = /\b(demam|bengkak\s*(parah|gede|besar|pipi|leher)|susah\s*(telan|nelan|buka\s*mulut)|darah\s*(terus|ga\s*berhenti|tidak\s*berhenti)|nyeri\s*(parah|hebat|ga\s*bisa\s*tidur|tidak\s*bisa\s*tidur)|nanah|dry\s*socket)\b/i.test(message);
-  const cat = classifyComment({message, imageUrl: imageUrl ? String(imageUrl) : null, kind: parentId ? 'subreply' : 'primary'});
-
-  if (settings.discord_enabled && (settings.discord_new_comment || (settings.discord_red_flag && (isRedFlag || cat === 'rontgen')))) {
+  (async () => {
+    const meta = await resolveCommentMeta(postId, accountId, commentId, parentId ? String(parentId) : null, rawAuthor);
+    const author = meta.author;
+    const isOwner = Boolean(meta.isOwner || comment.from?.isOwner || comment.author?.isOwner || /faktagigi/i.test(author));
     const platUpper = platform.toUpperCase();
-    sendDiscordEmbed({
-      title: isRedFlag
+
+    // If admin/owner replied manually, notify Discord cleanly with real @faktagigi.id label and DO NOT run AI autopilot on ourselves!
+    if (isOwner) {
+      if (settings.discord_enabled && settings.discord_new_comment) {
+        await sendDiscordEmbed({
+          title: `Balasan Admin Manual (${platUpper})`,
+          color: DISCORD_COLORS.ai_reply_sent,
+          fields: [
+            {name: 'Pengirim', value: `@${author} (Admin Manual)`, inline: true},
+            ...(meta.parentAuthor ? [{name: 'Membalas ke', value: `@${meta.parentAuthor}`, inline: true}] : []),
+            {name: 'Tipe', value: parentId ? 'Balasan Komentar' : 'Komentar Baru', inline: true},
+            {name: 'Isi Balasan', value: message || '(lampiran)'},
+          ],
+        }).catch(() => {});
+      }
+      return;
+    }
+
+    const isRedFlag = /\b(demam|bengkak\s*(parah|gede|besar|pipi|leher)|susah\s*(telan|nelan|buka\s*mulut)|darah\s*(terus|ga\s*berhenti|tidak\s*berhenti)|nyeri\s*(parah|hebat|ga\s*bisa\s*tidur|tidak\s*bisa\s*tidur)|nanah|dry\s*socket)\b/i.test(message);
+    const cat = classifyComment({message, imageUrl: imageUrl ? String(imageUrl) : null, kind: parentId ? 'subreply' : 'primary'});
+
+    if (settings.discord_enabled && (settings.discord_new_comment || (settings.discord_red_flag && (isRedFlag || cat === 'rontgen')))) {
+      const title = isRedFlag
         ? `ALERT KLINIS: Komentar Akut (${platUpper})`
         : cat === 'rontgen'
           ? `Komentar + Foto Rontgen Baru (${platUpper})`
-          : `Komentar Baru (${platUpper})`,
-      color: isRedFlag ? DISCORD_COLORS.red_flag : cat === 'rontgen' ? DISCORD_COLORS.ai_review : DISCORD_COLORS.new_comment,
-      fields: [
-        {name: 'Pengirim', value: `@${author || 'user'} (${parentId ? 'Pereply' : 'Utama'})`, inline: true},
-        {name: 'Kategori', value: isRedFlag ? 'Tanda Bahaya / Akut' : cat, inline: true},
-        {name: 'Isi Komentar', value: message || '(hanya melampirkan foto)'},
-      ],
-    }).catch(() => {});
-  }
+          : parentId
+            ? `Balasan Pereply Baru (${platUpper})`
+            : `Komentar Baru (${platUpper})`;
+      const roleTag = parentId ? 'Pereply' : 'Komentar Utama';
+      await sendDiscordEmbed({
+        title,
+        color: isRedFlag ? DISCORD_COLORS.red_flag : cat === 'rontgen' ? DISCORD_COLORS.ai_review : DISCORD_COLORS.new_comment,
+        fields: [
+          {name: 'Pengirim', value: `@${author} (${roleTag})`, inline: true},
+          ...(meta.parentAuthor ? [{name: 'Membalas ke', value: `@${meta.parentAuthor}`, inline: true}] : []),
+          {name: 'Kategori', value: isRedFlag ? 'Tanda Bahaya / Akut' : cat, inline: true},
+          {name: 'Isi Komentar', value: message || '(hanya melampirkan foto)'},
+        ],
+      }).catch(() => {});
+    }
 
-  const delayMs = 20000 + Math.floor(Math.random() * 25000);
-  setTimeout(() => {
-    processCommentAutopilot({
-      commentId,
-      postId,
-      accountId,
-      platform,
-      postCaption: String(post.content || post.caption || ''),
-      commentKind: parentId ? 'subreply' : 'primary',
-      parentCommentId: parentId ? String(parentId) : null,
-      author,
-      commentText: message,
-      imageUrl: imageUrl ? String(imageUrl) : null,
-    }).catch(() => {});
-  }, delayMs);
+    const delayMs = 20000 + Math.floor(Math.random() * 25000);
+    setTimeout(() => {
+      processCommentAutopilot({
+        commentId,
+        postId,
+        accountId,
+        platform,
+        postCaption: String(post.content || post.caption || meta.postCaption || ''),
+        commentKind: parentId ? 'subreply' : 'primary',
+        parentCommentId: parentId ? String(parentId) : null,
+        parentAuthor: meta.parentAuthor || undefined,
+        author,
+        commentText: message,
+        imageUrl: imageUrl ? String(imageUrl) : null,
+      }).catch(() => {});
+    }, delayMs);
+  })().catch(() => {});
 }
 
 /**

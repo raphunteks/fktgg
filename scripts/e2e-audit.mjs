@@ -359,6 +359,31 @@ try {
             return Boolean(el && !el.querySelector('.skel'));
           }, null, {timeout: 15000});
         }
+        // Verify dark theme & theme switcher contrast (outbound DM bubble + active subtab must NEVER be white-on-white!)
+        if (vp.name === 'desktop') {
+          await page.selectOption('#theme-sel', 'dark');
+          await sleep(80);
+          const contrastOk = await page.evaluate(() => {
+            const sub = document.getElementById('dm-sub-chat');
+            const out = document.querySelector('.dm-msg.out');
+            const subStyle = sub ? getComputedStyle(sub) : null;
+            const outStyle = out ? getComputedStyle(out) : null;
+            const okSub = Boolean(subStyle && subStyle.backgroundColor !== subStyle.color && subStyle.color !== 'rgb(255, 255, 255)');
+            const okOut = !outStyle || (outStyle.backgroundColor !== outStyle.color && outStyle.color !== 'rgb(255, 255, 255)');
+            return {okSub, okOut, subBg: subStyle?.backgroundColor, subFg: subStyle?.color, outBg: outStyle?.backgroundColor, outFg: outStyle?.color};
+          });
+          if (!contrastOk.okSub || !contrastOk.okOut) {
+            fail(`[desktop:dark-theme] Contrast failure on Inbox DM: ${JSON.stringify(contrastOk)}`);
+          } else {
+            console.log(`PASS: Dark mode Inbox DM contrast verified (subtab=${contrastOk.subFg} on ${contrastOk.subBg})`);
+          }
+          if (SCREENSHOT_DIR) {
+            await page.screenshot({path: path.join(SCREENSHOT_DIR, `inbox-dm-dark-desktop.png`), fullPage: false});
+          }
+          for (const th of ['light', 'warm', 'slate', 'auto']) {
+            await page.selectOption('#theme-sel', th);
+          }
+        }
         if (SCREENSHOT_DIR && (vp.name === 'desktop' || vp.name === 'mobile')) {
           await page.screenshot({path: path.join(SCREENSHOT_DIR, `inbox-dm-${vp.name}.png`), fullPage: false});
         }

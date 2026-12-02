@@ -17,13 +17,25 @@
   --display:"Fraunces", Georgia, serif; --body:"Plus Jakarta Sans", system-ui, sans-serif; --mono:"JetBrains Mono", ui-monospace, monospace;
   color-scheme:light;
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]):not([data-theme="warm"]){
   --bg:#0A2228; --surface:#0F2F36; --ink:#E6F2F0; --muted:#97B5B1; --line:#1F474F;
   --mint:#3CCBAA; --mint-soft:#123F3B; --coral:#FF7A6E; --sun:#FFD45C; --grid:#173E45; --violet:#9C90FF; color-scheme:dark;
 }}
 :root[data-theme="dark"]{
   --bg:#0A2228; --surface:#0F2F36; --ink:#E6F2F0; --muted:#97B5B1; --line:#1F474F;
   --mint:#3CCBAA; --mint-soft:#123F3B; --coral:#FF7A6E; --sun:#FFD45C; --grid:#173E45; --violet:#9C90FF; color-scheme:dark;
+}
+:root[data-theme="light"]{
+  --bg:#EEF4F3; --surface:#FFFFFF; --ink:#0E3B43; --muted:#4D6B70; --line:#D3E1DF;
+  --mint:#2BB89A; --mint-soft:#D5F1EA; --coral:#FF5A4E; --sun:#FFD45C; --grid:#E3ECEA; --violet:#7B6CF6; color-scheme:light;
+}
+:root[data-theme="warm"]{
+  --bg:#F6F1E7; --surface:#FFFDF9; --ink:#1F3530; --muted:#63706B; --line:#E3D9C8;
+  --mint:#239B7E; --mint-soft:#DCEFE7; --coral:#E55A4E; --sun:#EAB839; --grid:#EDE4D4; --violet:#7B6CF6; color-scheme:light;
+}
+:root[data-theme="slate"]{
+  --bg:#0B1120; --surface:#131C31; --ink:#EDF2F7; --muted:#94A3B8; --line:#24324D;
+  --mint:#38D9B5; --mint-soft:#13383B; --coral:#FF7A6E; --sun:#FCD34D; --grid:#1B2740; --violet:#A78BFA; color-scheme:dark;
 }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -275,43 +287,44 @@ nav.tabs::-webkit-scrollbar{display:none}
 }
 
 /* Inbox DM Chat App, Mentions, Viral Curve, Queue & Comment-to-DM */
-.subtabs{display:inline-flex;gap:4px;background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:3px}
-.subtabs button{border:0;background:transparent;color:var(--ink-2);padding:6px 14px;border-radius:999px;font-size:12.5px;font-weight:700;cursor:pointer;min-height:34px;white-space:nowrap}
-.subtabs button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.subtabs{display:inline-flex;gap:4px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px}
+.subtabs button{border:0;background:transparent;color:var(--muted);padding:6px 14px;border-radius:999px;font-size:12.5px;font-weight:700;cursor:pointer;min-height:34px;white-space:nowrap}
+.subtabs button[aria-pressed="true"]{background:var(--mint);color:#06302A}
 .dm-shell{display:grid;grid-template-columns:minmax(260px,330px) minmax(0,1fr);gap:14px;min-height:520px;align-items:stretch}
 .dm-sidebar{display:flex;flex-direction:column;gap:8px;min-width:0;max-height:640px;overflow-y:auto;padding-right:2px}
 .dm-conv{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:11px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s;min-width:0}
 .dm-conv:hover{border-color:var(--mint)}
-.dm-conv[aria-current="true"]{border-color:var(--ink);background:var(--mint-soft)}
-.dm-ava{width:38px;height:38px;border-radius:50%;flex:0 0 38px;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--ink);color:#fff}
+.dm-conv[aria-current="true"]{border-color:var(--mint);background:var(--mint-soft)}
+.dm-ava{width:38px;height:38px;border-radius:50%;flex:0 0 38px;display:grid;place-items:center;font-weight:800;font-size:13px;background:var(--mint-soft);color:var(--ink);border:1px solid var(--line)}
 .dm-conv-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
 .dm-conv-top{display:flex;justify-content:space-between;align-items:center;gap:6px;min-width:0}
-.dm-conv-name{font-weight:800;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.dm-conv-snip{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dm-conv-name{font-weight:800;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.dm-conv-snip{font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .dm-unread{width:9px;height:9px;border-radius:50%;background:var(--coral);flex:0 0 9px;display:inline-block}
-.dm-chat{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;background:var(--surface-2);min-width:0;min-height:520px;max-height:640px;overflow:hidden}
+.dm-chat{display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;background:var(--bg);min-width:0;min-height:520px;max-height:640px;overflow:hidden}
 .dm-chat-head{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
 .dm-back{display:none}
 .dm-msgs{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px}
-.dm-msg{max-width:82%;padding:10px 13px;border-radius:16px;font-size:13.5px;line-height:1.45;overflow-wrap:anywhere;box-shadow:0 1px 2px rgba(0,0,0,.04)}
-.dm-msg.in{align-self:flex-start;background:var(--surface);border:1px solid var(--line);border-bottom-left-radius:4px}
-.dm-msg.out{align-self:flex-end;background:var(--ink);color:#fff;border-bottom-right-radius:4px}
-.dm-msg-meta{font-size:11px;opacity:.72;margin-top:4px;display:flex;gap:6px;justify-content:flex-end}
+.dm-msg{max-width:82%;padding:10px 13px;border-radius:16px;font-size:13.5px;line-height:1.45;overflow-wrap:anywhere;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.dm-msg.in{align-self:flex-start;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-bottom-left-radius:4px}
+.dm-msg.out{align-self:flex-end;background:var(--mint);color:#06302A;font-weight:600;border-bottom-right-radius:4px}
+.dm-msg-meta{font-size:11px;opacity:.78;margin-top:4px;display:flex;gap:6px;justify-content:flex-end}
+.dm-msg.out .dm-msg-meta{color:#06302A;opacity:.82}
 .dm-compose{padding:10px 12px;background:var(--surface);border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px}
-.dm-compose textarea{width:100%;min-height:62px;max-height:140px;resize:vertical;border-radius:12px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);padding:9px 11px;font:inherit;font-size:13.5px}
+.dm-compose textarea{width:100%;min-height:62px;max-height:140px;resize:vertical;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);padding:9px 11px;font:inherit;font-size:13.5px}
 .dm-compose-bar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-.c2dm-box{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;background:var(--surface-2);display:flex;flex-direction:column;gap:8px}
+.c2dm-box{border:1px dashed var(--line);border-radius:12px;padding:10px 12px;background:var(--bg);display:flex;flex-direction:column;gap:8px}
 .c2dm-grid{display:grid;grid-template-columns:minmax(140px,200px) minmax(0,1fr);gap:8px}
 .c2dm-grid input{width:100%;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:inherit;font-size:12.5px}
 .queue-list{display:flex;flex-direction:column;gap:10px;margin-top:10px}
-.qitem{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);min-width:0}
+.qitem{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);min-width:0}
 .qitem-top{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .qitem-cap{font-size:13.5px;color:var(--ink);overflow-wrap:anywhere;line-height:1.45}
 .qitem-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .qedit-box{display:flex;flex-direction:column;gap:8px;padding-top:8px;border-top:1px solid var(--line)}
 .qedit-box textarea{width:100%;min-height:68px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink);padding:8px 10px;font:inherit;font-size:13px}
 .viral-svg{width:100%;height:auto;display:block;overflow:visible}
-.mention-card{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--surface-2);min-width:0}
+.mention-card{display:flex;flex-direction:column;gap:8px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--bg);min-width:0}
 @media (max-width:860px){
   .dm-shell{grid-template-columns:1fr;min-height:460px}
   .dm-shell.dm-open .dm-sidebar{display:none}
@@ -341,6 +354,13 @@ nav.tabs::-webkit-scrollbar{display:none}
         <button type="button" data-range="30" aria-pressed="true">30 hari</button>
         <button type="button" data-range="90" aria-pressed="false">90 hari</button>
       </div>
+      <select id="theme-sel" aria-label="Pilih tema warna">
+        <option value="auto">Tema: Default</option>
+        <option value="dark">Teal Gelap</option>
+        <option value="light">Terang Bersih</option>
+        <option value="warm">Krem Hangat</option>
+        <option value="slate">Midnight Slate</option>
+      </select>
       <button class="btn ghost" id="refresh" type="button">Muat ulang</button>
     </div>
   </header>
@@ -742,7 +762,22 @@ nav.tabs::-webkit-scrollbar{display:none}
 (() => {
   const TZ = "Asia/Makassar";
   const STORAGE_KEY = "faktagigi_plan_v2_state";
+  const THEME_KEY = "faktagigi_theme_v2";
   const $ = /** @type {(id: string) => any} */ ((id) => document.getElementById(id));
+  function applyTheme(mode) {
+    const val = ["auto", "dark", "light", "warm", "slate"].includes(mode) ? mode : "auto";
+    if (val === "auto") document.documentElement.removeAttribute("data-theme");
+    else document.documentElement.setAttribute("data-theme", val);
+    try { localStorage.setItem(THEME_KEY, val); } catch {}
+    const sel = /** @type {HTMLSelectElement | null} */ ($("theme-sel"));
+    if (sel && sel.value !== val) sel.value = val;
+  }
+  try { applyTheme(localStorage.getItem(THEME_KEY) || "auto"); } catch {}
+  if ($("theme-sel")) {
+    $("theme-sel").addEventListener("change", () => {
+      applyTheme(/** @type {HTMLSelectElement} */ ($("theme-sel")).value);
+    });
+  }
   const fmt = (n) => (n == null || isNaN(n)) ? "—" : new Intl.NumberFormat("id-ID", { notation: n >= 10000 ? "compact" : "standard", maximumFractionDigits: 1 }).format(n);
   const pct = (n, d = 2) => (n == null || isNaN(n)) ? "—" : n.toLocaleString("id-ID", { maximumFractionDigits: d }) + "%";
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -2219,8 +2254,8 @@ nav.tabs::-webkit-scrollbar{display:none}
       <path d="${areaD}" fill="var(--mint)" opacity="0.16"></path>
       <path d="${lineD}" fill="none" stroke="var(--mint)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"></path>
       ${dots}
-      <text x="${padL}" y="${H - 6}" font-size="11" fill="var(--ink-2)">${esc(firstLbl)}</text>
-      <text x="${W - padR}" y="${H - 6}" font-size="11" fill="var(--ink-2)" text-anchor="end">${esc(lastLbl)} · Puncak ${esc(fmt(peak.views))}</text>
+      <text x="${padL}" y="${H - 6}" font-size="11" fill="var(--muted)">${esc(firstLbl)}</text>
+      <text x="${W - padR}" y="${H - 6}" font-size="11" fill="var(--muted)" text-anchor="end">${esc(lastLbl)} · Puncak ${esc(fmt(peak.views))}</text>
     </svg>`;
   }
 
@@ -2496,8 +2531,10 @@ nav.tabs::-webkit-scrollbar{display:none}
     }
     el.innerHTML = list.map((c) => {
       const cid = String(c.id || c._id || c.conversationId || "");
-      const name = String(c.participant?.name || c.participant?.username || c.participantName || c.senderName || "Pengguna");
-      const initials = name.replace(/^@/, "").slice(0, 2).toUpperCase() || "DM";
+      const uname = String(c.participantUsername || c.participant?.username || "").replace(/^@/, "").trim();
+      const dname = String(c.participantName || c.participant?.name || c.senderName || "").trim();
+      const name = dname && uname && dname.toLowerCase() !== uname.toLowerCase() ? `${dname} (@${uname})` : (uname ? `@${uname}` : dname || "Pengguna");
+      const initials = (uname || dname || "DM").replace(/^@/, "").slice(0, 2).toUpperCase();
       const snip = String(c.lastMessage?.text || c.lastMessage || c.snippet || "(pesan media)").replace(/\s+/g, " ");
       const isCur = selectedConv && String(selectedConv.id || selectedConv._id || selectedConv.conversationId) === cid;
       const isUnread = Boolean(c.unreadCount > 0 || c.unread);
@@ -2544,7 +2581,7 @@ nav.tabs::-webkit-scrollbar{display:none}
       const mediaHtml = isProxyableImg
         ? renderCommImg(attUrl)
         : attUrl && /^https:\/\//i.test(attUrl)
-          ? `<a href="${esc(attUrl)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--surface-2);color:inherit;text-decoration:none;font-size:12.5px;font-weight:700">${attType === "share" ? "Postingan / video dibagikan ↗" : "Buka lampiran media ↗"}</a>`
+          ? `<a href="${esc(attUrl)}" target="_blank" rel="noopener" style="display:inline-flex;align-items:center;gap:6px;margin-top:4px;padding:6px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:inherit;text-decoration:none;font-size:12.5px;font-weight:700">${attType === "share" ? "Postingan / video dibagikan ↗" : "Buka lampiran media ↗"}</a>`
           : "";
       const senderLbl = isOut ? "@faktagigi.id" : String(m.senderName || m.sender?.username || m.sender?.name || "Pengikut");
       const dt = m.createdAt || m.timestamp || m.sentAt || "";
@@ -2562,7 +2599,9 @@ nav.tabs::-webkit-scrollbar{display:none}
     selectedConv = conv;
     const cid = String(conv.id || conv._id || conv.conversationId || "");
     const aid = String(conv.accountId || conv.account_id || "");
-    const name = String(conv.participant?.name || conv.participant?.username || conv.participantName || "Pengguna");
+    const uname = String(conv.participantUsername || conv.participant?.username || "").replace(/^@/, "").trim();
+    const dname = String(conv.participantName || conv.participant?.name || "").trim();
+    const name = dname && uname && dname.toLowerCase() !== uname.toLowerCase() ? `${dname} (@${uname})` : (uname ? `@${uname}` : dname || "Pengguna");
     const plat = String(conv.platform || "instagram").toLowerCase();
     if ($("dm-shell")) $("dm-shell").classList.add("dm-open");
     if ($("dm-active-name")) $("dm-active-name").textContent = name;

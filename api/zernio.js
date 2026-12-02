@@ -236,7 +236,8 @@ function sanitizeArgs(tool, args) {
       limit: Math.min(50, Math.max(1, Number(a.limit) || 30)),
       sort_order: a.sort_order === 'asc' ? 'asc' : 'desc',
     };
-    if (a.platform && ['instagram', 'tiktok'].includes(a.platform)) clean.platform = a.platform;
+    // Note: Zernio MCP platform enum omits 'tiktok'; omit platform to fetch all (incl. TikTok) and filter via account_id/client
+    if (a.platform === 'instagram') clean.platform = 'instagram';
     if (a.account_id && String(a.account_id).length <= 128) clean.account_id = String(a.account_id);
     if (a.profile_id && String(a.profile_id).length <= 128) clean.profile_id = String(a.profile_id);
     if (a.cursor && String(a.cursor).length <= 512) clean.cursor = String(a.cursor);
@@ -431,8 +432,60 @@ export default async function handler(req, res) {
     return;
   }
 
+/**
+ * Direct official Zernio REST API helper for inbox DM sending (supports TikTok Business + Instagram reliably).
+ * @param {{conversation_id: string, account_id: string, message: string, idempotency_key?: string}} cleanArgs
+ */
+async function sendInboxMessageRest(cleanArgs) {
+  const apiKey = process.env.ZERNIO_API_KEY;
+  if (!apiKey) throw new Error('ZERNIO_API_KEY belum diatur di Environment Variables');
+  const url = `https://zernio.com/api/v1/inbox/conversations/${encodeURIComponent(cleanArgs.conversation_id)}/messages`;
+  const headers = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${apiKey}`,
+    ...(cleanArgs.idempotency_key ? {'Idempotency-Key': cleanArgs.idempotency_key} : {}),
+  };
+  const resp = await fetch(url, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({
+      accountId: cleanArgs.account_id,
+      message: cleanArgs.message,
+    }),
+  });
+  const text = await resp.text();
+  let parsed;
+  try { parsed = JSON.parse(text); } catch { parsed = {raw: text}; }
+  if (!resp.ok) {
+    // Retry IG human reply with HUMAN_AGENT tag if outside 24h standard window
+    const errText = String(parsed?.error || parsed?.message || text || `Zernio HTTP ${resp.status}`);
+    if (resp.status === 400 && /24.?hour|window|outside/i.test(errText)) {
+      const retry = await fetch(url, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          accountId: cleanArgs.account_id,
+          message: cleanArgs.message,
+          messagingType: 'MESSAGE_TAG',
+          messageTag: 'HUMAN_AGENT',
+        }),
+      });
+      const rText = await retry.text();
+      let rParsed;
+      try { rParsed = JSON.parse(rText); } catch { rParsed = {raw: rText}; }
+      if (retry.ok) return rParsed;
+    }
+    const err = new Error(errText);
+    /** @type {any} */ (err).statusCode = resp.status >= 400 && resp.status < 500 ? resp.status : 502;
+    throw err;
+  }
+  return parsed;
+}
+
   try {
-    const data = await callZernioMcp(tool, cleanArgs);
+    const data = tool === 'messages_send_inbox_message'
+      ? await sendInboxMessageRest(/** @type {any} */ (cleanArgs))
+      : await callZernioMcp(tool, cleanArgs);
     res.status(200).json({ok: true, data});
   } catch (err) {
     const code = Number(/** @type {any} */ (err)?.statusCode) || 502;
