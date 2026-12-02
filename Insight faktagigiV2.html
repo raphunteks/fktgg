@@ -228,6 +228,11 @@ nav.tabs::-webkit-scrollbar{display:none}
 .auto-tog input{margin:0;accent-color:var(--mint)}
 .auto-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .auto-row select{max-width:100%}
+.auto-models{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.auto-mfield{display:grid;gap:4px;min-width:0}
+.auto-mfield label{font-size:11.5px;font-weight:700;color:var(--muted)}
+.auto-mfield select{width:100%;max-width:100%;min-width:0}
+@media (max-width:860px){.auto-models{grid-template-columns:1fr}}
 .cat-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
 .cat-chip{all:unset;box-sizing:border-box;cursor:pointer;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:12px;font-weight:700;color:var(--muted)}
 .cat-chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
@@ -398,14 +403,39 @@ nav.tabs::-webkit-scrollbar{display:none}
             <span class="pill" id="auto-badge"><span class="dot"></span>Memuat…</span>
           </div>
           <div class="controls">
-            <select id="auto-model" aria-label="Model AI 9Router">
-              <option value="bemfkgumi-combos">bemfkgumi-combos (Vision Combo)</option>
-              <option value="axyz-combos">axyz-combos (Vision Combo)</option>
-              <option value="hermes-combos">hermes-combos (Vision Combo)</option>
-              <option value="gc/gemini-2.5-flash">gc/gemini-2.5-flash (Vision Cepat)</option>
-              <option value="gemini/gemini-3-flash-preview">gemini/gemini-3-flash-preview (Vision Cepat)</option>
-            </select>
             <button class="btn" id="auto-backfill" type="button">Balas Semua Belum Dibalas</button>
+          </div>
+        </div>
+        <div class="auto-models">
+          <div class="auto-mfield">
+            <label for="auto-model">Model Utama</label>
+            <select id="auto-model" aria-label="Model Utama 9Router">
+              <option value="bemfkgumi-combos">bemfkgumi-combos (Vision)</option>
+              <option value="hermes-combos">hermes-combos (Vision)</option>
+              <option value="axyz-combos">axyz-combos (Vision)</option>
+              <option value="gc/gemini-2.5-flash">gc/gemini-2.5-flash</option>
+              <option value="gemini/gemini-3-flash-preview">gemini-3-flash-preview</option>
+            </select>
+          </div>
+          <div class="auto-mfield">
+            <label for="auto-fb1">Fallback 1</label>
+            <select id="auto-fb1" aria-label="Model Fallback 1 9Router">
+              <option value="hermes-combos">hermes-combos (Vision)</option>
+              <option value="bemfkgumi-combos">bemfkgumi-combos (Vision)</option>
+              <option value="axyz-combos">axyz-combos (Vision)</option>
+              <option value="gc/gemini-2.5-flash">gc/gemini-2.5-flash</option>
+              <option value="gemini/gemini-3-flash-preview">gemini-3-flash-preview</option>
+            </select>
+          </div>
+          <div class="auto-mfield">
+            <label for="auto-fb2">Fallback 2</label>
+            <select id="auto-fb2" aria-label="Model Fallback 2 9Router">
+              <option value="axyz-combos">axyz-combos (Vision)</option>
+              <option value="gc/gemini-2.5-flash">gc/gemini-2.5-flash</option>
+              <option value="gemini/gemini-3-flash-preview">gemini-3-flash-preview</option>
+              <option value="hermes-combos">hermes-combos (Vision)</option>
+              <option value="bemfkgumi-combos">bemfkgumi-combos (Vision)</option>
+            </select>
           </div>
         </div>
         <div class="auto-toggles">
@@ -1235,6 +1265,8 @@ nav.tabs::-webkit-scrollbar{display:none}
       /** @type {HTMLInputElement} */ ($("t-xray-rev")).checked = Boolean(s.xray_review_queue);
       /** @type {HTMLInputElement} */ ($("t-ocr")).checked = Boolean(s.ocr_enricher);
       if (s.model) /** @type {HTMLSelectElement} */ ($("auto-model")).value = s.model;
+      if (s.fallback_1) /** @type {HTMLSelectElement} */ ($("auto-fb1")).value = s.fallback_1;
+      if (s.fallback_2) /** @type {HTMLSelectElement} */ ($("auto-fb2")).value = s.fallback_2;
 
       const badge = $("auto-badge");
       badge.className = "pill " + (s.autopilot_primary ? "" : "flat");
@@ -1246,9 +1278,10 @@ nav.tabs::-webkit-scrollbar{display:none}
       bfBtn.disabled = Boolean(bf.running);
       bfBtn.textContent = bf.running ? `Membalas ${bf.processed}/${bf.totalCandidates || "?"}…` : "Balas Semua Belum Dibalas";
 
+      const chainTxt = [s.model || "bemfkgumi-combos", s.fallback_1 || "hermes-combos", s.fallback_2 || "axyz-combos"].join(" → ");
       $("auto-info").textContent = bf.running
         ? `Sedang membalas ${bf.lastItem || "…"} · Terkirim ${bf.sent}, Review ${bf.review}, Lewati ${bf.skipped}, Gagal ${bf.errors}`
-        : `Terkirim AI: ${st.sent || 0} · Antrean Review: ${st.review || 0} · Dilewati (emoji/tag): ${st.skipped || 0} · Model aktif: ${s.model || "bemfkgumi-combos"}`;
+        : `Terkirim AI: ${st.sent || 0} · Antrean Review: ${st.review || 0} · Dilewati (emoji/tag): ${st.skipped || 0} · Rantai model: ${chainTxt}`;
 
       const revWrap = $("auto-review-wrap");
       const rq = Array.isArray(data.reviewQueue) ? data.reviewQueue : [];
@@ -1303,6 +1336,8 @@ nav.tabs::-webkit-scrollbar{display:none}
           xray_review_queue: /** @type {HTMLInputElement} */ ($("t-xray-rev")).checked,
           ocr_enricher: /** @type {HTMLInputElement} */ ($("t-ocr")).checked,
           model: /** @type {HTMLSelectElement} */ ($("auto-model")).value,
+          fallback_1: /** @type {HTMLSelectElement} */ ($("auto-fb1")).value,
+          fallback_2: /** @type {HTMLSelectElement} */ ($("auto-fb2")).value,
         },
       }, activePin);
       await loadAutopilotStatus();
@@ -1511,7 +1546,7 @@ nav.tabs::-webkit-scrollbar{display:none}
   });
   $("c-refresh").addEventListener("click", () => { loadAutopilotStatus(); loadCommPosts(); });
   ["c-plat", "c-sort", "c-only"].forEach((id) => $(id).addEventListener("change", renderCommPosts));
-  ["t-primary", "t-subreply", "t-xray-auto", "t-xray-rev", "t-ocr", "auto-model"].forEach((id) => {
+  ["t-primary", "t-subreply", "t-xray-auto", "t-xray-rev", "t-ocr", "auto-model", "auto-fb1", "auto-fb2"].forEach((id) => {
     $(id).addEventListener("change", saveAutopilotSettings);
   });
 

@@ -30,6 +30,8 @@ const DEFAULT_SETTINGS = {
   xray_review_queue: true,   // Sub-Opsi B1: Simpan antrean Review 1-Klik / audit rontgen (DEFAULT ON)
   ocr_enricher: true,        // Jalankan tesseract_ocr_tool.py lokal sebagai enricher teks gambar (DEFAULT ON)
   model: process.env.NINE_ROUTER_MODEL || 'bemfkgumi-combos',
+  fallback_1: process.env.NINE_ROUTER_FALLBACK_1 || 'hermes-combos',
+  fallback_2: process.env.NINE_ROUTER_FALLBACK_2 || 'axyz-combos',
 };
 
 /** @type {any} */
@@ -93,6 +95,8 @@ export function getSettings() {
     xray_review_queue: map.xray_review_queue !== 'false',
     ocr_enricher: map.ocr_enricher !== 'false',
     model: map.model || DEFAULT_SETTINGS.model,
+    fallback_1: map.fallback_1 || DEFAULT_SETTINGS.fallback_1,
+    fallback_2: map.fallback_2 || DEFAULT_SETTINGS.fallback_2,
   };
 }
 
@@ -104,9 +108,10 @@ export function updateSettings(patch) {
   for (const k of boolKeys) {
     if (typeof patch[k] === 'boolean') up.run(k, String(patch[k]));
   }
-  if (typeof patch.model === 'string' && patch.model.trim()) {
-    const cleanModel = patch.model.trim().slice(0, 120);
-    up.run('model', cleanModel);
+  for (const mk of ['model', 'fallback_1', 'fallback_2']) {
+    if (typeof patch[mk] === 'string' && patch[mk].trim()) {
+      up.run(mk, patch[mk].trim().slice(0, 120));
+    }
   }
   return getSettings();
 }
@@ -239,12 +244,9 @@ export async function generateAiReply(ctx) {
   const primaryModel = ctx.model || settings.model || DEFAULT_SETTINGS.model;
   const fallbackChain = [...new Set([
     primaryModel,
-    'bemfkgumi-combos',
-    'gc/gemini-2.5-flash',
-    'hermes-combos',
-    'axyz-combos',
-    'gemini/gemini-3-flash-preview',
-  ])];
+    settings.fallback_1 || DEFAULT_SETTINGS.fallback_1,
+    settings.fallback_2 || DEFAULT_SETTINGS.fallback_2,
+  ].filter(Boolean))];
 
   let dataUri = '';
   let ocrText = '';

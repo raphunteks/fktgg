@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 // @ts-check
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import {spawn} from 'node:child_process';
@@ -147,13 +148,24 @@ try {
     console.log('PASS: /api/autopilot defaults verified (primary=ON, subreply=OFF, xray_auto=ON, xray_review=ON)');
   }
 
+  const whBody = JSON.stringify({event: 'webhook.test'});
+  let whSecret = process.env.ZERNIO_WEBHOOK_SECRET || '';
+  if (!whSecret && fs.existsSync(path.join(ROOT, '.env.local'))) {
+    const sm = fs.readFileSync(path.join(ROOT, '.env.local'), 'utf8').match(/^\s*ZERNIO_WEBHOOK_SECRET\s*=\s*(.+)\s*$/m);
+    if (sm) whSecret = sm[1].trim().replace(/^["']|["']$/g, '');
+  }
+  /** @type {Record<string, string>} */
+  const whHeaders = {'Content-Type': 'application/json'};
+  if (whSecret) {
+    whHeaders['x-zernio-signature'] = 'sha256=' + crypto.createHmac('sha256', whSecret).update(whBody).digest('hex');
+  }
   const whPing = await fetch(`${BASE}/api/webhook/zernio`, {
     method: 'POST',
-    headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({event: 'webhook.test'}),
+    headers: whHeaders,
+    body: whBody,
   });
   if (!whPing.ok) fail(`/api/webhook/zernio ping failed (${whPing.status})`);
-  else console.log('PASS: /api/webhook/zernio ping OK (200)');
+  else console.log('PASS: /api/webhook/zernio HMAC-signed ping OK (200)');
 
   const draftResp = await fetch(`${BASE}/api/autopilot`, {
     method: 'POST',
@@ -264,6 +276,8 @@ try {
         await page.click('#c-posts button.cpost >> nth=0');
         await page.waitForSelector('.comm-thread .citem', {timeout: 20000});
         await page.waitForSelector('#auto-panel #auto-model', {timeout: 10000});
+        await page.waitForSelector('#auto-panel #auto-fb1', {timeout: 10000});
+        await page.waitForSelector('#auto-panel #auto-fb2', {timeout: 10000});
         await page.waitForSelector('.cat-bar .cat-chip', {timeout: 10000});
         const aiBtnCount = await page.locator('#c-detail button.ai-draft-btn').count();
         if (aiBtnCount === 0) fail(`[${vp.name}:komentar] Missing Draft AI buttons`);
