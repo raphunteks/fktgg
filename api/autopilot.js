@@ -4,14 +4,16 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {execFile} from 'node:child_process';
+import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
-import {DatabaseSync} from 'node:sqlite';
 import {fetchAndNormalizeImage} from './media.js';
 import {callZernioMcp, verifyAdminPin} from './zernio.js';
 
+const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DB_PATH = process.env.AUTOPILOT_DB_PATH || path.join(ROOT, 'data', 'autopilot.db');
 const OCR_SCRIPT = path.join(ROOT, 'tesseract_ocr_tool.py');
+const DEFAULT_VPS_ORIGIN = 'https://insightfaktagigi.dentsweb.my.id';
 
 export const MODEL_OPTIONS = [
   {id: 'bemfkgumi-combos', label: 'bemfkgumi-combos (Vision Combo)', vision: true},
@@ -30,12 +32,13 @@ const DEFAULT_SETTINGS = {
   model: process.env.NINE_ROUTER_MODEL || 'bemfkgumi-combos',
 };
 
-/** @type {DatabaseSync | null} */
+/** @type {any} */
 let _db = null;
 
-/** @returns {DatabaseSync} */
+/** @returns {any} */
 export function getDb() {
   if (_db) return _db;
+  const {DatabaseSync} = require('node:sqlite');
   fs.mkdirSync(path.dirname(DB_PATH), {recursive: true});
   const db = new DatabaseSync(DB_PATH);
   db.exec(`
@@ -731,6 +734,7 @@ export async function webhookHandler(req, res) {
 
 /**
  * Admin PIN-protected Autopilot API (`GET` / `POST /api/autopilot`).
+ * On Vercel serverless (read-only FS, no persistent SQLite), transparently proxies to the 24/7 VPS.
  * @param {any} req
  * @param {any} res
  */
@@ -740,6 +744,33 @@ export default async function handler(req, res) {
   res.setHeader('Referrer-Policy', 'no-referrer');
 
   if (!verifyAdminPin(req, res)) return;
+
+  // On Vercel serverless, forward directly to the persistent 24/7 VPS Autopilot backend
+  if (process.env.VERCEL === '1' || process.env.VPS_AUTOPILOT_URL) {
+    const vpsBase = String(process.env.VPS_AUTOPILOT_URL || DEFAULT_VPS_ORIGIN).replace(/\/+$/, '');
+    try {
+      const rawBody = req.method === 'POST'
+        ? (typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {}))
+        : undefined;
+      const upstream = await fetch(`${vpsBase}/api/autopilot`, {
+        method: req.method || 'GET',
+        signal: AbortSignal.timeout(45000),
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-pin': String(req.headers?.['x-admin-pin'] || ''),
+        },
+        body: rawBody,
+      });
+      const text = await upstream.text();
+      let parsed;
+      try { parsed = JSON.parse(text); } catch { parsed = {error: text.slice(0, 200) || `VPS HTTP ${upstream.status}`}; }
+      res.status(upstream.status).json(parsed);
+      return;
+    } catch (err) {
+      res.status(502).json({error: `Gagal menghubungkan Vercel ke VPS Autopilot: ${err instanceof Error ? err.message : String(err)}`});
+      return;
+    }
+  }
 
   const db = getDb();
 
