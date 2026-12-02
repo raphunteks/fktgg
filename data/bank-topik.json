@@ -590,10 +590,11 @@
       "vo": true,
       "video": true,
       "cover": true,
-      "jadwal": false,
+      "jadwal": true,
       "tayang": false
     },
-    "fyp": {}
+    "fyp": {},
+    "zernioPostId": "6b0fa4d95a2bb9465b32d650"
   },
   {
     "id": "ep-19",

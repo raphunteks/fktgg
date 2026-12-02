@@ -354,6 +354,7 @@ nav.tabs::-webkit-scrollbar{display:none}
         <button type="button" data-range="30" aria-pressed="true">30 hari</button>
         <button type="button" data-range="90" aria-pressed="false">90 hari</button>
       </div>
+      <button class="btn ghost" id="theme-toggle" type="button" aria-label="Ganti tema terang atau gelap" title="Ganti cepat Light / Dark">Gelap / Terang</button>
       <select id="theme-sel" aria-label="Pilih tema warna">
         <option value="auto">Tema: Default</option>
         <option value="dark">Teal Gelap</option>
@@ -764,6 +765,17 @@ nav.tabs::-webkit-scrollbar{display:none}
   const STORAGE_KEY = "faktagigi_plan_v2_state";
   const THEME_KEY = "faktagigi_theme_v2";
   const $ = /** @type {(id: string) => any} */ ((id) => document.getElementById(id));
+  function isCurrentlyDark() {
+    const dt = document.documentElement.getAttribute("data-theme");
+    if (dt === "dark" || dt === "slate") return true;
+    if (dt === "light" || dt === "warm") return false;
+    return window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+  }
+  function syncThemeBtn() {
+    const btn = $("theme-toggle");
+    if (!btn) return;
+    btn.textContent = isCurrentlyDark() ? "Mode Terang" : "Mode Gelap";
+  }
   function applyTheme(mode) {
     const val = ["auto", "dark", "light", "warm", "slate"].includes(mode) ? mode : "auto";
     if (val === "auto") document.documentElement.removeAttribute("data-theme");
@@ -771,11 +783,17 @@ nav.tabs::-webkit-scrollbar{display:none}
     try { localStorage.setItem(THEME_KEY, val); } catch {}
     const sel = /** @type {HTMLSelectElement | null} */ ($("theme-sel"));
     if (sel && sel.value !== val) sel.value = val;
+    syncThemeBtn();
   }
   try { applyTheme(localStorage.getItem(THEME_KEY) || "auto"); } catch {}
   if ($("theme-sel")) {
     $("theme-sel").addEventListener("change", () => {
       applyTheme(/** @type {HTMLSelectElement} */ ($("theme-sel")).value);
+    });
+  }
+  if ($("theme-toggle")) {
+    $("theme-toggle").addEventListener("click", () => {
+      applyTheme(isCurrentlyDark() ? "light" : "dark");
     });
   }
   const fmt = (n) => (n == null || isNaN(n)) ? "—" : new Intl.NumberFormat("id-ID", { notation: n >= 10000 ? "compact" : "standard", maximumFractionDigits: 1 }).format(n);
