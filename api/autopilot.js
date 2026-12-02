@@ -8,6 +8,7 @@ import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
 import {fetchAndNormalizeImage} from './media.js';
 import {callZernioMcp, verifyAdminPin} from './zernio.js';
+import {DISCORD_COLORS, isDiscordConfigured, sendDiscordEmbed} from './discord.js';
 
 const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -52,6 +53,12 @@ function getDefaultSettings() {
     xray_autopilot: true,      // Sub-Opsi B2: Auto-balas foto rontgen dgn guardrail klinis ketat (DEFAULT ON)
     xray_review_queue: true,   // Sub-Opsi B1: Simpan antrean Review 1-Klik / audit rontgen (DEFAULT ON)
     ocr_enricher: true,        // Jalankan tesseract_ocr_tool.py lokal sebagai enricher teks gambar (DEFAULT ON)
+    discord_enabled: true,     // Master ON/OFF Notifikasi Discord Realtime (DEFAULT ON)
+    discord_new_comment: true, // Notif komentar baru IG & TikTok
+    discord_dm: true,          // Notif chat DM baru IG & TikTok
+    discord_ai_reply: true,    // Notif balasan AI terkirim / review / error
+    discord_post_events: true, // Notif video tayang / gagal tayang / akun terputus
+    discord_red_flag: true,    // Alert khusus tanda bahaya klinis & foto rontgen
     model: primary,
     fallback_1: fb1,
     fallback_2: fb2,
@@ -129,6 +136,12 @@ export function getSettings() {
     xray_autopilot: map.xray_autopilot !== 'false',
     xray_review_queue: map.xray_review_queue !== 'false',
     ocr_enricher: map.ocr_enricher !== 'false',
+    discord_enabled: map.discord_enabled !== 'false',
+    discord_new_comment: map.discord_new_comment !== 'false',
+    discord_dm: map.discord_dm !== 'false',
+    discord_ai_reply: map.discord_ai_reply !== 'false',
+    discord_post_events: map.discord_post_events !== 'false',
+    discord_red_flag: map.discord_red_flag !== 'false',
     model: map.model || defs.model,
     fallback_1: map.fallback_1 || defs.fallback_1,
     fallback_2: map.fallback_2 || defs.fallback_2,
@@ -139,7 +152,12 @@ export function getSettings() {
 export function updateSettings(patch) {
   const db = getDb();
   const up = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value');
-  const boolKeys = ['autopilot_primary', 'autopilot_subreply', 'auto_love_primary', 'xray_autopilot', 'xray_review_queue', 'ocr_enricher'];
+  const boolKeys = [
+    'autopilot_primary', 'autopilot_subreply', 'auto_love_primary',
+    'xray_autopilot', 'xray_review_queue', 'ocr_enricher',
+    'discord_enabled', 'discord_new_comment', 'discord_dm',
+    'discord_ai_reply', 'discord_post_events', 'discord_red_flag',
+  ];
   for (const k of boolKeys) {
     if (typeof patch[k] === 'boolean') up.run(k, String(patch[k]));
   }
@@ -604,13 +622,15 @@ export async function processCommentAutopilot(item) {
   }
 
   // Auto-Love primary comment (non-blocking; works on TikTok Business and IG Facebook Login)
+  let loveOutcome = 'off';
   if (item.commentKind === 'primary' && settings.auto_love_primary) {
-    await likePrimaryComment({
+    const lr = await likePrimaryComment({
       postId: item.postId,
       accountId: item.accountId,
       commentId: item.commentId,
       platform: item.platform,
-    }).catch(() => {});
+    }).catch(() => ({action: 'error'}));
+    loveOutcome = lr.action || 'error';
   }
 
   // Respect primary vs subreply toggles
@@ -662,6 +682,18 @@ export async function processCommentAutopilot(item) {
         item.parentCommentId || null, category, item.author, item.commentText, item.imageUrl || null,
         '', msgToSend, 'cta-emote-fast', 'sent', null, now, sentAt,
       );
+      if (settings.discord_enabled && settings.discord_ai_reply) {
+        sendDiscordEmbed({
+          title: `Balasan CTA Otomatis Terkirim (${item.platform.toUpperCase()})`,
+          color: DISCORD_COLORS.ai_reply_sent,
+          fields: [
+            {name: 'Pengirim', value: `@${item.author || 'user'} (${item.commentKind})`, inline: true},
+            {name: 'Kategori', value: 'Emote/Tag · Auto-Love: ' + loveOutcome, inline: true},
+            {name: 'Komentar', value: item.commentText || '(emote)'},
+            {name: 'Balasan Terkirim', value: msgToSend},
+          ],
+        }).catch(() => {});
+      }
       return {action: 'sent', category, reply: msgToSend, modelUsed: 'cta-emote-fast'};
     } catch (err) {
       const errMsg = err instanceof Error ? err.message : String(err);
@@ -699,6 +731,18 @@ export async function processCommentAutopilot(item) {
         item.parentCommentId || null, category, item.author, item.commentText, item.imageUrl || null,
         ai.ocrText, ai.reply, ai.modelUsed, 'review', null, now, null,
       );
+      if (settings.discord_enabled && (settings.discord_ai_reply || settings.discord_red_flag)) {
+        sendDiscordEmbed({
+          title: `Antrean Review 1-Klik (${item.platform.toUpperCase()})`,
+          color: DISCORD_COLORS.ai_review,
+          fields: [
+            {name: 'Pengirim', value: `@${item.author || 'user'}`, inline: true},
+            {name: 'Kategori', value: category, inline: true},
+            {name: 'Komentar', value: item.commentText || '(foto rontgen)'},
+            {name: 'Draft AI (Menunggu Approve)', value: ai.reply},
+          ],
+        }).catch(() => {});
+      }
       return {action: 'queued_review', category, reply: ai.reply, modelUsed: ai.modelUsed};
     }
 
@@ -724,6 +768,19 @@ export async function processCommentAutopilot(item) {
       item.parentCommentId || null, category, item.author, item.commentText, item.imageUrl || null,
       ai.ocrText, messageToSend, ai.modelUsed, 'sent', null, now, sentAt,
     );
+    if (settings.discord_enabled && settings.discord_ai_reply) {
+      sendDiscordEmbed({
+        title: `Balasan AI Terkirim (${item.platform.toUpperCase()})`,
+        color: isXray ? DISCORD_COLORS.ai_review : DISCORD_COLORS.ai_reply_sent,
+        fields: [
+          {name: 'Pengirim', value: `@${item.author || 'user'} (${item.commentKind})`, inline: true},
+          {name: 'Kategori & Model', value: `${category} · ${ai.modelUsed}${ai.usedVision ? ' (Vision)' : ''}`, inline: true},
+          {name: 'Auto-Love', value: loveOutcome, inline: true},
+          {name: 'Komentar Asli', value: item.commentText || '(lampiran gambar)'},
+          {name: 'Balasan AI', value: messageToSend},
+        ],
+      }).catch(() => {});
+    }
     return {action: 'sent', category, reply: messageToSend, modelUsed: ai.modelUsed};
   } catch (err) {
     const errMsg = err instanceof Error ? err.message : String(err);
@@ -732,6 +789,16 @@ export async function processCommentAutopilot(item) {
       item.parentCommentId || null, category, item.author, item.commentText, item.imageUrl || null,
       '', '', '', 'error', errMsg.slice(0, 300), now, null,
     );
+    if (settings.discord_enabled && settings.discord_ai_reply) {
+      sendDiscordEmbed({
+        title: `Gagal Balas AI (${item.platform.toUpperCase()})`,
+        color: DISCORD_COLORS.alert_error,
+        fields: [
+          {name: 'Pengirim', value: `@${item.author || 'user'}`, inline: true},
+          {name: 'Error', value: errMsg.slice(0, 400)},
+        ],
+      }).catch(() => {});
+    }
     return {action: 'error', category, error: errMsg};
   }
 }
@@ -925,6 +992,60 @@ export async function webhookHandler(req, res) {
   }
 
   const d = payload.data || payload;
+  const settings = getSettings();
+
+  // 1. DM / Chat Masuk (message.received)
+  if (event === 'message.received' || event === 'inbox.message.received') {
+    res.status(200).json({ok: true, received: true, event});
+    const msg = d.message || d;
+    const sender = d.sender || msg.sender || {};
+    const senderName = String(sender.username || sender.name || d.from?.username || 'pengguna');
+    const isOutbound = Boolean(msg.direction === 'outbound' || msg.isFromOwner || /faktagigi/i.test(senderName));
+    if (!isOutbound && settings.discord_enabled && settings.discord_dm) {
+      const plat = String(d.platform || msg.platform || 'instagram').toUpperCase();
+      const text = String(msg.text || msg.body || msg.content || '(lampiran media/stiker)');
+      sendDiscordEmbed({
+        title: `Chat DM Baru (${plat})`,
+        color: DISCORD_COLORS.dm_received,
+        fields: [
+          {name: 'Pengirim', value: `@${senderName}`, inline: true},
+          {name: 'Platform', value: plat, inline: true},
+          {name: 'Isi Pesan DM', value: text},
+        ],
+      }).catch(() => {});
+    }
+    return;
+  }
+
+  // 2. Video Tayang / Gagal Tayang / Akun Putus
+  if (event === 'post.published' || event === 'post.failed' || event === 'post.partial' || event === 'account.disconnected') {
+    res.status(200).json({ok: true, received: true, event});
+    if (settings.discord_enabled && settings.discord_post_events) {
+      const isErr = event !== 'post.published';
+      const titleMap = {
+        'post.published': 'Video Berhasil Tayang',
+        'post.failed': 'ALERT: Jadwal Video Gagal Tayang',
+        'post.partial': 'ALERT: Video Sebagian Gagal Tayang',
+        'account.disconnected': 'ALERT: Akun Sosial Media Terputus',
+      };
+      const postObj = d.post || d;
+      const platUrl = String(postObj.platformPostUrl || postObj.url || d.platforms?.[0]?.platformPostUrl || '');
+      sendDiscordEmbed({
+        title: titleMap[event] || event,
+        description: String(postObj.title || postObj.content || d.reason || d.error || '').slice(0, 320),
+        color: isErr ? DISCORD_COLORS.alert_error : DISCORD_COLORS.post_published,
+        url: platUrl,
+        fields: [
+          {name: 'Event', value: event, inline: true},
+          ...(d.platform ? [{name: 'Platform', value: String(d.platform).toUpperCase(), inline: true}] : []),
+          ...(d.error || d.errorMessage ? [{name: 'Detail Error', value: String(d.error || d.errorMessage).slice(0, 350)}] : []),
+        ],
+      }).catch(() => {});
+    }
+    return;
+  }
+
+  // 3. Komentar Baru (comment.received)
   const comment = d.comment || d;
   const post = d.post || {};
   const commentId = String(comment.id || comment.commentId || d.commentId || '');
@@ -936,11 +1057,31 @@ export async function webhookHandler(req, res) {
   const parentId = comment.parentId || comment.parentCommentId || d.parentCommentId || null;
   const imageUrl = comment.attachment?.imageUrl || comment.imageUrl || d.imageUrl || null;
 
-  // Respond 200 immediately so Zernio never times out, then process asynchronously with human jitter
+  // Respond 200 immediately so Zernio never times out, then notify Discord + process asynchronously with human jitter
   res.status(200).json({ok: true, received: true, event, commentId});
 
   if (!commentId || !postId || !accountId) return;
   if (/faktagigi/i.test(author) || comment.from?.isOwner) return;
+
+  const isRedFlag = /\b(demam|bengkak\s*(parah|gede|besar|pipi|leher)|susah\s*(telan|nelan|buka\s*mulut)|darah\s*(terus|ga\s*berhenti|tidak\s*berhenti)|nyeri\s*(parah|hebat|ga\s*bisa\s*tidur|tidak\s*bisa\s*tidur)|nanah|dry\s*socket)\b/i.test(message);
+  const cat = classifyComment({message, imageUrl: imageUrl ? String(imageUrl) : null, kind: parentId ? 'subreply' : 'primary'});
+
+  if (settings.discord_enabled && (settings.discord_new_comment || (settings.discord_red_flag && (isRedFlag || cat === 'rontgen')))) {
+    const platUpper = platform.toUpperCase();
+    sendDiscordEmbed({
+      title: isRedFlag
+        ? `ALERT KLINIS: Komentar Akut (${platUpper})`
+        : cat === 'rontgen'
+          ? `Komentar + Foto Rontgen Baru (${platUpper})`
+          : `Komentar Baru (${platUpper})`,
+      color: isRedFlag ? DISCORD_COLORS.red_flag : cat === 'rontgen' ? DISCORD_COLORS.ai_review : DISCORD_COLORS.new_comment,
+      fields: [
+        {name: 'Pengirim', value: `@${author || 'user'} (${parentId ? 'Pereply' : 'Utama'})`, inline: true},
+        {name: 'Kategori', value: isRedFlag ? 'Tanda Bahaya / Akut' : cat, inline: true},
+        {name: 'Isi Komentar', value: message || '(hanya melampirkan foto)'},
+      ],
+    }).catch(() => {});
+  }
 
   const delayMs = 20000 + Math.floor(Math.random() * 25000);
   setTimeout(() => {
@@ -1028,6 +1169,7 @@ export default async function handler(req, res) {
       settings,
       models: getConfiguredModels(),
       visionModelsCount: parseModelList(process.env.NINE_ROUTER_VISION_MODELS).length,
+      discordConfigured: isDiscordConfigured(),
       stats: {...stats, liked: likedRow?.n || 0},
       backfill: backfillState,
       loveAll: loveState,
@@ -1125,6 +1267,20 @@ export default async function handler(req, res) {
       db.prepare('UPDATE replies_log SET status=?, error_msg=? WHERE comment_id=?')
         .run('skipped', 'Dilewati admin', commentId);
       res.status(200).json({ok: true, comment_id: commentId});
+      return;
+    }
+
+    if (action === 'test_discord') {
+      const r = await sendDiscordEmbed({
+        title: 'Tes Koneksi Notifikasi Realtime Aktif',
+        description: 'Dashboard FaktaGigi.id + Autopilot 24/7 sudah terhubung ke channel Discord ini. Notifikasi komentar baru, DM IG/TikTok, balasan AI, video tayang/gagal, dan alert klinis siap dikirim otomatis.',
+        color: DISCORD_COLORS.ai_reply_sent,
+        fields: [
+          {name: 'Status', value: 'ONLINE 24/7', inline: true},
+          {name: 'Platform', value: 'Instagram + TikTok', inline: true},
+        ],
+      });
+      res.status(r.ok ? 200 : 502).json(r);
       return;
     }
 

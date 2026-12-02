@@ -429,6 +429,21 @@ nav.tabs::-webkit-scrollbar{display:none}
           <label class="auto-tog"><input type="checkbox" id="t-xray-rev" checked> Antrean Review 1-Klik</label>
           <label class="auto-tog"><input type="checkbox" id="t-ocr" checked> Tesseract OCR</label>
         </div>
+        <div class="auto-head" style="border-top:1px solid var(--line);padding-top:10px">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+            <b style="font-size:13px">Notifikasi Discord Realtime</b>
+            <span class="pill flat" id="dc-badge"><span class="dot"></span>Memuat…</span>
+          </div>
+          <button class="btn ghost" id="dc-test" type="button" style="padding:5px 12px;font-size:12px;min-height:34px">Tes Discord</button>
+        </div>
+        <div class="auto-toggles">
+          <label class="auto-tog"><input type="checkbox" id="t-dc-on" checked> Discord Aktif</label>
+          <label class="auto-tog"><input type="checkbox" id="t-dc-comm" checked> Komentar Baru</label>
+          <label class="auto-tog"><input type="checkbox" id="t-dc-dm" checked> Chat DM IG/TikTok</label>
+          <label class="auto-tog"><input type="checkbox" id="t-dc-ai" checked> Balasan AI</label>
+          <label class="auto-tog"><input type="checkbox" id="t-dc-post" checked> Video Tayang/Gagal</label>
+          <label class="auto-tog"><input type="checkbox" id="t-dc-red" checked> Alert Klinis/Rontgen</label>
+        </div>
         <div class="note" id="auto-info" style="margin:0">Menghubungkan ke server Autopilot…</div>
         <div id="auto-review-wrap" hidden></div>
       </div>
@@ -1255,6 +1270,18 @@ nav.tabs::-webkit-scrollbar{display:none}
       /** @type {HTMLInputElement} */ ($("t-xray-auto")).checked = Boolean(s.xray_autopilot);
       /** @type {HTMLInputElement} */ ($("t-xray-rev")).checked = Boolean(s.xray_review_queue);
       /** @type {HTMLInputElement} */ ($("t-ocr")).checked = Boolean(s.ocr_enricher);
+      /** @type {HTMLInputElement} */ ($("t-dc-on")).checked = Boolean(s.discord_enabled);
+      /** @type {HTMLInputElement} */ ($("t-dc-comm")).checked = Boolean(s.discord_new_comment);
+      /** @type {HTMLInputElement} */ ($("t-dc-dm")).checked = Boolean(s.discord_dm);
+      /** @type {HTMLInputElement} */ ($("t-dc-ai")).checked = Boolean(s.discord_ai_reply);
+      /** @type {HTMLInputElement} */ ($("t-dc-post")).checked = Boolean(s.discord_post_events);
+      /** @type {HTMLInputElement} */ ($("t-dc-red")).checked = Boolean(s.discord_red_flag);
+      const dcBadge = $("dc-badge");
+      if (dcBadge) {
+        const dcOk = Boolean(data.discordConfigured) && Boolean(s.discord_enabled);
+        dcBadge.className = "pill " + (dcOk ? "" : "flat");
+        dcBadge.innerHTML = `<span class="dot"></span>${data.discordConfigured ? (s.discord_enabled ? "Discord ON" : "Discord OFF") : "Belum di .env"}`;
+      }
       const models = Array.isArray(data.models) ? data.models : [];
       const optHtml = models.length
         ? models.map((/** @type {any} */ m) => `<option value="${esc(m.id)}">${esc(m.label || m.id)}</option>`).join("")
@@ -1343,6 +1370,12 @@ nav.tabs::-webkit-scrollbar{display:none}
           xray_autopilot: /** @type {HTMLInputElement} */ ($("t-xray-auto")).checked,
           xray_review_queue: /** @type {HTMLInputElement} */ ($("t-xray-rev")).checked,
           ocr_enricher: /** @type {HTMLInputElement} */ ($("t-ocr")).checked,
+          discord_enabled: /** @type {HTMLInputElement} */ ($("t-dc-on")).checked,
+          discord_new_comment: /** @type {HTMLInputElement} */ ($("t-dc-comm")).checked,
+          discord_dm: /** @type {HTMLInputElement} */ ($("t-dc-dm")).checked,
+          discord_ai_reply: /** @type {HTMLInputElement} */ ($("t-dc-ai")).checked,
+          discord_post_events: /** @type {HTMLInputElement} */ ($("t-dc-post")).checked,
+          discord_red_flag: /** @type {HTMLInputElement} */ ($("t-dc-red")).checked,
           model: /** @type {HTMLSelectElement} */ ($("auto-model")).value,
           fallback_1: /** @type {HTMLSelectElement} */ ($("auto-fb1")).value,
           fallback_2: /** @type {HTMLSelectElement} */ ($("auto-fb2")).value,
@@ -1561,8 +1594,28 @@ nav.tabs::-webkit-scrollbar{display:none}
   });
   $("c-refresh").addEventListener("click", () => { loadAutopilotStatus(); loadCommPosts(); });
   ["c-plat", "c-sort", "c-only"].forEach((id) => $(id).addEventListener("change", renderCommPosts));
-  ["t-primary", "t-love", "t-subreply", "t-xray-auto", "t-xray-rev", "t-ocr", "auto-model", "auto-fb1", "auto-fb2"].forEach((id) => {
+  [
+    "t-primary", "t-love", "t-subreply", "t-xray-auto", "t-xray-rev", "t-ocr",
+    "t-dc-on", "t-dc-comm", "t-dc-dm", "t-dc-ai", "t-dc-post", "t-dc-red",
+    "auto-model", "auto-fb1", "auto-fb2",
+  ].forEach((id) => {
     $(id).addEventListener("change", saveAutopilotSettings);
+  });
+
+  $("dc-test").addEventListener("click", async () => {
+    if (!activePin) return;
+    const btn = /** @type {HTMLButtonElement} */ ($("dc-test"));
+    btn.disabled = true;
+    btn.textContent = "Mengirim…";
+    try {
+      const r = await callAutopilot("POST", { action: "test_discord" }, activePin);
+      $("auto-info").textContent = r.ok ? "Tes notifikasi Discord berhasil terkirim!" : ("Gagal tes Discord: " + (r.error || ""));
+    } catch (e) {
+      $("auto-info").textContent = "Gagal tes Discord: " + (e instanceof Error ? e.message : String(e));
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Tes Discord";
+    }
   });
 
   $("auto-love-all").addEventListener("click", async () => {
