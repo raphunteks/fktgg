@@ -20,7 +20,7 @@ Dokumen ini menjadi pedoman resmi dan terprogram langsung di `api/autopilot.js`.
 | **3. Keluhan / Pertanyaan (`keluhan_tanya`)** | Tanda tanya `?` atau kata kunci keluhan/tindakan gigi | Validasi singkat → 1 poin edukasi inti akurat → saran langkah aman / kontrol dokter gigi bila menetap + CTA wajib. | Auto ON |
 | **4. Cerita / Pengalaman (`cerita`)** | Sharing pengalaman pribadi / dukungan / apresiasi | Respons hangat & relevan terhadap ceritanya + 1 penguatan edukatif singkat + CTA wajib. | Auto ON |
 | **5. Pereply / Sub-komentar (`pereply`)** | Balasan di bawah komentar utama (mis. opini netizen lain) | Tanggapi sopan dengan konteks komentar utama + komentar pereply; luruskan lembut jika ada mitos/saran keliru tanpa menyerang + CTA wajib. | Auto OFF (Draft AI & balas manual tersedia per pereply) |
-| **6. Emoji / Tag Teman (`spam_tag`)** | Hanya emoji, tawa singkat (`wkwk`), atau mention tag teman | Otomatis **dilewati (`skipped`)** agar akun tidak terlihat seperti bot yang menguliahi semua komentar. | Auto Skip |
+| **6. Emoji / Tawa / Tag Teman (`spam_tag`)** | Hanya emoji (`😂😂😂`, `😭`), tawa singkat (`wkwk`), atau mention tag teman | **Tanpa edukasi** (agar tetap nyambung); langsung balas ramah singkat ajak follow dengan rotasi 5 variasi natural (`cta-emote-fast`, 0 token AI, 0 emoji) ditutup CTA wajib. | Auto ON (CTA Ringkas) |
 
 ## 3. Larangan Mutlak (Dijaga Prompt + Server-Side Filter)
 1. **NOL Emoji & Emotikon:** Dihapus paksa oleh regex Unicode server (`sanitizeReplyText`) — tidak ada emoji, stiker teks (`:)`, `^^`), maupun markdown (`**`, `` ` ``).

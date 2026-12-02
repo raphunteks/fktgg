@@ -142,6 +142,26 @@ export function updateSettings(patch) {
 
 export const MANDATORY_CTA = 'Jangan lupa follow faktagigi.id untuk konten edukasi selanjutnya kak.';
 
+const EMOTE_ONLY_OPENERS = [
+  'Makasih sudah mampir kak.',
+  'Makasih sudah nonton sampai habis kak.',
+  'Terima kasih sudah menyimak kak.',
+  'Mantap kak, makasih sudah mampir.',
+  'Salam sehat selalu kak, makasih sudah nonton.',
+];
+
+/**
+ * Deterministic varied short CTA reply for emote-only / laugh / tag-only primary comments (0 LLM cost, 0 emoji).
+ * @param {string} seed
+ */
+export function buildEmoteOnlyReply(seed) {
+  let h = 0;
+  const s = String(seed || '0');
+  for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+  const opener = EMOTE_ONLY_OPENERS[h % EMOTE_ONLY_OPENERS.length];
+  return `${opener} ${MANDATORY_CTA}`;
+}
+
 /**
  * Strip all Unicode emojis, emoticons, markdown & excess whitespace,
  * and guarantee the mandatory CTA appears cleanly once at the end.
@@ -473,14 +493,39 @@ export async function processCommentAutopilot(item) {
       sent_at=COALESCE(excluded.sent_at, replies_log.sent_at)
   `);
 
-  // Skip pure emoji / friend-tag comments automatically
+  // Emote-only / laugh / tag-only primary comments: reply with concise warm follow CTA (no awkward dental lecture, 0 LLM cost)
   if (category === 'spam_tag') {
-    upsert.run(
-      item.commentId, item.postId, item.accountId, item.platform, item.commentKind,
-      item.parentCommentId || null, category, item.author, item.commentText, item.imageUrl || null,
-      '', '', '', 'skipped', 'Emoji/tag teman saja', now, null,
-    );
-    return {action: 'skipped', category};
+    const emoteReply = buildEmoteOnlyReply(item.commentId);
+    const replyTargetId = item.commentKind === 'subreply' && item.parentCommentId
+      ? item.parentCommentId
+      : item.commentId;
+    const msgToSend = item.commentKind === 'subreply' && item.author
+      ? `@${item.author.replace(/^@/, '')} ${emoteReply}`
+      : emoteReply;
+    try {
+      await callZernioMcp('comments_reply_to_inbox_post', {
+        post_id: item.postId,
+        account_id: item.accountId,
+        comment_id: replyTargetId,
+        message: msgToSend,
+        idempotency_key: `fg-emote-${item.commentId}`,
+      });
+      const sentAt = new Date().toISOString();
+      upsert.run(
+        item.commentId, item.postId, item.accountId, item.platform, item.commentKind,
+        item.parentCommentId || null, category, item.author, item.commentText, item.imageUrl || null,
+        '', msgToSend, 'cta-emote-fast', 'sent', null, now, sentAt,
+      );
+      return {action: 'sent', category, reply: msgToSend, modelUsed: 'cta-emote-fast'};
+    } catch (err) {
+      const errMsg = err instanceof Error ? err.message : String(err);
+      upsert.run(
+        item.commentId, item.postId, item.accountId, item.platform, item.commentKind,
+        item.parentCommentId || null, category, item.author, item.commentText, item.imageUrl || null,
+        '', msgToSend, 'cta-emote-fast', 'error', errMsg.slice(0, 300), now, null,
+      );
+      return {action: 'error', category, error: errMsg};
+    }
   }
 
   const isXray = category === 'rontgen';
@@ -863,6 +908,18 @@ export default async function handler(req, res) {
     if (action === 'draft') {
       const p = body || {};
       const cat = classifyComment({message: p.comment_text, imageUrl: p.image_url, kind: p.comment_kind || 'primary'});
+      if (cat === 'spam_tag') {
+        const reply = buildEmoteOnlyReply(String(p.comment_text || p.author || Date.now()));
+        res.status(200).json({
+          ok: true,
+          category: cat,
+          reply,
+          modelUsed: 'cta-emote-fast',
+          ocrText: '',
+          usedVision: false,
+        });
+        return;
+      }
       const ai = await generateAiReply({
         postCaption: String(p.post_caption || ''),
         platform: String(p.platform || 'tiktok'),
