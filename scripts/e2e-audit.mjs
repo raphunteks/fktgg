@@ -169,10 +169,11 @@ try {
   });
   const draftJson = await draftResp.json();
   const hasEmoji = /\p{Extended_Pictographic}/u.test(draftJson.reply || '');
-  if (!draftResp.ok || !draftJson.ok || !draftJson.reply || draftJson.reply.length < 20 || hasEmoji) {
-    fail(`9Router AI draft failed or contained emoji: ${JSON.stringify(draftJson)}`);
+  const hasCta = String(draftJson.reply || '').endsWith('Jangan lupa follow faktagigi.id untuk konten edukasi selanjutnya kak.');
+  if (!draftResp.ok || !draftJson.ok || !draftJson.reply || draftJson.reply.length < 40 || hasEmoji || !hasCta) {
+    fail(`9Router AI draft failed, contained emoji, or missed mandatory CTA: ${JSON.stringify(draftJson)}`);
   } else {
-    console.log(`PASS: 9Router live AI draft OK (${draftJson.modelUsed}, ${draftJson.reply.length} chars, 0 emoji)`);
+    console.log(`PASS: 9Router live AI draft OK (${draftJson.modelUsed}, ${draftJson.reply.length} chars, 0 emoji, CTA verified)`);
   }
 
   // 2. Launch Playwright Chromium (system Chrome)

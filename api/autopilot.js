@@ -108,25 +108,41 @@ export function updateSettings(patch) {
   return getSettings();
 }
 
+export const MANDATORY_CTA = 'Jangan lupa follow faktagigi.id untuk konten edukasi selanjutnya kak.';
+
 /**
- * Strip all Unicode emojis, pictographs, emoticons & excess whitespace so replies stay 100% emote-free.
+ * Strip all Unicode emojis, emoticons, markdown & excess whitespace,
+ * and guarantee the mandatory CTA appears cleanly once at the end.
  * @param {string} raw
+ * @param {boolean} [appendCta]
  */
-export function sanitizeReplyText(raw) {
+export function sanitizeReplyText(raw, appendCta = true) {
   let s = String(raw || '')
     .replace(/\p{Extended_Pictographic}/gu, '')
     .replace(/[\uFE0E\uFE0F\u200D\u20E3]/gu, '')
+    .replace(/(?:[:;=]-?[)(DPp/|\\]|\^\^|<3)/g, '')
     .replace(/^["'`]+|["'`]+$/g, '')
     .replace(/\*\*|__|`/g, '')
     .replace(/\s*\n+\s*/g, ' ')
     .replace(/\s{2,}/g, ' ')
     .trim();
-  if (s.length > 340) {
-    const cut = s.slice(0, 336);
+
+  if (!appendCta) return s.slice(0, 340).trim();
+
+  // Strip any partial/duplicate CTA the model wrote so server appends exact canonical CTA once
+  s = s
+    .replace(/\s*jangan lupa follow\s+@?faktagigi\.?id[\s\S]*$/i, '')
+    .replace(/\s*follow\s+@?faktagigi\.?id[\s\S]*$/i, '')
+    .trim();
+
+  const maxBody = 250;
+  if (s.length > maxBody) {
+    const cut = s.slice(0, maxBody);
     const lastEnd = Math.max(cut.lastIndexOf('.'), cut.lastIndexOf('?'));
-    s = lastEnd > 140 ? cut.slice(0, lastEnd + 1).trim() : cut.trim();
+    s = lastEnd > 100 ? cut.slice(0, lastEnd + 1).trim() : cut.trim();
   }
-  return s;
+  if (s && !/[.!?]$/.test(s)) s += '.';
+  return s ? `${s} ${MANDATORY_CTA}` : MANDATORY_CTA;
 }
 
 /**
@@ -244,20 +260,26 @@ export async function generateAiReply(ctx) {
 
   const isSub = ctx.commentKind === 'subreply';
   const hasImg = Boolean(dataUri);
+  const isRedFlag = /\b(demam|bengkak\s*(parah|gede|besar|pipi|leher)|susah\s*(telan|nelan|buka\s*mulut)|darah\s*(terus|ga\s*berhenti|tidak\s*berhenti)|nyeri\s*(parah|hebat|ga\s*bisa\s*tidur|tidak\s*bisa\s*tidur)|nanah|dry\s*socket)\b/i.test(
+    ctx.commentText || '',
+  );
 
   const systemPrompt = [
     'Kamu adalah admin edukasi kesehatan gigi @faktagigi.id di Instagram & TikTok.',
-    'Gaya jawaban WAJIB: simpati, edukatif, ringkas, hangat, natural seperti manusia sungguhan (bukan robot/template).',
-    'ATURAN WAJIB:',
-    '1. DILARANG menggunakan emoji, emotikon, stiker teks (:), ^^), markdown (**bold**), atau tanda kutip pembungkus.',
-    '2. Panjang ideal 1 sampai 3 kalimat singkat (target 120-260 karakter, maksimal 300 karakter). Langsung ke inti, jangan mulai dengan "Terima kasih atas komentarnya" atau "Halo kak, sebagai AI".',
-    '3. Jangan pernah menyebut "ditinjau dokter gigi" atau mengklaim diagnosis pasti.',
+    'Gaya jawaban WAJIB: simpati, edukatif, ringkas, hangat, natural seperti manusia sungguhan (like a human).',
+    'ATURAN WAJIB SISTEMATIS:',
+    '1. STRUKTUR 3 LANGKAH: (a) 1 kalimat simpati/validasi natural sesuai isi komentar, (b) 1 kalimat edukasi inti berbasis bukti yang akurat & relevan, (c) tutup WAJIB persis dengan kalimat: "Jangan lupa follow faktagigi.id untuk konten edukasi selanjutnya kak."',
+    '2. PANJANG: Bagian isi inti 1-2 kalimat singkat (100-220 karakter) ditambah CTA penutup wajib di akhir. Langsung ke inti, DILARANG membuka dengan "Terima kasih atas pertanyaannya", "Halo Kak", atau "Sebagai AI".',
+    '3. NOL EMOTE & MARKDOWN: DILARANG memakai emoji, emotikon (:), ^^, <3), bold/markdown, atau tanda kutip pembungkus.',
+    '4. LARANGAN MEDIS: DILARANG menyebut "ditinjau dokter gigi", dilarang memberi resep/dosis obat spesifik, dan dilarang memberi diagnosis pasti.',
     hasImg
-      ? '4. GUARDRAIL FOTO RONTGEN / GAMBAR: Jika terlihat foto rontgen gigi, akui secara empatik gambaran umumnya saja (misal posisi gigi belakang tampak miring/berimpitan jika memang jelas terlihat di foto) TANPA memvonis pasti "wajib cabut", "pasti aman", atau "kena saraf". Jelaskan singkat kenapa keputusan tetap perlu evaluasi rontgen asli + pemeriksaan langsung oleh dokter gigi/Sp.BM.'
-      : '4. Berikan 1 poin edukasi berbasis bukti yang relevan dengan keluhan/cerita audiens dan topik video, lalu anjurkan kontrol langsung ke dokter gigi bila ada nyeri, bengkak, atau keluhan menetap.',
+      ? '5. GUARDRAIL FOTO RONTGEN: Jika terlihat foto rontgen gigi, akui secara empatik gambaran umumnya saja (misal gigi belakang tampak miring/berimpitan jika memang jelas terlihat) TANPA memvonis pasti "wajib cabut", "pasti aman", atau "kena saraf". Jelaskan singkat keputusan pasti perlu evaluasi rontgen asli dan pemeriksaan langsung dokter gigi/Sp.BM.'
+      : isRedFlag
+        ? '5. TRIASE TANDA BAHAYA: Komentar menunjukkan keluhan akut/berat. Validasi rasa sakitnya, tegaskan ini sebaiknya tidak ditunggu sembuh sendiri, dan anjurkan segera periksa langsung ke dokter gigi atau IGD terdekat.'
+        : '5. KONTEN EDUKASI: Berikan 1 poin edukasi berbasis bukti yang nyambung ke topik video & komentar, lalu anjurkan kontrol dokter gigi bila keluhan menetap.',
     isSub
-      ? '5. INI ADALAH BALASAN KE SUB-KOMENTAR (PEREPLY): Tanggapi pernyataan pereply secara sopan dan suportif. Jika ada anggapan yang kurang tepat (misal gigi miring aman asal bisa disikat), luruskan dengan lembut dan edukatif.'
-      : '5. Tanggapi langsung komentar utama audiens dengan empati yang pas.',
+      ? '6. KONTEKS PEREPLY (SUB-KOMENTAR): Tanggapi pernyataan pereply secara sopan dan suportif. Jika pereply memberi anggapan kurang tepat, luruskan lembut dan edukatif tanpa menyerang.'
+      : '6. KONTEKS KOMENTAR UTAMA: Tanggapi langsung keluhan atau cerita audiens dengan hangat.',
   ].join('\n');
 
   const textLines = [
