@@ -13,26 +13,49 @@ const require = createRequire(import.meta.url);
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const DB_PATH = process.env.AUTOPILOT_DB_PATH || path.join(ROOT, 'data', 'autopilot.db');
 const OCR_SCRIPT = path.join(ROOT, 'tesseract_ocr_tool.py');
-const DEFAULT_VPS_ORIGIN = 'https://insightfaktagigi.dentsweb.my.id';
 
-export const MODEL_OPTIONS = [
-  {id: 'bemfkgumi-combos', label: 'bemfkgumi-combos (Vision Combo)', vision: true},
-  {id: 'axyz-combos', label: 'axyz-combos (Vision Combo)', vision: true},
-  {id: 'hermes-combos', label: 'hermes-combos (Vision Combo)', vision: true},
-  {id: 'gc/gemini-2.5-flash', label: 'gc/gemini-2.5-flash (Vision Cepat)', vision: true},
-  {id: 'gemini/gemini-3-flash-preview', label: 'gemini/gemini-3-flash-preview (Vision Cepat)', vision: true},
-];
+/** @param {string | undefined} raw */
+function parseModelList(raw) {
+  return String(raw || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
 
-const DEFAULT_SETTINGS = {
-  autopilot_primary: true,   // Auto-balas komentar utama (DEFAULT ON)
-  autopilot_subreply: false, // Auto-balas pereply / sub-komentar (DEFAULT OFF)
-  xray_autopilot: true,      // Sub-Opsi B2: Auto-balas foto rontgen dgn guardrail klinis ketat (DEFAULT ON)
-  xray_review_queue: true,   // Sub-Opsi B1: Simpan antrean Review 1-Klik / audit rontgen (DEFAULT ON)
-  ocr_enricher: true,        // Jalankan tesseract_ocr_tool.py lokal sebagai enricher teks gambar (DEFAULT ON)
-  model: process.env.NINE_ROUTER_MODEL || 'bemfkgumi-combos',
-  fallback_1: process.env.NINE_ROUTER_FALLBACK_1 || 'hermes-combos',
-  fallback_2: process.env.NINE_ROUTER_FALLBACK_2 || 'axyz-combos',
-};
+/** Dynamically build allowed model options purely from environment variables (zero hardcoded private IDs). */
+export function getConfiguredModels() {
+  const listed = parseModelList(process.env.NINE_ROUTER_MODELS);
+  const vision = parseModelList(process.env.NINE_ROUTER_VISION_MODELS);
+  const defaults = [
+    process.env.NINE_ROUTER_MODEL,
+    process.env.NINE_ROUTER_FALLBACK_1,
+    process.env.NINE_ROUTER_FALLBACK_2,
+  ].map((s) => String(s || '').trim()).filter(Boolean);
+  const merged = [...new Set([...listed, ...defaults, ...vision])];
+  const visionSet = new Set(vision);
+  return merged.map((id) => ({
+    id,
+    label: visionSet.has(id) ? `${id} (Vision Adapter)` : id,
+    vision: visionSet.has(id),
+  }));
+}
+
+function getDefaultSettings() {
+  const configured = parseModelList(process.env.NINE_ROUTER_MODELS);
+  const primary = String(process.env.NINE_ROUTER_MODEL || configured[0] || '').trim();
+  const fb1 = String(process.env.NINE_ROUTER_FALLBACK_1 || configured[1] || '').trim();
+  const fb2 = String(process.env.NINE_ROUTER_FALLBACK_2 || configured[2] || '').trim();
+  return {
+    autopilot_primary: true,   // Auto-balas komentar utama (DEFAULT ON)
+    autopilot_subreply: false, // Auto-balas pereply / sub-komentar (DEFAULT OFF)
+    xray_autopilot: true,      // Sub-Opsi B2: Auto-balas foto rontgen dgn guardrail klinis ketat (DEFAULT ON)
+    xray_review_queue: true,   // Sub-Opsi B1: Simpan antrean Review 1-Klik / audit rontgen (DEFAULT ON)
+    ocr_enricher: true,        // Jalankan tesseract_ocr_tool.py lokal sebagai enricher teks gambar (DEFAULT ON)
+    model: primary,
+    fallback_1: fb1,
+    fallback_2: fb2,
+  };
+}
 
 /** @type {any} */
 let _db = null;
@@ -72,16 +95,17 @@ export function getDb() {
     CREATE INDEX IF NOT EXISTS idx_replies_post ON replies_log(post_id, comment_kind);
   `);
   const ins = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
-  for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) {
+  for (const [k, v] of Object.entries(getDefaultSettings())) {
     ins.run(k, String(v));
   }
   _db = db;
   return db;
 }
 
-/** @returns {typeof DEFAULT_SETTINGS} */
+/** @returns {ReturnType<typeof getDefaultSettings>} */
 export function getSettings() {
   const db = getDb();
+  const defs = getDefaultSettings();
   const rows = /** @type {Array<{key: string, value: string}>} */ (
     db.prepare('SELECT key, value FROM settings').all()
   );
@@ -94,9 +118,9 @@ export function getSettings() {
     xray_autopilot: map.xray_autopilot !== 'false',
     xray_review_queue: map.xray_review_queue !== 'false',
     ocr_enricher: map.ocr_enricher !== 'false',
-    model: map.model || DEFAULT_SETTINGS.model,
-    fallback_1: map.fallback_1 || DEFAULT_SETTINGS.fallback_1,
-    fallback_2: map.fallback_2 || DEFAULT_SETTINGS.fallback_2,
+    model: map.model || defs.model,
+    fallback_1: map.fallback_1 || defs.fallback_1,
+    fallback_2: map.fallback_2 || defs.fallback_2,
   };
 }
 
@@ -219,7 +243,7 @@ export async function runTesseractOcr(buf, ct) {
 }
 
 /**
- * Generate a human, empathetic, concise, emote-free dental education reply via 9Router (Vision + OCR).
+ * Generate a human, empathetic, concise, emote-free dental education reply via AI Gateway (Vision Adapter + OCR).
  * @param {{
  *   postCaption: string,
  *   platform: string,
@@ -237,16 +261,18 @@ export async function generateAiReply(ctx) {
   const baseUrl = String(process.env.NINE_ROUTER_BASE_URL || '').replace(/\/+$/, '');
   const apiKey = String(process.env.NINE_ROUTER_API_KEY || '').trim();
   if (!baseUrl || !apiKey) {
-    throw new Error('NINE_ROUTER_BASE_URL / NINE_ROUTER_API_KEY belum diatur di .env.local');
+    throw new Error('Konfigurasi endpoint/API key AI belum diatur di Environment Variables');
   }
 
   const settings = getSettings();
-  const primaryModel = ctx.model || settings.model || DEFAULT_SETTINGS.model;
-  const fallbackChain = [...new Set([
+  const defs = getDefaultSettings();
+  const primaryModel = ctx.model || settings.model || defs.model;
+  const textChain = [
     primaryModel,
-    settings.fallback_1 || DEFAULT_SETTINGS.fallback_1,
-    settings.fallback_2 || DEFAULT_SETTINGS.fallback_2,
-  ].filter(Boolean))];
+    settings.fallback_1 || defs.fallback_1,
+    settings.fallback_2 || defs.fallback_2,
+  ].filter(Boolean);
+  const visionPool = parseModelList(process.env.NINE_ROUTER_VISION_MODELS);
 
   let dataUri = '';
   let ocrText = '';
@@ -261,6 +287,14 @@ export async function generateAiReply(ctx) {
     } catch {
       // Proceed gracefully with text-only context if CDN expired
     }
+  }
+
+  // Use dedicated Vision Adapter pool first when an image is attached, then fall back to 3-slot chain
+  const fallbackChain = [...new Set(
+    (dataUri && visionPool.length ? [...visionPool, ...textChain] : textChain).filter(Boolean),
+  )];
+  if (!fallbackChain.length) {
+    throw new Error('Daftar model AI belum diatur di Environment Variables');
   }
 
   const isSub = ctx.commentKind === 'subreply';
@@ -342,7 +376,7 @@ export async function generateAiReply(ctx) {
       lastErr = `${model}: ${e instanceof Error ? e.message : String(e)}`;
     }
   }
-  throw new Error(`Semua model 9Router gagal (${lastErr})`);
+  throw new Error(`Semua model AI gagal (${lastErr})`);
 }
 
 /**
@@ -665,7 +699,7 @@ function verifyWebhookSignature(rawBody, sigHeader) {
 export async function webhookHandler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method === 'GET') {
-    res.status(200).json({ok: true, service: 'faktagigi-autopilot-webhook', settings: getSettings()});
+    res.status(200).json({ok: true});
     return;
   }
   if (req.method !== 'POST') {
@@ -747,9 +781,13 @@ export default async function handler(req, res) {
 
   if (!verifyAdminPin(req, res)) return;
 
-  // On Vercel serverless, forward directly to the persistent 24/7 VPS Autopilot backend
+  // On Vercel serverless, forward directly to the persistent 24/7 VPS Autopilot backend configured via env
   if (process.env.VERCEL === '1' || process.env.VPS_AUTOPILOT_URL) {
-    const vpsBase = String(process.env.VPS_AUTOPILOT_URL || DEFAULT_VPS_ORIGIN).replace(/\/+$/, '');
+    const vpsBase = String(process.env.VPS_AUTOPILOT_URL || '').replace(/\/+$/, '');
+    if (!vpsBase) {
+      res.status(503).json({error: 'VPS_AUTOPILOT_URL belum diatur di Environment Variables Vercel.'});
+      return;
+    }
     try {
       const rawBody = req.method === 'POST'
         ? (typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {}))
@@ -794,7 +832,8 @@ export default async function handler(req, res) {
     res.status(200).json({
       ok: true,
       settings,
-      models: MODEL_OPTIONS,
+      models: getConfiguredModels(),
+      visionModelsCount: parseModelList(process.env.NINE_ROUTER_VISION_MODELS).length,
       stats,
       backfill: backfillState,
       reviewQueue,

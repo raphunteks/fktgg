@@ -399,7 +399,7 @@ nav.tabs::-webkit-scrollbar{display:none}
       <div class="auto-box" id="auto-panel">
         <div class="auto-head">
           <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-            <b style="font-size:13.5px">Autopilot AI 24/7 (9Router Vision + OCR)</b>
+            <b style="font-size:13.5px">Autopilot AI 24/7 (Vision + OCR)</b>
             <span class="pill" id="auto-badge"><span class="dot"></span>Memuat…</span>
           </div>
           <div class="controls">
@@ -409,33 +409,15 @@ nav.tabs::-webkit-scrollbar{display:none}
         <div class="auto-models">
           <div class="auto-mfield">
             <label for="auto-model">Model Utama</label>
-            <select id="auto-model" aria-label="Model Utama 9Router">
-              <option value="bemfkgumi-combos">bemfkgumi-combos (Vision)</option>
-              <option value="hermes-combos">hermes-combos (Vision)</option>
-              <option value="axyz-combos">axyz-combos (Vision)</option>
-              <option value="gc/gemini-2.5-flash">gc/gemini-2.5-flash</option>
-              <option value="gemini/gemini-3-flash-preview">gemini-3-flash-preview</option>
-            </select>
+            <select id="auto-model" aria-label="Model Utama AI"><option value="">Terkunci (butuh PIN)</option></select>
           </div>
           <div class="auto-mfield">
             <label for="auto-fb1">Fallback 1</label>
-            <select id="auto-fb1" aria-label="Model Fallback 1 9Router">
-              <option value="hermes-combos">hermes-combos (Vision)</option>
-              <option value="bemfkgumi-combos">bemfkgumi-combos (Vision)</option>
-              <option value="axyz-combos">axyz-combos (Vision)</option>
-              <option value="gc/gemini-2.5-flash">gc/gemini-2.5-flash</option>
-              <option value="gemini/gemini-3-flash-preview">gemini-3-flash-preview</option>
-            </select>
+            <select id="auto-fb1" aria-label="Model Fallback 1 AI"><option value="">Terkunci (butuh PIN)</option></select>
           </div>
           <div class="auto-mfield">
             <label for="auto-fb2">Fallback 2</label>
-            <select id="auto-fb2" aria-label="Model Fallback 2 9Router">
-              <option value="axyz-combos">axyz-combos (Vision)</option>
-              <option value="gc/gemini-2.5-flash">gc/gemini-2.5-flash</option>
-              <option value="gemini/gemini-3-flash-preview">gemini-3-flash-preview</option>
-              <option value="hermes-combos">hermes-combos (Vision)</option>
-              <option value="bemfkgumi-combos">bemfkgumi-combos (Vision)</option>
-            </select>
+            <select id="auto-fb2" aria-label="Model Fallback 2 AI"><option value="">Terkunci (butuh PIN)</option></select>
           </div>
         </div>
         <div class="auto-toggles">
@@ -584,6 +566,12 @@ nav.tabs::-webkit-scrollbar{display:none}
     if ($("comm-app-card")) $("comm-app-card").hidden = true;
     if ($("c-posts")) $("c-posts").innerHTML = "";
     if ($("c-detail")) $("c-detail").innerHTML = '<div class="empty">Pilih salah satu konten untuk melihat dan membalas komentar live.</div>';
+    ["auto-model", "auto-fb1", "auto-fb2"].forEach((id) => {
+      const sel = $(id);
+      if (sel) sel.innerHTML = '<option value="">Terkunci (butuh PIN)</option>';
+    });
+    if ($("auto-info")) $("auto-info").textContent = "Terkunci.";
+    if ($("auto-review-wrap")) { $("auto-review-wrap").hidden = true; $("auto-review-wrap").innerHTML = ""; }
   }
   function showTab() {
     if (typeof hideTip === "function") hideTip();
@@ -1264,6 +1252,14 @@ nav.tabs::-webkit-scrollbar{display:none}
       /** @type {HTMLInputElement} */ ($("t-xray-auto")).checked = Boolean(s.xray_autopilot);
       /** @type {HTMLInputElement} */ ($("t-xray-rev")).checked = Boolean(s.xray_review_queue);
       /** @type {HTMLInputElement} */ ($("t-ocr")).checked = Boolean(s.ocr_enricher);
+      const models = Array.isArray(data.models) ? data.models : [];
+      const optHtml = models.length
+        ? models.map((/** @type {any} */ m) => `<option value="${esc(m.id)}">${esc(m.label || m.id)}</option>`).join("")
+        : '<option value="">Belum diatur di .env</option>';
+      ["auto-model", "auto-fb1", "auto-fb2"].forEach((id) => {
+        const sel = /** @type {HTMLSelectElement} */ ($(id));
+        sel.innerHTML = optHtml;
+      });
       if (s.model) /** @type {HTMLSelectElement} */ ($("auto-model")).value = s.model;
       if (s.fallback_1) /** @type {HTMLSelectElement} */ ($("auto-fb1")).value = s.fallback_1;
       if (s.fallback_2) /** @type {HTMLSelectElement} */ ($("auto-fb2")).value = s.fallback_2;
@@ -1278,10 +1274,11 @@ nav.tabs::-webkit-scrollbar{display:none}
       bfBtn.disabled = Boolean(bf.running);
       bfBtn.textContent = bf.running ? `Membalas ${bf.processed}/${bf.totalCandidates || "?"}…` : "Balas Semua Belum Dibalas";
 
-      const chainTxt = [s.model || "bemfkgumi-combos", s.fallback_1 || "hermes-combos", s.fallback_2 || "axyz-combos"].join(" → ");
+      const chainTxt = [s.model, s.fallback_1, s.fallback_2].filter(Boolean).join(" → ") || "Belum diatur";
+      const visInfo = data.visionModelsCount ? ` · Vision Adapter: ${data.visionModelsCount} model` : "";
       $("auto-info").textContent = bf.running
         ? `Sedang membalas ${bf.lastItem || "…"} · Terkirim ${bf.sent}, Review ${bf.review}, Lewati ${bf.skipped}, Gagal ${bf.errors}`
-        : `Terkirim AI: ${st.sent || 0} · Antrean Review: ${st.review || 0} · Dilewati (emoji/tag): ${st.skipped || 0} · Rantai model: ${chainTxt}`;
+        : `Terkirim AI: ${st.sent || 0} · Antrean Review: ${st.review || 0} · Dilewati (emoji/tag): ${st.skipped || 0} · Rantai: ${chainTxt}${visInfo}`;
 
       const revWrap = $("auto-review-wrap");
       const rq = Array.isArray(data.reviewQueue) ? data.reviewQueue : [];
@@ -1542,6 +1539,12 @@ nav.tabs::-webkit-scrollbar{display:none}
 
   $("c-lock").addEventListener("click", () => {
     if (backfillPollTimer) { clearTimeout(backfillPollTimer); backfillPollTimer = null; }
+    ["auto-model", "auto-fb1", "auto-fb2"].forEach((id) => {
+      const sel = $(id);
+      if (sel) sel.innerHTML = '<option value="">Terkunci (butuh PIN)</option>';
+    });
+    if ($("auto-info")) $("auto-info").textContent = "Terkunci.";
+    if ($("auto-review-wrap")) { $("auto-review-wrap").hidden = true; $("auto-review-wrap").innerHTML = ""; }
     lockComments();
   });
   $("c-refresh").addEventListener("click", () => { loadAutopilotStatus(); loadCommPosts(); });
@@ -1633,7 +1636,7 @@ nav.tabs::-webkit-scrollbar{display:none}
       const ta = /** @type {HTMLTextAreaElement | null} */ (box.querySelector("textarea"));
       const st = box.querySelector(".r-st");
       draftBtn.disabled = true;
-      if (st) st.textContent = "Menyusun balasan AI 9Router…";
+      if (st) st.textContent = "Menyusun balasan AI…";
       try {
         const parentObj = kind === "subreply"
           ? loadedComments.find((x) => String(x.id) === parentId)

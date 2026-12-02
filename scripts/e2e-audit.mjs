@@ -135,7 +135,7 @@ try {
   if (badHostResp.status !== 400) fail(`Host allowlist expected 400, got ${badHostResp.status}`);
   else console.log('PASS: /api/media host allowlist blocks untrusted domain (400)');
 
-  // 1b. Autopilot PIN security, defaults, settings toggle, webhook test, & 9Router draft (zero emoji!)
+  // 1b. Autopilot PIN security, defaults, settings toggle, webhook test, & AI draft (zero emoji!)
   const apUnauth = await fetch(`${BASE}/api/autopilot`);
   if (apUnauth.status !== 401) fail(`/api/autopilot without PIN expected 401, got ${apUnauth.status}`);
   else console.log('PASS: /api/autopilot rejects unauthenticated request (401)');
@@ -183,9 +183,9 @@ try {
   const hasEmoji = /\p{Extended_Pictographic}/u.test(draftJson.reply || '');
   const hasCta = String(draftJson.reply || '').endsWith('Jangan lupa follow faktagigi.id untuk konten edukasi selanjutnya kak.');
   if (!draftResp.ok || !draftJson.ok || !draftJson.reply || draftJson.reply.length < 40 || hasEmoji || !hasCta) {
-    fail(`9Router AI draft failed, contained emoji, or missed mandatory CTA: ${JSON.stringify(draftJson)}`);
+    fail(`AI draft failed, contained emoji, or missed mandatory CTA: ${JSON.stringify(draftJson)}`);
   } else {
-    console.log(`PASS: 9Router live AI draft OK (${draftJson.modelUsed}, ${draftJson.reply.length} chars, 0 emoji, CTA verified)`);
+    console.log(`PASS: Live AI draft OK (${draftJson.modelUsed}, ${draftJson.reply.length} chars, 0 emoji, CTA verified)`);
   }
 
   // 2. Launch Playwright Chromium (system Chrome)
