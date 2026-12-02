@@ -3,3 +3,6 @@
 .vercel
 .DS_Store
 node_modules
+data/autopilot.db
+data/autopilot.db-wal
+data/autopilot.db-shm

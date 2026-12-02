@@ -221,6 +221,22 @@ nav.tabs::-webkit-scrollbar{display:none}
 .reply-box textarea{width:100%;min-height:68px;resize:vertical;font:inherit;font-size:13.5px;padding:10px 12px;border-radius:12px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink)}
 .reply-box textarea:focus{outline:2px solid var(--mint);outline-offset:1px}
 .reply-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.auto-box{border:1.5px solid var(--line);border-radius:16px;padding:12px 14px;background:var(--bg);margin-bottom:14px;display:grid;gap:10px}
+.auto-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px}
+.auto-toggles{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.auto-tog{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:12px;font-weight:700;cursor:pointer;max-width:100%}
+.auto-tog input{margin:0;accent-color:var(--mint)}
+.auto-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
+.auto-row select{max-width:100%}
+.cat-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cat-chip{all:unset;box-sizing:border-box;cursor:pointer;padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--bg);font-size:12px;font-weight:700;color:var(--muted)}
+.cat-chip[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.citem-actions{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.tag.cat-rontgen{background:color-mix(in srgb,var(--coral) 22%,transparent);color:var(--ink)}
+.tag.cat-keluhan{background:color-mix(in srgb,var(--sun) 40%,transparent);color:var(--ink)}
+.tag.cat-cerita{background:color-mix(in srgb,var(--mint) 25%,transparent);color:var(--ink)}
+.tag.cat-spam{background:var(--grid);color:var(--muted)}
+.review-box{border:1.5px solid color-mix(in srgb,var(--sun) 70%,var(--line));border-radius:14px;padding:10px 12px;background:var(--surface);display:grid;gap:8px}
 
 @media (max-width:860px){
   .comm-grid{grid-template-columns:1fr}
@@ -375,6 +391,33 @@ nav.tabs::-webkit-scrollbar{display:none}
         </div>
       </div>
       <div class="status" id="c-status" style="margin-bottom:12px"></div>
+      <div class="auto-box" id="auto-panel">
+        <div class="auto-head">
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+            <b style="font-size:13.5px">Autopilot AI 24/7 (9Router Vision + OCR)</b>
+            <span class="pill" id="auto-badge"><span class="dot"></span>Memuat…</span>
+          </div>
+          <div class="controls">
+            <select id="auto-model" aria-label="Model AI 9Router">
+              <option value="bemfkgumi-combos">bemfkgumi-combos (Vision Combo)</option>
+              <option value="axyz-combos">axyz-combos (Vision Combo)</option>
+              <option value="hermes-combos">hermes-combos (Vision Combo)</option>
+              <option value="gc/gemini-2.5-flash">gc/gemini-2.5-flash (Vision Cepat)</option>
+              <option value="gemini/gemini-3-flash-preview">gemini/gemini-3-flash-preview (Vision Cepat)</option>
+            </select>
+            <button class="btn" id="auto-backfill" type="button">Balas Semua Belum Dibalas</button>
+          </div>
+        </div>
+        <div class="auto-toggles">
+          <label class="auto-tog"><input type="checkbox" id="t-primary" checked> Auto Komentar Utama</label>
+          <label class="auto-tog"><input type="checkbox" id="t-subreply"> Auto Pereply (Sub)</label>
+          <label class="auto-tog"><input type="checkbox" id="t-xray-auto" checked> Auto Foto Rontgen (Guardrail)</label>
+          <label class="auto-tog"><input type="checkbox" id="t-xray-rev" checked> Antrean Review 1-Klik</label>
+          <label class="auto-tog"><input type="checkbox" id="t-ocr" checked> Tesseract OCR</label>
+        </div>
+        <div class="note" id="auto-info" style="margin:0">Menghubungkan ke server Autopilot…</div>
+        <div id="auto-review-wrap" hidden></div>
+      </div>
       <div class="comm-grid">
         <div>
           <h3>Daftar Konten</h3>
@@ -1134,93 +1177,304 @@ nav.tabs::-webkit-scrollbar{display:none}
     }
   }
 
+  /** @type {any[]} */
+  let loadedComments = [];
+  /** @type {string | null} */
+  let commentsCursor = null;
+  let commCatFilter = "all";
+  /** @type {ReturnType<typeof setTimeout> | null} */
+  let backfillPollTimer = null;
+
+  /**
+   * @param {string} method
+   * @param {any} body
+   * @param {string} pin
+   */
+  async function callAutopilot(method, body, pin) {
+    /** @type {RequestInit} */
+    const opts = {
+      method,
+      headers: { "Content-Type": "application/json", "x-admin-pin": pin },
+    };
+    if (method === "POST") opts.body = JSON.stringify(body || {});
+    const r = await fetch("/api/autopilot", opts);
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok || j.error) throw new Error(j.error || `HTTP ${r.status}`);
+    return j;
+  }
+
+  /** @param {any} c */
+  function classifyLocal(c) {
+    if (c.attachment?.imageUrl && /^https:\/\//i.test(c.attachment.imageUrl)) return "rontgen";
+    const txt = String(c.message || "").trim();
+    const noEmoji = txt.replace(/\p{Extended_Pictographic}/gu, "").replace(/[\uFE0E\uFE0F\u200D]/gu, "").trim();
+    const alnum = noEmoji.replace(/@[\w.]+/g, "").replace(/[^a-zA-Z0-9]/g, "");
+    if (alnum.length < 3 || /^(wkwk+|haha+|hehe+|hihi+|lol+|ok+|oke+|iya+|sip+|mantap+|gas+|wow+)$/i.test(alnum)) return "spam_tag";
+    if (/\?|\b(sakit|ngilu|cabut|bengkak|bolong|lubang|rontgen|rotgen|impaksi|operasi|op|dok|kak|kenapa|gimana|perlu|boleh|aman|sariawan|kering|darah|karang|scaling|psa|saluran|akar|saraf|goyang|miring|tambal|behel|crown|gusi|rahang|telinga|kepala|kaku|nyeri|obat|parah|hancur)\b/i.test(noEmoji)) {
+      return "keluhan_tanya";
+    }
+    return "cerita";
+  }
+
+  /** @param {string} cat */
+  function catBadge(cat) {
+    if (cat === "rontgen") return '<span class="tag cat-rontgen">Foto Rontgen</span>';
+    if (cat === "keluhan_tanya") return '<span class="tag cat-keluhan">Keluhan/Tanya</span>';
+    if (cat === "spam_tag") return '<span class="tag cat-spam">Emoji/Tag</span>';
+    return '<span class="tag cat-cerita">Cerita</span>';
+  }
+
+  async function loadAutopilotStatus() {
+    if (!activePin) return;
+    try {
+      const data = await callAutopilot("GET", null, activePin);
+      const s = data.settings || {};
+      /** @type {HTMLInputElement} */ ($("t-primary")).checked = Boolean(s.autopilot_primary);
+      /** @type {HTMLInputElement} */ ($("t-subreply")).checked = Boolean(s.autopilot_subreply);
+      /** @type {HTMLInputElement} */ ($("t-xray-auto")).checked = Boolean(s.xray_autopilot);
+      /** @type {HTMLInputElement} */ ($("t-xray-rev")).checked = Boolean(s.xray_review_queue);
+      /** @type {HTMLInputElement} */ ($("t-ocr")).checked = Boolean(s.ocr_enricher);
+      if (s.model) /** @type {HTMLSelectElement} */ ($("auto-model")).value = s.model;
+
+      const badge = $("auto-badge");
+      badge.className = "pill " + (s.autopilot_primary ? "" : "flat");
+      badge.innerHTML = `<span class="dot"></span>${s.autopilot_primary ? "Autopilot ON" : "Autopilot OFF"}`;
+
+      const st = data.stats || {};
+      const bf = data.backfill || {};
+      const bfBtn = /** @type {HTMLButtonElement} */ ($("auto-backfill"));
+      bfBtn.disabled = Boolean(bf.running);
+      bfBtn.textContent = bf.running ? `Membalas ${bf.processed}/${bf.totalCandidates || "?"}…` : "Balas Semua Belum Dibalas";
+
+      $("auto-info").textContent = bf.running
+        ? `Sedang membalas ${bf.lastItem || "…"} · Terkirim ${bf.sent}, Review ${bf.review}, Lewati ${bf.skipped}, Gagal ${bf.errors}`
+        : `Terkirim AI: ${st.sent || 0} · Antrean Review: ${st.review || 0} · Dilewati (emoji/tag): ${st.skipped || 0} · Model aktif: ${s.model || "bemfkgumi-combos"}`;
+
+      const revWrap = $("auto-review-wrap");
+      const rq = Array.isArray(data.reviewQueue) ? data.reviewQueue : [];
+      if (s.xray_review_queue && rq.length) {
+        revWrap.hidden = false;
+        revWrap.innerHTML = `<div class="review-box"><b style="font-size:13px">Antrean Review 1-Klik (${rq.length} menunggu)</b>` + rq.map((/** @type {any} */ item) => `
+          <div class="citem" data-rev-id="${esc(item.comment_id)}">
+            <div class="citem-top">
+              <span class="citem-author">@${esc(item.author)} ${catBadge(item.category)} <span class="tag">${esc(item.platform)}</span></span>
+              <small class="m">${esc(item.model_used || "")}</small>
+            </div>
+            <div class="citem-msg">${esc(item.comment_text || "(lampiran gambar)")}</div>
+            ${item.image_url ? renderCommImg(item.image_url) : ""}
+            <div class="reply-box">
+              <textarea class="rev-ta" maxlength="1000">${esc(item.ai_reply || "")}</textarea>
+              <div class="reply-actions">
+                <span class="note rev-st"></span>
+                <div class="citem-actions">
+                  <button type="button" class="btn ghost rev-dismiss" data-rev-id="${esc(item.comment_id)}">Lewati</button>
+                  <button type="button" class="btn rev-approve" data-rev-id="${esc(item.comment_id)}">Setujui &amp; Kirim</button>
+                </div>
+              </div>
+            </div>
+          </div>`).join("") + `</div>`;
+      } else {
+        revWrap.hidden = true;
+        revWrap.innerHTML = "";
+      }
+
+      if (bf.running) {
+        if (backfillPollTimer) clearTimeout(backfillPollTimer);
+        backfillPollTimer = setTimeout(() => { loadAutopilotStatus(); }, 3000);
+      } else if (backfillPollTimer) {
+        clearTimeout(backfillPollTimer);
+        backfillPollTimer = null;
+      }
+    } catch (e) {
+      $("auto-info").textContent = "Status Autopilot: " + (e instanceof Error ? e.message : String(e));
+    }
+  }
+
+  async function saveAutopilotSettings() {
+    if (!activePin) return;
+    $("auto-info").textContent = "Menyimpan pengaturan Autopilot…";
+    try {
+      await callAutopilot("POST", {
+        action: "save_settings",
+        settings: {
+          autopilot_primary: /** @type {HTMLInputElement} */ ($("t-primary")).checked,
+          autopilot_subreply: /** @type {HTMLInputElement} */ ($("t-subreply")).checked,
+          xray_autopilot: /** @type {HTMLInputElement} */ ($("t-xray-auto")).checked,
+          xray_review_queue: /** @type {HTMLInputElement} */ ($("t-xray-rev")).checked,
+          ocr_enricher: /** @type {HTMLInputElement} */ ($("t-ocr")).checked,
+          model: /** @type {HTMLSelectElement} */ ($("auto-model")).value,
+        },
+      }, activePin);
+      await loadAutopilotStatus();
+    } catch (e) {
+      $("auto-info").textContent = "Gagal simpan pengaturan: " + (e instanceof Error ? e.message : String(e));
+    }
+  }
+
   function hasOwnerReply(c) {
     if (c.from?.isOwner || /faktagigi/i.test(c.from?.username || "")) return true;
     return Array.isArray(c.replies) && c.replies.some((r) => r.from?.isOwner || /faktagigi/i.test(r.from?.username || ""));
   }
 
-  async function loadPostComments(post) {
-    if (!activePin || !post) return;
-    const reqId = ++commReqSeq;
-    selectedPost = post;
-    renderCommPosts();
+  function renderSelectedPostComments() {
+    if (!selectedPost) return;
+    const post = selectedPost;
     const cap = (post.content || "(tanpa caption)").replace(/\s+/g, " ").slice(0, 140);
-    $("c-detail").innerHTML = `
+    const list = loadedComments;
+    const unreplied = list.filter((c) => !hasOwnerReply(c)).length;
+
+    const counts = {
+      all: list.length,
+      unreplied,
+      rontgen: list.filter((c) => classifyLocal(c) === "rontgen").length,
+      keluhan_tanya: list.filter((c) => classifyLocal(c) === "keluhan_tanya").length,
+      cerita: list.filter((c) => classifyLocal(c) === "cerita").length,
+      has_sub: list.filter((c) => Array.isArray(c.replies) && c.replies.length > 0).length,
+      spam_tag: list.filter((c) => classifyLocal(c) === "spam_tag").length,
+    };
+
+    const filtered = list.filter((c) => {
+      if (commCatFilter === "unreplied") return !hasOwnerReply(c);
+      if (commCatFilter === "has_sub") return Array.isArray(c.replies) && c.replies.length > 0;
+      if (commCatFilter === "all") return true;
+      return classifyLocal(c) === commCatFilter;
+    });
+
+    const chips = [
+      ["all", `Semua (${counts.all})`],
+      ["unreplied", `Belum dibalas (${counts.unreplied})`],
+      ["rontgen", `Foto Rontgen (${counts.rontgen})`],
+      ["keluhan_tanya", `Keluhan/Tanya (${counts.keluhan_tanya})`],
+      ["cerita", `Cerita (${counts.cerita})`],
+      ["has_sub", `Ada Pereply (${counts.has_sub})`],
+      ["spam_tag", `Emoji/Tag (${counts.spam_tag})`],
+    ].map(([id, lbl]) => `<button type="button" class="cat-chip" data-cat="${id}" aria-pressed="${commCatFilter === id}">${lbl}</button>`).join("");
+
+    const headHtml = `
       <div class="comm-head">
         <div style="min-width:0;flex:1">
-          <div><span class="tag">${post.platform === "instagram" ? "Instagram" : "TikTok"}</span><small class="m" style="display:inline">${esc(fmtDt(post.createdTime))}</small></div>
-          <div style="font-weight:800;margin-top:4px;overflow-wrap:anywhere">${esc(cap)}</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+            <span class="tag">${post.platform === "instagram" ? "Instagram" : "TikTok"}</span>
+            <span class="pill ${unreplied ? "warn" : ""}"><span class="dot"></span>${unreplied ? `${unreplied} belum dibalas` : "Semua sudah dibalas"}</span>
+            <small class="m" style="display:inline">${list.length} komentar dimuat</small>
+          </div>
+          <div style="font-weight:800;margin-top:6px;overflow-wrap:anywhere">${esc(cap)}</div>
         </div>
         ${post.permalink ? `<a class="btn ghost" href="${esc(post.permalink)}" target="_blank" rel="noopener" style="text-decoration:none;white-space:nowrap">Buka asli ↗</a>` : ""}
       </div>
-      <div class="skel"></div><div class="skel"></div>`;
-    try {
-      const res = await callZernio("comments_get_inbox_post_comments", { post_id: post.id, account_id: post.accountId, limit: 40 }, activePin);
-      if (reqId !== commReqSeq || !activePin) return;
-      const list = Array.isArray(res?.comments) ? res.comments : Array.isArray(res?.data) ? res.data : [];
-      const unreplied = list.filter((c) => !hasOwnerReply(c)).length;
-      const headHtml = `
+      <div class="cat-bar">${chips}</div>`;
+
+    const topComposer = `
+      <div class="citem" style="background:var(--surface)">
+        <div class="citem-top"><b>Tulis komentar baru di konten ini (mis. komentar sematan sumber jurnal)</b></div>
+        <div class="reply-box">
+          <textarea id="top-reply-msg" placeholder="Tulis komentar untuk @faktagigi.id…" maxlength="1000"></textarea>
+          <div class="reply-actions">
+            <span class="note" id="top-reply-st"></span>
+            <button class="btn" type="button" id="top-reply-send">Kirim komentar</button>
+          </div>
+        </div>
+      </div>`;
+
+    const threadHtml = filtered.length ? `<div class="comm-thread">` + filtered.map((c) => {
+      const who = c.from?.username || c.from?.name || "Pengguna";
+      const authorLabel = c.from?.username ? `@${c.from.username}` : who;
+      const isOwn = c.from?.isOwner || /faktagigi/i.test(who);
+      const needReply = !hasOwnerReply(c);
+      const cat = classifyLocal(c);
+      const imgHtml = renderCommImg(c.attachment?.imageUrl);
+      const replies = Array.isArray(c.replies) && c.replies.length
+        ? `<div class="creplies">${c.replies.map((r) => {
+            const rwho = r.from?.username || r.from?.name || "Pengguna";
+            const rLabel = r.from?.username ? `@${r.from.username}` : rwho;
+            const rOwn = r.from?.isOwner || /faktagigi/i.test(rwho);
+            const rImg = renderCommImg(r.attachment?.imageUrl);
+            const subKey = `sub-${c.id}-${r.id}`;
+            return `<div class="creply">
+              <div class="citem-top">
+                <span class="citem-author">${esc(rLabel)} ${rOwn ? '<span class="tag" style="background:var(--mint-soft)">Pemilik</span>' : '<span class="tag">Pereply</span>'}</span>
+                <small class="m">${esc(fmtDt(r.createdTime))}</small>
+              </div>
+              <div class="citem-msg">${esc(r.message || "")}</div>
+              ${rImg}
+              ${!rOwn && c.canReply !== false ? `<div class="citem-actions" style="margin-top:4px">
+                <button type="button" class="btn ghost open-reply" data-reply-id="${esc(subKey)}" style="padding:4px 10px;font-size:11.5px;min-height:30px">Balas Pereply ${esc(rLabel)}</button>
+                <button type="button" class="btn ghost ai-draft-btn" data-kind="subreply" data-box-id="${esc(subKey)}" data-cid="${esc(r.id)}" data-parent-id="${esc(c.id)}" data-author="${esc(rwho)}" style="padding:4px 10px;font-size:11.5px;min-height:30px">Draft AI</button>
+              </div>
+              <div class="reply-box" id="rb-${esc(subKey)}" hidden>
+                <textarea placeholder="Balas pereply ${esc(rLabel)} (otomatis mention ${esc(rLabel)})…" maxlength="1000"></textarea>
+                <div class="reply-actions">
+                  <span class="note r-st"></span>
+                  <button type="button" class="btn send-reply" data-reply-id="${esc(subKey)}" data-target-id="${esc(c.id)}" data-mention="${esc(rwho)}">Kirim ke Pereply</button>
+                </div>
+              </div>` : ""}
+            </div>`;
+          }).join("")}</div>`
+        : "";
+      return `<div class="citem">
+        <div class="citem-top">
+          <span class="citem-author">${esc(authorLabel)} ${isOwn ? '<span class="tag" style="background:var(--mint-soft)">Pemilik</span>' : needReply ? '<span class="tag" style="background:color-mix(in srgb,var(--sun) 45%,transparent)">Belum dibalas</span>' : '<span class="tag" style="background:var(--mint-soft)">Sudah dibalas</span>'} ${!isOwn ? catBadge(cat) : ""}</span>
+          <small class="m">${esc(fmtDt(c.createdTime))} · ♥ ${fmt(c.likeCount || 0)}</small>
+        </div>
+        <div class="citem-msg">${esc(c.message || "(tanpa teks)")}</div>
+        ${imgHtml}
+        ${replies}
+        ${c.canReply !== false && !isOwn ? `<div>
+          <div class="citem-actions">
+            <button type="button" class="btn ghost open-reply" data-reply-id="${esc(c.id)}" style="padding:5px 12px;font-size:12px;min-height:34px">Balas ${esc(authorLabel)}</button>
+            <button type="button" class="btn ghost ai-draft-btn" data-kind="primary" data-box-id="${esc(c.id)}" data-cid="${esc(c.id)}" data-author="${esc(who)}" style="padding:5px 12px;font-size:12px;min-height:34px">Draft AI</button>
+          </div>
+          <div class="reply-box" id="rb-${esc(c.id)}" hidden>
+            <textarea placeholder="Tulis balasan untuk ${esc(authorLabel)}…" maxlength="1000"></textarea>
+            <div class="reply-actions">
+              <span class="note r-st"></span>
+              <button type="button" class="btn send-reply" data-reply-id="${esc(c.id)}" data-target-id="${esc(c.id)}">Kirim balasan</button>
+            </div>
+          </div>
+        </div>` : ""}
+      </div>`;
+    }).join("") + `</div>` : '<div class="empty">Tidak ada komentar pada kategori ini.</div>';
+
+    const moreBtn = commentsCursor
+      ? `<div style="display:flex;justify-content:center"><button type="button" class="btn ghost" id="c-load-more">Muat sisa komentar berikutnya…</button></div>`
+      : "";
+
+    $("c-detail").innerHTML = headHtml + threadHtml + moreBtn + topComposer;
+  }
+
+  async function loadPostComments(post, appendCursor = null) {
+    if (!activePin || !post) return;
+    const reqId = ++commReqSeq;
+    selectedPost = post;
+    if (!appendCursor) {
+      loadedComments = [];
+      commentsCursor = null;
+      commCatFilter = "all";
+      renderCommPosts();
+      const cap = (post.content || "(tanpa caption)").replace(/\s+/g, " ").slice(0, 140);
+      $("c-detail").innerHTML = `
         <div class="comm-head">
           <div style="min-width:0;flex:1">
-            <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
-              <span class="tag">${post.platform === "instagram" ? "Instagram" : "TikTok"}</span>
-              <span class="pill ${unreplied ? "warn" : ""}"><span class="dot"></span>${unreplied ? `${unreplied} belum dibalas` : "Semua sudah dibalas"}</span>
-              <small class="m" style="display:inline">${list.length} komentar dimuat</small>
-            </div>
-            <div style="font-weight:800;margin-top:6px;overflow-wrap:anywhere">${esc(cap)}</div>
+            <div><span class="tag">${post.platform === "instagram" ? "Instagram" : "TikTok"}</span><small class="m" style="display:inline">${esc(fmtDt(post.createdTime))}</small></div>
+            <div style="font-weight:800;margin-top:4px;overflow-wrap:anywhere">${esc(cap)}</div>
           </div>
           ${post.permalink ? `<a class="btn ghost" href="${esc(post.permalink)}" target="_blank" rel="noopener" style="text-decoration:none;white-space:nowrap">Buka asli ↗</a>` : ""}
-        </div>`;
-
-      const topComposer = `
-        <div class="citem" style="background:var(--surface)">
-          <div class="citem-top"><b>Tulis komentar baru di konten ini (mis. komentar sematan sumber jurnal)</b></div>
-          <div class="reply-box">
-            <textarea id="top-reply-msg" placeholder="Tulis komentar untuk @faktagigi.id…" maxlength="1000"></textarea>
-            <div class="reply-actions">
-              <span class="note" id="top-reply-st"></span>
-              <button class="btn" type="button" id="top-reply-send">Kirim komentar</button>
-            </div>
-          </div>
-        </div>`;
-
-      const threadHtml = list.length ? `<div class="comm-thread">` + list.map((c) => {
-        const who = c.from?.username || c.from?.name || "Pengguna";
-        const authorLabel = c.from?.username ? `@${c.from.username}` : who;
-        const isOwn = c.from?.isOwner || /faktagigi/i.test(who);
-        const needReply = !hasOwnerReply(c);
-        const imgHtml = renderCommImg(c.attachment?.imageUrl);
-        const replies = Array.isArray(c.replies) && c.replies.length
-          ? `<div class="creplies">${c.replies.map((r) => {
-              const rwho = r.from?.username || r.from?.name || "Pengguna";
-              const rLabel = r.from?.username ? `@${r.from.username}` : rwho;
-              const rOwn = r.from?.isOwner || /faktagigi/i.test(rwho);
-              const rImg = renderCommImg(r.attachment?.imageUrl);
-              return `<div class="creply"><div class="citem-top"><span class="citem-author">${esc(rLabel)} ${rOwn ? '<span class="tag" style="background:var(--mint-soft)">Pemilik</span>' : ""}</span><small class="m">${esc(fmtDt(r.createdTime))}</small></div><div class="citem-msg">${esc(r.message || "")}</div>${rImg}</div>`;
-            }).join("")}</div>`
-          : "";
-        return `<div class="citem">
-          <div class="citem-top">
-            <span class="citem-author">${esc(authorLabel)} ${isOwn ? '<span class="tag" style="background:var(--mint-soft)">Pemilik</span>' : needReply ? '<span class="tag" style="background:color-mix(in srgb,var(--sun) 45%,transparent)">Belum dibalas</span>' : ""}</span>
-            <small class="m">${esc(fmtDt(c.createdTime))} · ♥ ${fmt(c.likeCount || 0)}</small>
-          </div>
-          <div class="citem-msg">${esc(c.message || "(tanpa teks)")}</div>
-          ${imgHtml}
-          ${replies}
-          ${c.canReply !== false ? `<div>
-            <button type="button" class="btn ghost open-reply" data-reply-id="${esc(c.id)}" style="padding:5px 12px;font-size:12px;min-height:34px">Balas ${esc(authorLabel)}</button>
-            <div class="reply-box" id="rb-${esc(c.id)}" hidden>
-              <textarea placeholder="Tulis balasan untuk ${esc(authorLabel)}…" maxlength="1000"></textarea>
-              <div class="reply-actions">
-                <span class="note r-st"></span>
-                <button type="button" class="btn send-reply" data-reply-id="${esc(c.id)}">Kirim balasan</button>
-              </div>
-            </div>
-          </div>` : ""}
-        </div>`;
-      }).join("") + `</div>` : '<div class="empty">Belum ada komentar pada konten ini.</div>';
-
-      $("c-detail").innerHTML = headHtml + threadHtml + topComposer;
+        </div>
+        <div class="skel"></div><div class="skel"></div>`;
+    }
+    try {
+      /** @type {Record<string, any>} */
+      const reqArgs = { post_id: post.id, account_id: post.accountId, limit: 40, view: "full" };
+      if (appendCursor) reqArgs.cursor = appendCursor;
+      const res = await callZernio("comments_get_inbox_post_comments", reqArgs, activePin);
+      if (reqId !== commReqSeq || !activePin) return;
+      const list = Array.isArray(res?.comments) ? res.comments : Array.isArray(res?.data) ? res.data : [];
+      for (const c of list) {
+        if (!loadedComments.some((x) => x.id === c.id)) loadedComments.push(c);
+      }
+      const nextCur = res?.pagination?.cursor || res?.pagination?.nextCursor || null;
+      commentsCursor = res?.pagination?.hasMore && nextCur ? String(nextCur) : null;
+      renderSelectedPostComments();
     } catch (e) {
       $("c-detail").innerHTML = `<div class="empty">${esc(e.message)}</div>`;
       if (/PIN|401/i.test(e.message)) lockComments();
@@ -1240,6 +1494,7 @@ nav.tabs::-webkit-scrollbar{display:none}
       $("pinErr").textContent = "";
       $("comm-lock-card").hidden = true;
       $("comm-app-card").hidden = false;
+      loadAutopilotStatus();
       loadCommPosts();
     } catch (err) {
       activePin = "";
@@ -1250,9 +1505,59 @@ nav.tabs::-webkit-scrollbar{display:none}
     }
   });
 
-  $("c-lock").addEventListener("click", lockComments);
-  $("c-refresh").addEventListener("click", loadCommPosts);
+  $("c-lock").addEventListener("click", () => {
+    if (backfillPollTimer) { clearTimeout(backfillPollTimer); backfillPollTimer = null; }
+    lockComments();
+  });
+  $("c-refresh").addEventListener("click", () => { loadAutopilotStatus(); loadCommPosts(); });
   ["c-plat", "c-sort", "c-only"].forEach((id) => $(id).addEventListener("change", renderCommPosts));
+  ["t-primary", "t-subreply", "t-xray-auto", "t-xray-rev", "t-ocr", "auto-model"].forEach((id) => {
+    $(id).addEventListener("change", saveAutopilotSettings);
+  });
+
+  $("auto-backfill").addEventListener("click", async () => {
+    if (!activePin) return;
+    const btn = /** @type {HTMLButtonElement} */ ($("auto-backfill"));
+    btn.disabled = true;
+    $("auto-info").textContent = "Memulai pemindaian seluruh komentar yang belum dibalas…";
+    try {
+      await callAutopilot("POST", { action: "backfill" }, activePin);
+      await loadAutopilotStatus();
+    } catch (e) {
+      $("auto-info").textContent = "Gagal mulai backfill: " + (e instanceof Error ? e.message : String(e));
+      btn.disabled = false;
+    }
+  });
+
+  $("auto-review-wrap").addEventListener("click", async (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    const appBtn = /** @type {HTMLButtonElement | null} */ (t?.closest("button.rev-approve") || null);
+    if (appBtn && activePin) {
+      const id = appBtn.dataset.revId;
+      const card = appBtn.closest(".citem");
+      const ta = /** @type {HTMLTextAreaElement | null} */ (card?.querySelector(".rev-ta") || null);
+      const st = card?.querySelector(".rev-st");
+      appBtn.disabled = true;
+      if (st) st.textContent = "Mengirim…";
+      try {
+        await callAutopilot("POST", { action: "approve_send", comment_id: id, message: ta?.value.trim() || "" }, activePin);
+        await loadAutopilotStatus();
+        if (selectedPost) await loadPostComments(selectedPost);
+      } catch (err) {
+        if (st) st.textContent = "Gagal: " + (err instanceof Error ? err.message : String(err));
+        appBtn.disabled = false;
+      }
+      return;
+    }
+    const disBtn = /** @type {HTMLButtonElement | null} */ (t?.closest("button.rev-dismiss") || null);
+    if (disBtn && activePin) {
+      disBtn.disabled = true;
+      try {
+        await callAutopilot("POST", { action: "dismiss_review", comment_id: disBtn.dataset.revId }, activePin);
+        await loadAutopilotStatus();
+      } catch { disBtn.disabled = false; }
+    }
+  });
 
   $("c-posts").addEventListener("click", (e) => {
     const t = e.target instanceof Element ? e.target : null;
@@ -1264,32 +1569,102 @@ nav.tabs::-webkit-scrollbar{display:none}
 
   $("c-detail").addEventListener("click", async (e) => {
     const t = e.target instanceof Element ? e.target : null;
+    const chip = /** @type {HTMLElement | null} */ (t?.closest("button.cat-chip") || null);
+    if (chip && chip.dataset.cat) {
+      commCatFilter = chip.dataset.cat;
+      renderSelectedPostComments();
+      return;
+    }
+    if (t && t.id === "c-load-more" && selectedPost && commentsCursor) {
+      /** @type {HTMLButtonElement} */ (t).disabled = true;
+      await loadPostComments(selectedPost, commentsCursor);
+      return;
+    }
     const openBtn = /** @type {HTMLElement | null} */ (t?.closest("button.open-reply") || null);
     if (openBtn) {
       const box = $("rb-" + openBtn.dataset.replyId);
       if (box) { box.hidden = !box.hidden; if (!box.hidden) box.querySelector("textarea")?.focus(); }
       return;
     }
+    const draftBtn = /** @type {HTMLButtonElement | null} */ (t?.closest("button.ai-draft-btn") || null);
+    if (draftBtn && selectedPost && activePin) {
+      const boxId = draftBtn.dataset.boxId || "";
+      const kind = draftBtn.dataset.kind === "subreply" ? "subreply" : "primary";
+      const cid = draftBtn.dataset.cid || "";
+      const parentId = draftBtn.dataset.parentId || "";
+      const box = $("rb-" + boxId);
+      if (!box) return;
+      box.hidden = false;
+      const ta = /** @type {HTMLTextAreaElement | null} */ (box.querySelector("textarea"));
+      const st = box.querySelector(".r-st");
+      draftBtn.disabled = true;
+      if (st) st.textContent = "Menyusun balasan AI 9Router…";
+      try {
+        const parentObj = kind === "subreply"
+          ? loadedComments.find((x) => String(x.id) === parentId)
+          : loadedComments.find((x) => String(x.id) === cid);
+        const subObj = kind === "subreply" && parentObj && Array.isArray(parentObj.replies)
+          ? parentObj.replies.find((/** @type {any} */ r) => String(r.id) === cid)
+          : null;
+        const targetObj = kind === "subreply" ? subObj : parentObj;
+        const res = await callAutopilot("POST", {
+          action: "draft",
+          post_caption: selectedPost.content || "",
+          platform: selectedPost.platform || "tiktok",
+          comment_kind: kind,
+          author: draftBtn.dataset.author || "",
+          comment_text: targetObj?.message || "",
+          parent_comment_text: parentObj?.message || "",
+          parent_author: parentObj?.from?.username || parentObj?.from?.name || "",
+          image_url: targetObj?.attachment?.imageUrl || null,
+          model: /** @type {HTMLSelectElement} */ ($("auto-model")).value,
+        }, activePin);
+        if (ta) { ta.value = res.reply || ""; ta.focus(); }
+        if (st) {
+          st.textContent = `Siap (${res.modelUsed}${res.usedVision ? " · Vision" : ""}${res.ocrText ? " + OCR" : ""})`;
+        }
+      } catch (err) {
+        if (st) st.textContent = "Gagal draft AI: " + (err instanceof Error ? err.message : String(err));
+      } finally {
+        draftBtn.disabled = false;
+      }
+      return;
+    }
     const sendBtn = /** @type {HTMLButtonElement | null} */ (t?.closest("button.send-reply") || null);
     if (sendBtn && selectedPost && activePin) {
-      const cid = sendBtn.dataset.replyId;
-      const box = $("rb-" + cid);
-      const ta = box.querySelector("textarea"), st = box.querySelector(".r-st");
-      const msg = ta.value.trim();
-      if (!msg) { st.textContent = "Isi balasan terlebih dahulu."; return; }
-      sendBtn.disabled = true; st.textContent = "Mengirim ke " + (selectedPost.platform === "instagram" ? "Instagram…" : "TikTok…");
+      const boxId = sendBtn.dataset.replyId;
+      const targetId = sendBtn.dataset.targetId || boxId;
+      const mention = sendBtn.dataset.mention ? "@" + sendBtn.dataset.mention.replace(/^@/, "") : "";
+      const box = $("rb-" + boxId);
+      const ta = /** @type {HTMLTextAreaElement | null} */ (box?.querySelector("textarea") || null);
+      const st = box?.querySelector(".r-st");
+      let msg = (ta?.value || "").trim();
+      if (!msg) { if (st) st.textContent = "Isi balasan terlebih dahulu."; return; }
+      if (mention && !msg.toLowerCase().startsWith(mention.toLowerCase())) {
+        msg = `${mention} ${msg}`;
+      }
+      sendBtn.disabled = true;
+      if (st) st.textContent = "Mengirim ke " + (selectedPost.platform === "instagram" ? "Instagram…" : "TikTok…");
       try {
-        await callZernio("comments_reply_to_inbox_post", { post_id: selectedPost.id, account_id: selectedPost.accountId, comment_id: cid, message: msg }, activePin);
-        ta.value = "";
+        await callZernio("comments_reply_to_inbox_post", {
+          post_id: selectedPost.id,
+          account_id: selectedPost.accountId,
+          comment_id: targetId,
+          message: msg,
+          idempotency_key: `fg-manual-${boxId}-${Date.now()}`,
+        }, activePin);
+        if (ta) ta.value = "";
         await loadPostComments(selectedPost);
       } catch (err) {
-        st.textContent = "Gagal: " + err.message;
+        if (st) st.textContent = "Gagal: " + (err instanceof Error ? err.message : String(err));
         sendBtn.disabled = false;
       }
       return;
     }
     if (t && t.id === "top-reply-send" && selectedPost && activePin) {
-      const ta = $("top-reply-msg"), st = $("top-reply-st"), btn = /** @type {HTMLButtonElement} */ (t);
+      const ta = /** @type {HTMLTextAreaElement} */ ($("top-reply-msg"));
+      const st = $("top-reply-st");
+      const btn = /** @type {HTMLButtonElement} */ (t);
       const msg = ta.value.trim();
       if (!msg) { st.textContent = "Isi komentar terlebih dahulu."; return; }
       btn.disabled = true; st.textContent = "Mengirim komentar…";
@@ -1298,7 +1673,7 @@ nav.tabs::-webkit-scrollbar{display:none}
         ta.value = "";
         await loadPostComments(selectedPost);
       } catch (err) {
-        st.textContent = "Gagal: " + err.message;
+        st.textContent = "Gagal: " + (err instanceof Error ? err.message : String(err));
         btn.disabled = false;
       }
     }

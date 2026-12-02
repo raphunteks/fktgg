@@ -1,0 +1,848 @@
+// @ts-check
+import crypto from 'node:crypto';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {execFile} from 'node:child_process';
+import {fileURLToPath} from 'node:url';
+import {DatabaseSync} from 'node:sqlite';
+import {fetchAndNormalizeImage} from './media.js';
+import {callZernioMcp, verifyAdminPin} from './zernio.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const DB_PATH = process.env.AUTOPILOT_DB_PATH || path.join(ROOT, 'data', 'autopilot.db');
+const OCR_SCRIPT = path.join(ROOT, 'tesseract_ocr_tool.py');
+
+export const MODEL_OPTIONS = [
+  {id: 'bemfkgumi-combos', label: 'bemfkgumi-combos (Vision Combo)', vision: true},
+  {id: 'axyz-combos', label: 'axyz-combos (Vision Combo)', vision: true},
+  {id: 'hermes-combos', label: 'hermes-combos (Vision Combo)', vision: true},
+  {id: 'gc/gemini-2.5-flash', label: 'gc/gemini-2.5-flash (Vision Cepat)', vision: true},
+  {id: 'gemini/gemini-3-flash-preview', label: 'gemini/gemini-3-flash-preview (Vision Cepat)', vision: true},
+];
+
+const DEFAULT_SETTINGS = {
+  autopilot_primary: true,   // Auto-balas komentar utama (DEFAULT ON)
+  autopilot_subreply: false, // Auto-balas pereply / sub-komentar (DEFAULT OFF)
+  xray_autopilot: true,      // Sub-Opsi B2: Auto-balas foto rontgen dgn guardrail klinis ketat (DEFAULT ON)
+  xray_review_queue: true,   // Sub-Opsi B1: Simpan antrean Review 1-Klik / audit rontgen (DEFAULT ON)
+  ocr_enricher: true,        // Jalankan tesseract_ocr_tool.py lokal sebagai enricher teks gambar (DEFAULT ON)
+  model: process.env.NINE_ROUTER_MODEL || 'bemfkgumi-combos',
+};
+
+/** @type {DatabaseSync | null} */
+let _db = null;
+
+/** @returns {DatabaseSync} */
+export function getDb() {
+  if (_db) return _db;
+  fs.mkdirSync(path.dirname(DB_PATH), {recursive: true});
+  const db = new DatabaseSync(DB_PATH);
+  db.exec(`
+    PRAGMA journal_mode = WAL;
+    CREATE TABLE IF NOT EXISTS settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+    CREATE TABLE IF NOT EXISTS replies_log (
+      comment_id TEXT PRIMARY KEY,
+      post_id TEXT NOT NULL,
+      account_id TEXT NOT NULL,
+      platform TEXT NOT NULL,
+      comment_kind TEXT NOT NULL DEFAULT 'primary',
+      parent_comment_id TEXT,
+      category TEXT NOT NULL DEFAULT 'keluhan_tanya',
+      author TEXT NOT NULL DEFAULT '',
+      comment_text TEXT NOT NULL DEFAULT '',
+      image_url TEXT,
+      ocr_text TEXT,
+      ai_reply TEXT,
+      model_used TEXT,
+      status TEXT NOT NULL DEFAULT 'pending',
+      error_msg TEXT,
+      created_at TEXT NOT NULL,
+      sent_at TEXT
+    );
+    CREATE INDEX IF NOT EXISTS idx_replies_status ON replies_log(status, created_at DESC);
+    CREATE INDEX IF NOT EXISTS idx_replies_post ON replies_log(post_id, comment_kind);
+  `);
+  const ins = db.prepare('INSERT OR IGNORE INTO settings (key, value) VALUES (?, ?)');
+  for (const [k, v] of Object.entries(DEFAULT_SETTINGS)) {
+    ins.run(k, String(v));
+  }
+  _db = db;
+  return db;
+}
+
+/** @returns {typeof DEFAULT_SETTINGS} */
+export function getSettings() {
+  const db = getDb();
+  const rows = /** @type {Array<{key: string, value: string}>} */ (
+    db.prepare('SELECT key, value FROM settings').all()
+  );
+  /** @type {Record<string, string>} */
+  const map = {};
+  for (const r of rows) map[r.key] = r.value;
+  return {
+    autopilot_primary: map.autopilot_primary !== 'false',
+    autopilot_subreply: map.autopilot_subreply === 'true',
+    xray_autopilot: map.xray_autopilot !== 'false',
+    xray_review_queue: map.xray_review_queue !== 'false',
+    ocr_enricher: map.ocr_enricher !== 'false',
+    model: map.model || DEFAULT_SETTINGS.model,
+  };
+}
+
+/** @param {Record<string, any>} patch */
+export function updateSettings(patch) {
+  const db = getDb();
+  const up = db.prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value');
+  const boolKeys = ['autopilot_primary', 'autopilot_subreply', 'xray_autopilot', 'xray_review_queue', 'ocr_enricher'];
+  for (const k of boolKeys) {
+    if (typeof patch[k] === 'boolean') up.run(k, String(patch[k]));
+  }
+  if (typeof patch.model === 'string' && patch.model.trim()) {
+    const cleanModel = patch.model.trim().slice(0, 120);
+    up.run('model', cleanModel);
+  }
+  return getSettings();
+}
+
+/**
+ * Strip all Unicode emojis, pictographs, emoticons & excess whitespace so replies stay 100% emote-free.
+ * @param {string} raw
+ */
+export function sanitizeReplyText(raw) {
+  let s = String(raw || '')
+    .replace(/\p{Extended_Pictographic}/gu, '')
+    .replace(/[\uFE0E\uFE0F\u200D\u20E3]/gu, '')
+    .replace(/^["'`]+|["'`]+$/g, '')
+    .replace(/\*\*|__|`/g, '')
+    .replace(/\s*\n+\s*/g, ' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+  if (s.length > 340) {
+    const cut = s.slice(0, 336);
+    const lastEnd = Math.max(cut.lastIndexOf('.'), cut.lastIndexOf('?'));
+    s = lastEnd > 140 ? cut.slice(0, lastEnd + 1).trim() : cut.trim();
+  }
+  return s;
+}
+
+/**
+ * Classify comment into actionable dental-education category.
+ * @param {{message?: string, imageUrl?: string | null, kind?: string}} input
+ * @returns {'rontgen' | 'spam_tag' | 'pereply' | 'keluhan_tanya' | 'cerita'}
+ */
+export function classifyComment({message = '', imageUrl = null, kind = 'primary'}) {
+  const text = String(message || '').trim();
+  if (imageUrl && /^https:\/\//i.test(imageUrl)) return 'rontgen';
+
+  // Strip emojis, punctuation, and @mentions to test if there is actual content
+  const noEmoji = text.replace(/\p{Extended_Pictographic}/gu, '').replace(/[\uFE0E\uFE0F\u200D]/gu, '').trim();
+  const noMentions = noEmoji.replace(/@[\w.]+/g, '').trim();
+  const alnum = noMentions.replace(/[^a-zA-Z0-9]/g, '');
+  if (alnum.length < 3 || /^(wkwk+|haha+|hehe+|hihi+|lol+|ok+|oke+|iya+|sip+|mantap+|gas+|wow+)$/i.test(alnum)) {
+    return 'spam_tag';
+  }
+
+  if (kind === 'subreply') return 'pereply';
+
+  if (
+    /\?/.test(text) ||
+    /\b(sakit|ngilu|cabut|bengkak|bolong|lubang|rontgen|rotgen|impaksi|operasi|op|dok|kak|kenapa|gimana|perlu|boleh|aman|sariawan|kering|darah|karang|scaling|psa|saluran|akar|saraf|goyang|miring|tambal|behel|crown|gusi|rahang|telinga|kepala|kaku|nyeri|obat|parah|hancur)\b/i.test(
+      noEmoji,
+    )
+  ) {
+    return 'keluhan_tanya';
+  }
+
+  return 'cerita';
+}
+
+/**
+ * Run local tesseract_ocr_tool.py as parallel text enricher for X-ray labels / radiology reports / screenshots.
+ * Never throws if tesseract binary is absent; returns clean text only when meaningful (>= 12 alnum chars).
+ * @param {Buffer} buf
+ * @param {string} ct
+ * @returns {Promise<string>}
+ */
+export async function runTesseractOcr(buf, ct) {
+  if (!fs.existsSync(OCR_SCRIPT)) return '';
+  const ext = ct.includes('png') ? '.png' : ct.includes('webp') ? '.webp' : '.jpg';
+  const tmpFile = path.join(os.tmpdir(), `fg-ocr-${crypto.randomBytes(6).toString('hex')}${ext}`);
+  try {
+    fs.writeFileSync(tmpFile, buf);
+    const out = await new Promise((resolve) => {
+      execFile(
+        'python3',
+        [OCR_SCRIPT, tmpFile, '--lang', 'ind+eng', '--psm', '6'],
+        {timeout: 12000, maxBuffer: 512 * 1024},
+        (err, stdout) => {
+          if (err) { resolve(''); return; }
+          resolve(String(stdout || ''));
+        },
+      );
+    });
+    const cleaned = String(out || '').replace(/\s+/g, ' ').trim();
+    const alnumCount = cleaned.replace(/[^a-zA-Z0-9]/g, '').length;
+    return alnumCount >= 12 ? cleaned.slice(0, 600) : '';
+  } catch {
+    return '';
+  } finally {
+    try { fs.unlinkSync(tmpFile); } catch {}
+  }
+}
+
+/**
+ * Generate a human, empathetic, concise, emote-free dental education reply via 9Router (Vision + OCR).
+ * @param {{
+ *   postCaption: string,
+ *   platform: string,
+ *   author: string,
+ *   commentText: string,
+ *   commentKind: 'primary' | 'subreply',
+ *   parentCommentText?: string,
+ *   parentAuthor?: string,
+ *   imageUrl?: string | null,
+ *   model?: string,
+ *   useOcr?: boolean,
+ * }} ctx
+ */
+export async function generateAiReply(ctx) {
+  const baseUrl = String(process.env.NINE_ROUTER_BASE_URL || '').replace(/\/+$/, '');
+  const apiKey = String(process.env.NINE_ROUTER_API_KEY || '').trim();
+  if (!baseUrl || !apiKey) {
+    throw new Error('NINE_ROUTER_BASE_URL / NINE_ROUTER_API_KEY belum diatur di .env.local');
+  }
+
+  const settings = getSettings();
+  const primaryModel = ctx.model || settings.model || DEFAULT_SETTINGS.model;
+  const fallbackChain = [...new Set([
+    primaryModel,
+    'bemfkgumi-combos',
+    'gc/gemini-2.5-flash',
+    'hermes-combos',
+    'axyz-combos',
+    'gemini/gemini-3-flash-preview',
+  ])];
+
+  let dataUri = '';
+  let ocrText = '';
+  if (ctx.imageUrl && /^https:\/\//i.test(ctx.imageUrl)) {
+    try {
+      const {buf, ct} = await fetchAndNormalizeImage(ctx.imageUrl);
+      const mime = ct === 'image/png' || ct === 'image/webp' ? ct : 'image/jpeg';
+      dataUri = `data:${mime};base64,${buf.toString('base64')}`;
+      if (ctx.useOcr !== false && settings.ocr_enricher) {
+        ocrText = await runTesseractOcr(buf, mime);
+      }
+    } catch {
+      // Proceed gracefully with text-only context if CDN expired
+    }
+  }
+
+  const isSub = ctx.commentKind === 'subreply';
+  const hasImg = Boolean(dataUri);
+
+  const systemPrompt = [
+    'Kamu adalah admin edukasi kesehatan gigi @faktagigi.id di Instagram & TikTok.',
+    'Gaya jawaban WAJIB: simpati, edukatif, ringkas, hangat, natural seperti manusia sungguhan (bukan robot/template).',
+    'ATURAN WAJIB:',
+    '1. DILARANG menggunakan emoji, emotikon, stiker teks (:), ^^), markdown (**bold**), atau tanda kutip pembungkus.',
+    '2. Panjang ideal 1 sampai 3 kalimat singkat (target 120-260 karakter, maksimal 300 karakter). Langsung ke inti, jangan mulai dengan "Terima kasih atas komentarnya" atau "Halo kak, sebagai AI".',
+    '3. Jangan pernah menyebut "ditinjau dokter gigi" atau mengklaim diagnosis pasti.',
+    hasImg
+      ? '4. GUARDRAIL FOTO RONTGEN / GAMBAR: Jika terlihat foto rontgen gigi, akui secara empatik gambaran umumnya saja (misal posisi gigi belakang tampak miring/berimpitan jika memang jelas terlihat di foto) TANPA memvonis pasti "wajib cabut", "pasti aman", atau "kena saraf". Jelaskan singkat kenapa keputusan tetap perlu evaluasi rontgen asli + pemeriksaan langsung oleh dokter gigi/Sp.BM.'
+      : '4. Berikan 1 poin edukasi berbasis bukti yang relevan dengan keluhan/cerita audiens dan topik video, lalu anjurkan kontrol langsung ke dokter gigi bila ada nyeri, bengkak, atau keluhan menetap.',
+    isSub
+      ? '5. INI ADALAH BALASAN KE SUB-KOMENTAR (PEREPLY): Tanggapi pernyataan pereply secara sopan dan suportif. Jika ada anggapan yang kurang tepat (misal gigi miring aman asal bisa disikat), luruskan dengan lembut dan edukatif.'
+      : '5. Tanggapi langsung komentar utama audiens dengan empati yang pas.',
+  ].join('\n');
+
+  const textLines = [
+    `Platform: ${ctx.platform}`,
+    `Topik/Caption Video: ${String(ctx.postCaption || '').replace(/\s+/g, ' ').slice(0, 420)}`,
+    isSub && ctx.parentCommentText
+      ? `Komentar Utama (@${ctx.parentAuthor || 'user'}): ${ctx.parentCommentText.slice(0, 260)}`
+      : '',
+    `${isSub ? 'Sub-komentar (Pereply)' : 'Komentar Utama'} dari @${ctx.author || 'user'}: ${ctx.commentText || '(hanya melampirkan foto)'}`,
+    ocrText ? `Teks OCR terdeteksi pada gambar: ${ocrText}` : '',
+    'Tulis HANYA teks balasan final (tanpa awalan, tanpa emoji, tanpa tanda kutip):',
+  ].filter(Boolean).join('\n');
+
+  /** @type {any} */
+  const userContent = dataUri
+    ? [
+        {type: 'text', text: textLines},
+        {type: 'image_url', image_url: {url: dataUri}},
+      ]
+    : textLines;
+
+  let lastErr = 'Tidak ada model yang merespons';
+  for (const model of fallbackChain) {
+    try {
+      const resp = await fetch(`${baseUrl}/chat/completions`, {
+        method: 'POST',
+        signal: AbortSignal.timeout(35000),
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model,
+          temperature: 0.55,
+          max_tokens: 260,
+          messages: [
+            {role: 'system', content: systemPrompt},
+            {role: 'user', content: userContent},
+          ],
+        }),
+      });
+      if (!resp.ok) {
+        const errBody = await resp.text().catch(() => '');
+        lastErr = `${model} HTTP ${resp.status}: ${errBody.slice(0, 120)}`;
+        continue;
+      }
+      const json = await resp.json();
+      const rawReply = json?.choices?.[0]?.message?.content;
+      const clean = sanitizeReplyText(typeof rawReply === 'string' ? rawReply : '');
+      if (clean.length >= 12) {
+        return {reply: clean, modelUsed: model, ocrText, usedVision: Boolean(dataUri)};
+      }
+      lastErr = `${model} mengembalikan teks terlalu pendek`;
+    } catch (e) {
+      lastErr = `${model}: ${e instanceof Error ? e.message : String(e)}`;
+    }
+  }
+  throw new Error(`Semua model 9Router gagal (${lastErr})`);
+}
+
+/**
+ * Fetch ALL pages of comments for a post via cursor pagination.
+ * @param {string} postId
+ * @param {string} accountId
+ */
+export async function fetchAllPostComments(postId, accountId) {
+  /** @type {any[]} */
+  const all = [];
+  let cursor = null;
+  for (let page = 0; page < 6; page++) {
+    /** @type {Record<string, any>} */
+    const args = {post_id: postId, account_id: accountId, limit: 40, view: 'full'};
+    if (cursor) args.cursor = cursor;
+    const res = await callZernioMcp('comments_get_inbox_post_comments', args);
+    const list = Array.isArray(res?.comments) ? res.comments : Array.isArray(res?.data) ? res.data : [];
+    for (const c of list) {
+      if (!all.some((x) => x.id === c.id)) all.push(c);
+    }
+    const nextCursor = res?.pagination?.cursor || res?.pagination?.nextCursor || null;
+    if (!nextCursor || !res?.pagination?.hasMore || list.length === 0) break;
+    cursor = nextCursor;
+  }
+  return all;
+}
+
+/** @param {any} c */
+function isOwnerComment(c) {
+  const u = String(c?.from?.username || c?.from?.name || '');
+  return Boolean(c?.from?.isOwner || /faktagigi/i.test(u));
+}
+
+/** @param {any} c */
+function hasOwnerReplyOnThread(c) {
+  if (isOwnerComment(c)) return true;
+  return Array.isArray(c?.replies) && c.replies.some((/** @type {any} */ r) => isOwnerComment(r));
+}
+
+/**
+ * Process a single comment (from webhook or backfill) respecting all ON/OFF toggles & SQLite dedup.
+ * @param {{
+ *   commentId: string,
+ *   postId: string,
+ *   accountId: string,
+ *   platform: string,
+ *   postCaption: string,
+ *   commentKind: 'primary' | 'subreply',
+ *   parentCommentId?: string | null,
+ *   parentCommentText?: string,
+ *   parentAuthor?: string,
+ *   author: string,
+ *   commentText: string,
+ *   imageUrl?: string | null,
+ *   forceSend?: boolean,
+ * }} item
+ */
+export async function processCommentAutopilot(item) {
+  const db = getDb();
+  const settings = getSettings();
+  const now = new Date().toISOString();
+
+  // Dedup check: never reply twice to the same comment_id
+  const existing = /** @type {{status: string, ai_reply: string} | undefined} */ (
+    db.prepare('SELECT status, ai_reply FROM replies_log WHERE comment_id = ?').get(item.commentId)
+  );
+  if (existing && (existing.status === 'sent' || existing.status === 'skipped')) {
+    return {action: 'already_handled', status: existing.status};
+  }
+
+  // Respect primary vs subreply toggles
+  if (item.commentKind === 'primary' && !settings.autopilot_primary && !item.forceSend) {
+    return {action: 'toggle_off', reason: 'autopilot_primary OFF'};
+  }
+  if (item.commentKind === 'subreply' && !settings.autopilot_subreply && !item.forceSend) {
+    return {action: 'toggle_off', reason: 'autopilot_subreply OFF'};
+  }
+
+  const category = classifyComment({
+    message: item.commentText,
+    imageUrl: item.imageUrl,
+    kind: item.commentKind,
+  });
+
+  const upsert = db.prepare(`
+    INSERT INTO replies_log (
+      comment_id, post_id, account_id, platform, comment_kind, parent_comment_id,
+      category, author, comment_text, image_url, ocr_text, ai_reply, model_used,
+      status, error_msg, created_at, sent_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    ON CONFLICT(comment_id) DO UPDATE SET
+      category=excluded.category, ocr_text=excluded.ocr_text, ai_reply=excluded.ai_reply,
+      model_used=excluded.model_used, status=excluded.status, error_msg=excluded.error_msg,
+      sent_at=COALESCE(excluded.sent_at, replies_log.sent_at)
+  `);
+
+  // Skip pure emoji / friend-tag comments automatically
+  if (category === 'spam_tag') {
+    upsert.run(
+      item.commentId, item.postId, item.accountId, item.platform, item.commentKind,
+      item.parentCommentId || null, category, item.author, item.commentText, item.imageUrl || null,
+      '', '', '', 'skipped', 'Emoji/tag teman saja', now, null,
+    );
+    return {action: 'skipped', category};
+  }
+
+  const isXray = category === 'rontgen';
+
+  try {
+    const ai = await generateAiReply({
+      postCaption: item.postCaption,
+      platform: item.platform,
+      author: item.author,
+      commentText: item.commentText,
+      commentKind: item.commentKind,
+      parentCommentText: item.parentCommentText,
+      parentAuthor: item.parentAuthor,
+      imageUrl: item.imageUrl,
+    });
+
+    // Sub-Opsi B1 vs B2 logic:
+    // - If photo/X-ray AND xray_autopilot is OFF -> queue for 1-click Review (B1)
+    // - If photo/X-ray AND xray_autopilot is ON -> send automatically with strict clinical guardrail (B2)
+    //   and record cleanly in replies_log (visible in Audit/Review panel when xray_review_queue is ON)
+    const shouldAutoSend = !isXray || settings.xray_autopilot || Boolean(item.forceSend);
+    if (!shouldAutoSend) {
+      upsert.run(
+        item.commentId, item.postId, item.accountId, item.platform, item.commentKind,
+        item.parentCommentId || null, category, item.author, item.commentText, item.imageUrl || null,
+        ai.ocrText, ai.reply, ai.modelUsed, 'review', null, now, null,
+      );
+      return {action: 'queued_review', category, reply: ai.reply, modelUsed: ai.modelUsed};
+    }
+
+    // Send reply to Zernio with deterministic Idempotency-Key (never double-posts!)
+    const replyTargetId = item.commentKind === 'subreply' && item.parentCommentId
+      ? item.parentCommentId
+      : item.commentId;
+    const messageToSend = item.commentKind === 'subreply' && item.author
+      ? `@${item.author.replace(/^@/, '')} ${ai.reply}`
+      : ai.reply;
+
+    await callZernioMcp('comments_reply_to_inbox_post', {
+      post_id: item.postId,
+      account_id: item.accountId,
+      comment_id: replyTargetId,
+      message: messageToSend,
+      idempotency_key: `fg-auto-${item.commentId}`,
+    });
+
+    const sentAt = new Date().toISOString();
+    upsert.run(
+      item.commentId, item.postId, item.accountId, item.platform, item.commentKind,
+      item.parentCommentId || null, category, item.author, item.commentText, item.imageUrl || null,
+      ai.ocrText, messageToSend, ai.modelUsed, 'sent', null, now, sentAt,
+    );
+    return {action: 'sent', category, reply: messageToSend, modelUsed: ai.modelUsed};
+  } catch (err) {
+    const errMsg = err instanceof Error ? err.message : String(err);
+    upsert.run(
+      item.commentId, item.postId, item.accountId, item.platform, item.commentKind,
+      item.parentCommentId || null, category, item.author, item.commentText, item.imageUrl || null,
+      '', '', '', 'error', errMsg.slice(0, 300), now, null,
+    );
+    return {action: 'error', category, error: errMsg};
+  }
+}
+
+/** Background backfill job state (single runner at a time). */
+export const backfillState = {
+  running: false,
+  startedAt: '',
+  finishedAt: '',
+  scannedPosts: 0,
+  totalCandidates: 0,
+  processed: 0,
+  sent: 0,
+  review: 0,
+  skipped: 0,
+  errors: 0,
+  lastItem: '',
+};
+
+/** @param {number} ms */
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/**
+ * Scan all commented posts across IG + TikTok and auto-reply every unanswered comment one-by-one.
+ * @param {{includeSubreplies?: boolean, delayMs?: number, postIdFilter?: string}} [opts]
+ */
+export async function runBackfillAllUnanswered(opts = {}) {
+  if (backfillState.running) return {started: false, state: backfillState};
+  backfillState.running = true;
+  backfillState.startedAt = new Date().toISOString();
+  backfillState.finishedAt = '';
+  backfillState.scannedPosts = 0;
+  backfillState.totalCandidates = 0;
+  backfillState.processed = 0;
+  backfillState.sent = 0;
+  backfillState.review = 0;
+  backfillState.skipped = 0;
+  backfillState.errors = 0;
+  backfillState.lastItem = 'Memuat daftar konten…';
+
+  const settings = getSettings();
+  const includeSubs = opts.includeSubreplies ?? settings.autopilot_subreply;
+  const delayMs = Math.max(1200, Number(opts.delayMs) || 2600);
+
+  try {
+    const postsRes = await callZernioMcp('comments_list_inbox_comments', {
+      limit: 50,
+      sort_by: 'comments',
+      sort_order: 'desc',
+      view: 'full',
+    });
+    const posts = (Array.isArray(postsRes?.data) ? postsRes.data : Array.isArray(postsRes) ? postsRes : [])
+      .filter((/** @type {any} */ p) => (p.commentCount || 0) > 0 && (!opts.postIdFilter || p.id === opts.postIdFilter));
+
+    /** @type {Array<Parameters<typeof processCommentAutopilot>[0]>} */
+    const queue = [];
+
+    for (const post of posts) {
+      backfillState.scannedPosts += 1;
+      const comments = await fetchAllPostComments(post.id, post.accountId);
+      for (const c of comments) {
+        if (c.canReply === false || isOwnerComment(c)) continue;
+        const author = c.from?.username || c.from?.name || 'pengguna';
+        if (!hasOwnerReplyOnThread(c)) {
+          queue.push({
+            commentId: String(c.id),
+            postId: String(post.id),
+            accountId: String(post.accountId),
+            platform: String(post.platform || 'tiktok'),
+            postCaption: String(post.content || ''),
+            commentKind: 'primary',
+            author,
+            commentText: String(c.message || ''),
+            imageUrl: c.attachment?.imageUrl || null,
+          });
+        }
+        if (includeSubs && Array.isArray(c.replies)) {
+          for (const r of c.replies) {
+            if (isOwnerComment(r)) continue;
+            const rAuthor = r.from?.username || r.from?.name || 'pengguna';
+            // Skip if owner already replied mentioning this sub-replier
+            const alreadyMentioned = c.replies.some(
+              (/** @type {any} */ x) => isOwnerComment(x) && String(x.message || '').toLowerCase().includes('@' + rAuthor.toLowerCase()),
+            );
+            if (alreadyMentioned) continue;
+            queue.push({
+              commentId: String(r.id),
+              postId: String(post.id),
+              accountId: String(post.accountId),
+              platform: String(post.platform || 'tiktok'),
+              postCaption: String(post.content || ''),
+              commentKind: 'subreply',
+              parentCommentId: String(c.id),
+              parentCommentText: String(c.message || ''),
+              parentAuthor: author,
+              author: rAuthor,
+              commentText: String(r.message || ''),
+              imageUrl: r.attachment?.imageUrl || null,
+            });
+          }
+        }
+      }
+    }
+
+    backfillState.totalCandidates = queue.length;
+
+    for (const item of queue) {
+      backfillState.lastItem = `@${item.author} (${item.platform})`;
+      const res = await processCommentAutopilot(item);
+      backfillState.processed += 1;
+      if (res.action === 'sent') {
+        backfillState.sent += 1;
+        await sleep(delayMs);
+      } else if (res.action === 'queued_review') {
+        backfillState.review += 1;
+      } else if (res.action === 'skipped' || res.action === 'already_handled' || res.action === 'toggle_off') {
+        backfillState.skipped += 1;
+      } else {
+        backfillState.errors += 1;
+        await sleep(1000);
+      }
+    }
+  } catch (err) {
+    backfillState.errors += 1;
+    backfillState.lastItem = 'Error: ' + (err instanceof Error ? err.message : String(err));
+  } finally {
+    backfillState.running = false;
+    backfillState.finishedAt = new Date().toISOString();
+  }
+  return {started: true, state: backfillState};
+}
+
+/**
+ * Verify optional HMAC-SHA256 webhook signature from Zernio.
+ * @param {string} rawBody
+ * @param {string} sigHeader
+ */
+function verifyWebhookSignature(rawBody, sigHeader) {
+  const secret = String(process.env.ZERNIO_WEBHOOK_SECRET || '').trim();
+  if (!secret) return true;
+  if (!sigHeader) return false;
+  const cleanSig = sigHeader.replace(/^sha256=/i, '').trim();
+  const expected = crypto.createHmac('sha256', secret).update(rawBody).digest('hex');
+  try {
+    return crypto.timingSafeEqual(Buffer.from(cleanSig, 'utf8'), Buffer.from(expected, 'utf8'));
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Zernio 24/7 Webhook Receiver (`POST /api/webhook/zernio`).
+ * @param {any} req
+ * @param {any} res
+ */
+export async function webhookHandler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method === 'GET') {
+    res.status(200).json({ok: true, service: 'faktagigi-autopilot-webhook', settings: getSettings()});
+    return;
+  }
+  if (req.method !== 'POST') {
+    res.status(405).json({error: 'Method not allowed'});
+    return;
+  }
+
+  const rawBody = typeof req.body === 'string' ? req.body : JSON.stringify(req.body || {});
+  const sig = String(
+    req.headers?.['x-zernio-signature'] ||
+    req.headers?.['x-webhook-signature'] ||
+    req.headers?.['x-hub-signature-256'] || '',
+  );
+  if (!verifyWebhookSignature(rawBody, sig)) {
+    res.status(401).json({error: 'Invalid webhook signature'});
+    return;
+  }
+
+  /** @type {any} */
+  let payload = {};
+  try {
+    payload = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
+  } catch {
+    res.status(400).json({error: 'Invalid JSON'});
+    return;
+  }
+
+  const event = String(payload.event || payload.type || '');
+  if (event === 'webhook.test' || event === 'ping') {
+    res.status(200).json({ok: true, pong: true});
+    return;
+  }
+
+  const d = payload.data || payload;
+  const comment = d.comment || d;
+  const post = d.post || {};
+  const commentId = String(comment.id || comment.commentId || d.commentId || '');
+  const postId = String(post.id || d.postId || comment.postId || '');
+  const accountId = String(d.accountId || d.account?.id || post.accountId || '');
+  const platform = String(d.platform || post.platform || comment.platform || 'instagram');
+  const author = String(comment.author?.username || comment.from?.username || comment.author?.name || '');
+  const message = String(comment.text || comment.message || '');
+  const parentId = comment.parentId || comment.parentCommentId || d.parentCommentId || null;
+  const imageUrl = comment.attachment?.imageUrl || comment.imageUrl || d.imageUrl || null;
+
+  // Respond 200 immediately so Zernio never times out, then process asynchronously with human jitter
+  res.status(200).json({ok: true, received: true, event, commentId});
+
+  if (!commentId || !postId || !accountId) return;
+  if (/faktagigi/i.test(author) || comment.from?.isOwner) return;
+
+  const delayMs = 20000 + Math.floor(Math.random() * 25000);
+  setTimeout(() => {
+    processCommentAutopilot({
+      commentId,
+      postId,
+      accountId,
+      platform,
+      postCaption: String(post.content || post.caption || ''),
+      commentKind: parentId ? 'subreply' : 'primary',
+      parentCommentId: parentId ? String(parentId) : null,
+      author,
+      commentText: message,
+      imageUrl: imageUrl ? String(imageUrl) : null,
+    }).catch(() => {});
+  }, delayMs);
+}
+
+/**
+ * Admin PIN-protected Autopilot API (`GET` / `POST /api/autopilot`).
+ * @param {any} req
+ * @param {any} res
+ */
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+
+  if (!verifyAdminPin(req, res)) return;
+
+  const db = getDb();
+
+  if (req.method === 'GET') {
+    const settings = getSettings();
+    const counts = /** @type {Array<{status: string, n: number}>} */ (
+      db.prepare('SELECT status, COUNT(*) as n FROM replies_log GROUP BY status').all()
+    );
+    const stats = {sent: 0, review: 0, skipped: 0, error: 0};
+    for (const c of counts) {
+      if (c.status in stats) /** @type {any} */ (stats)[c.status] = c.n;
+    }
+    const reviewQueue = db
+      .prepare('SELECT * FROM replies_log WHERE status = ? ORDER BY created_at DESC LIMIT 30')
+      .all('review');
+    const recentLogs = db
+      .prepare('SELECT * FROM replies_log ORDER BY COALESCE(sent_at, created_at) DESC LIMIT 40')
+      .all();
+    res.status(200).json({
+      ok: true,
+      settings,
+      models: MODEL_OPTIONS,
+      stats,
+      backfill: backfillState,
+      reviewQueue,
+      recentLogs,
+    });
+    return;
+  }
+
+  if (req.method !== 'POST') {
+    res.status(405).json({error: 'Method not allowed'});
+    return;
+  }
+
+  let body = req.body;
+  if (typeof body === 'string') {
+    try { body = JSON.parse(body); } catch { body = {}; }
+  }
+  const action = String(body?.action || '');
+
+  try {
+    if (action === 'save_settings') {
+      const updated = updateSettings(body?.settings || {});
+      res.status(200).json({ok: true, settings: updated});
+      return;
+    }
+
+    if (action === 'draft') {
+      const p = body || {};
+      const cat = classifyComment({message: p.comment_text, imageUrl: p.image_url, kind: p.comment_kind || 'primary'});
+      const ai = await generateAiReply({
+        postCaption: String(p.post_caption || ''),
+        platform: String(p.platform || 'tiktok'),
+        author: String(p.author || 'pengguna'),
+        commentText: String(p.comment_text || ''),
+        commentKind: p.comment_kind === 'subreply' ? 'subreply' : 'primary',
+        parentCommentText: String(p.parent_comment_text || ''),
+        parentAuthor: String(p.parent_author || ''),
+        imageUrl: p.image_url ? String(p.image_url) : null,
+        model: p.model ? String(p.model) : undefined,
+      });
+      res.status(200).json({
+        ok: true,
+        category: cat,
+        reply: ai.reply,
+        modelUsed: ai.modelUsed,
+        ocrText: ai.ocrText,
+        usedVision: ai.usedVision,
+      });
+      return;
+    }
+
+    if (action === 'approve_send') {
+      const commentId = String(body?.comment_id || '').trim();
+      const customMessage = body?.message ? sanitizeReplyText(String(body.message)) : '';
+      const row = /** @type {any} */ (db.prepare('SELECT * FROM replies_log WHERE comment_id = ?').get(commentId));
+      if (!row) {
+        res.status(404).json({error: 'Item review tidak ditemukan'});
+        return;
+      }
+      const finalMsg = customMessage || row.ai_reply;
+      if (!finalMsg) {
+        res.status(400).json({error: 'Pesan balasan kosong'});
+        return;
+      }
+      const targetId = row.comment_kind === 'subreply' && row.parent_comment_id ? row.parent_comment_id : row.comment_id;
+      await callZernioMcp('comments_reply_to_inbox_post', {
+        post_id: row.post_id,
+        account_id: row.account_id,
+        comment_id: targetId,
+        message: finalMsg,
+        idempotency_key: `fg-review-${row.comment_id}`,
+      });
+      const sentAt = new Date().toISOString();
+      db.prepare('UPDATE replies_log SET ai_reply=?, status=?, sent_at=?, error_msg=NULL WHERE comment_id=?')
+        .run(finalMsg, 'sent', sentAt, commentId);
+      res.status(200).json({ok: true, comment_id: commentId, message: finalMsg, sent_at: sentAt});
+      return;
+    }
+
+    if (action === 'dismiss_review') {
+      const commentId = String(body?.comment_id || '').trim();
+      db.prepare('UPDATE replies_log SET status=?, error_msg=? WHERE comment_id=?')
+        .run('skipped', 'Dilewati admin', commentId);
+      res.status(200).json({ok: true, comment_id: commentId});
+      return;
+    }
+
+    if (action === 'backfill') {
+      if (backfillState.running) {
+        res.status(200).json({ok: true, started: false, backfill: backfillState});
+        return;
+      }
+      // Run async in background so HTTP responds immediately
+      runBackfillAllUnanswered({
+        includeSubreplies: typeof body?.include_subreplies === 'boolean' ? body.include_subreplies : undefined,
+        postIdFilter: body?.post_id ? String(body.post_id) : undefined,
+      }).catch(() => {});
+      res.status(200).json({ok: true, started: true, backfill: backfillState});
+      return;
+    }
+
+    res.status(400).json({error: `Action tidak dikenal: ${action}`});
+  } catch (err) {
+    res.status(502).json({error: err instanceof Error ? err.message : 'Gagal menjalankan Autopilot AI'});
+  }
+}

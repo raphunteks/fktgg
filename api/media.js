@@ -83,6 +83,75 @@ async function fetchSafeImage(startUrl) {
 }
 
 /**
+ * Fetch image safely (SSRF allowlist) and normalize HEIC/HEIF -> JPEG for browser & Vision LLM.
+ * @param {string} rawUrl
+ * @returns {Promise<{buf: Buffer, ct: string}>}
+ */
+export async function fetchAndNormalizeImage(rawUrl) {
+  const target = parseAllowedUrl(String(rawUrl || '').trim());
+  if (!target) {
+    const err = new Error('URL media tidak valid atau host tidak diizinkan');
+    /** @type {any} */ (err).statusCode = 400;
+    throw err;
+  }
+
+  const cacheKey = target.toString();
+  const cached = memCache.get(cacheKey);
+  if (cached) return cached;
+
+  const upstream = await fetchSafeImage(target);
+  if (!upstream.ok) {
+    const err = new Error(`Media HTTP ${upstream.status}`);
+    /** @type {any} */ (err).statusCode = upstream.status === 404 ? 404 : 502;
+    throw err;
+  }
+
+  const lenHeader = Number(upstream.headers.get('content-length') || 0);
+  if (lenHeader > MAX_BYTES) {
+    const err = new Error('Ukuran gambar melebihi batas');
+    /** @type {any} */ (err).statusCode = 413;
+    throw err;
+  }
+
+  const buf = Buffer.from(await upstream.arrayBuffer());
+  if (buf.length === 0 || buf.length > MAX_BYTES) {
+    const err = new Error('Ukuran gambar tidak valid');
+    /** @type {any} */ (err).statusCode = 413;
+    throw err;
+  }
+
+  const rawCt = String(upstream.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+  const needsHeicConvert = rawCt === 'image/heic' || rawCt === 'image/heif' || isHeicBuffer(buf);
+
+  let outBuf = buf;
+  let outCt = rawCt;
+
+  if (needsHeicConvert) {
+    const jpeg = await convert({
+      buffer: buf,
+      format: 'JPEG',
+      quality: 0.85,
+    });
+    outBuf = Buffer.from(jpeg);
+    outCt = 'image/jpeg';
+  } else if (!PASS_THROUGH_TYPES.has(rawCt)) {
+    const err = new Error(`Tipe media tidak didukung: ${rawCt || 'unknown'}`);
+    /** @type {any} */ (err).statusCode = 415;
+    throw err;
+  }
+
+  const finalCt = outCt === 'image/jpg' ? 'image/jpeg' : outCt;
+  if (outBuf.length <= 2 * 1024 * 1024) {
+    if (memCache.size >= MAX_CACHE) {
+      const oldest = memCache.keys().next().value;
+      if (oldest) memCache.delete(oldest);
+    }
+    memCache.set(cacheKey, {buf: outBuf, ct: finalCt});
+  }
+  return {buf: outBuf, ct: finalCt};
+}
+
+/**
  * @param {any} req
  * @param {any} res
  */
@@ -96,73 +165,14 @@ export default async function handler(req, res) {
   }
 
   const rawUrl = typeof req.query?.url === 'string' ? req.query.url.trim() : '';
-  const target = parseAllowedUrl(rawUrl);
-  if (!target) {
-    res.status(400).json({error: 'URL media tidak valid atau host tidak diizinkan'});
-    return;
-  }
-
-  const cacheKey = target.toString();
-  const cached = memCache.get(cacheKey);
-  if (cached) {
-    res.setHeader('Content-Type', cached.ct);
-    res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800');
-    res.status(200).send(cached.buf);
-    return;
-  }
-
   try {
-    const upstream = await fetchSafeImage(target);
-    if (!upstream.ok) {
-      res.status(upstream.status === 404 ? 404 : 502).json({error: `Media HTTP ${upstream.status}`});
-      return;
-    }
-
-    const lenHeader = Number(upstream.headers.get('content-length') || 0);
-    if (lenHeader > MAX_BYTES) {
-      res.status(413).json({error: 'Ukuran gambar melebihi batas'});
-      return;
-    }
-
-    const buf = Buffer.from(await upstream.arrayBuffer());
-    if (buf.length === 0 || buf.length > MAX_BYTES) {
-      res.status(413).json({error: 'Ukuran gambar tidak valid'});
-      return;
-    }
-
-    const rawCt = String(upstream.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
-    const needsHeicConvert = rawCt === 'image/heic' || rawCt === 'image/heif' || isHeicBuffer(buf);
-
-    let outBuf = buf;
-    let outCt = rawCt;
-
-    if (needsHeicConvert) {
-      const jpeg = await convert({
-        buffer: buf,
-        format: 'JPEG',
-        quality: 0.85,
-      });
-      outBuf = Buffer.from(jpeg);
-      outCt = 'image/jpeg';
-    } else if (!PASS_THROUGH_TYPES.has(rawCt)) {
-      res.status(415).json({error: `Tipe media tidak didukung: ${rawCt || 'unknown'}`});
-      return;
-    }
-
-    const finalCt = outCt === 'image/jpg' ? 'image/jpeg' : outCt;
-    if (outBuf.length <= 2 * 1024 * 1024) {
-      if (memCache.size >= MAX_CACHE) {
-        const oldest = memCache.keys().next().value;
-        if (oldest) memCache.delete(oldest);
-      }
-      memCache.set(cacheKey, {buf: outBuf, ct: finalCt});
-    }
-
-    res.setHeader('Content-Type', finalCt);
+    const {buf, ct} = await fetchAndNormalizeImage(rawUrl);
+    res.setHeader('Content-Type', ct);
     res.setHeader('Cache-Control', 'public, max-age=86400, s-maxage=86400, stale-while-revalidate=604800');
-    res.status(200).send(outBuf);
+    res.status(200).send(buf);
   } catch (err) {
+    const code = Number(/** @type {any} */ (err)?.statusCode) || 502;
     const msg = err instanceof Error ? err.message : 'Gagal memuat gambar';
-    res.status(502).json({error: msg});
+    res.status(code).json({error: msg});
   }
 }

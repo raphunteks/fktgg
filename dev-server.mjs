@@ -1,23 +1,31 @@
 #!/usr/bin/env node
 // @ts-check
-// Local realtime dev server for Insight faktagigiV2.html.
-// Usage: node dev-server.mjs  (then open http://localhost:3456)
+// 24/7 Production & Local Realtime Server for Insight faktagigiV2.html + Autopilot AI.
+// Usage: PORT=3460 node dev-server.mjs
 import fs from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import zernioHandler from './api/zernio.js';
 import mediaHandler from './api/media.js';
+import autopilotHandler, {
+  getSettings,
+  runBackfillAllUnanswered,
+  webhookHandler,
+} from './api/autopilot.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
-const PORT = Number(process.env.PORT || 3456);
+const PORT = Number(process.env.PORT || 3460);
+const HOST = process.env.HOST || '0.0.0.0';
 
-// Load .env.local if present
-const envPath = path.join(ROOT, '.env.local');
-if (fs.existsSync(envPath)) {
-  for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
-    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
-    if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+// Load .env.local (or .env) if present
+for (const envName of ['.env.local', '.env']) {
+  const envPath = path.join(ROOT, envName);
+  if (fs.existsSync(envPath)) {
+    for (const line of fs.readFileSync(envPath, 'utf8').split('\n')) {
+      const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*)\s*$/);
+      if (m && !process.env[m[1]]) process.env[m[1]] = m[2].replace(/^["']|["']$/g, '');
+    }
   }
 }
 
@@ -53,14 +61,27 @@ function wrapRes(res) {
   };
 }
 
+/** @param {http.IncomingMessage} req */
+async function readRawBody(req) {
+  let raw = '';
+  for await (const chunk of req) {
+    raw += chunk;
+    if (raw.length > 2 * 1024 * 1024) break;
+  }
+  return raw;
+}
+
 const server = http.createServer(async (req, res) => {
   const parsed = new URL(req.url || '/', `http://127.0.0.1:${PORT}`);
   const urlPath = decodeURIComponent(parsed.pathname);
 
+  if (urlPath === '/api/health') {
+    wrapRes(res).status(200).json({ok: true, port: PORT, time: new Date().toISOString()});
+    return;
+  }
+
   if (urlPath === '/api/zernio') {
-    let raw = '';
-    for await (const chunk of req) raw += chunk;
-    /** @type {any} */ (req).body = raw;
+    /** @type {any} */ (req).body = await readRawBody(req);
     await zernioHandler(req, wrapRes(res));
     return;
   }
@@ -71,8 +92,35 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  const target = urlPath === '/' ? 'Insight faktagigiV2.html' : urlPath.replace(/^\/+/, '');
-  const full = path.resolve(ROOT, target);
+  if (urlPath === '/api/autopilot') {
+    if (req.method === 'POST') /** @type {any} */ (req).body = await readRawBody(req);
+    await autopilotHandler(req, wrapRes(res));
+    return;
+  }
+
+  if (urlPath === '/api/webhook/zernio') {
+    if (req.method === 'POST') /** @type {any} */ (req).body = await readRawBody(req);
+    await webhookHandler(req, wrapRes(res));
+    return;
+  }
+
+  // Block direct static access to sensitive local files or SQLite DB
+  const cleanRel = urlPath === '/' ? 'Insight faktagigiV2.html' : urlPath.replace(/^\/+/, '');
+  if (
+    cleanRel.startsWith('.') ||
+    cleanRel.includes('/.') ||
+    cleanRel.endsWith('.db') ||
+    cleanRel.endsWith('.db-wal') ||
+    cleanRel.endsWith('.db-shm') ||
+    cleanRel.endsWith('.py') ||
+    cleanRel.startsWith('api/')
+  ) {
+    res.writeHead(403, {'Content-Type': 'text/plain; charset=utf-8'});
+    res.end('Forbidden');
+    return;
+  }
+
+  const full = path.resolve(ROOT, cleanRel);
   if (!full.startsWith(ROOT) || !fs.existsSync(full) || fs.statSync(full).isDirectory()) {
     res.writeHead(404, {'Content-Type': 'text/plain; charset=utf-8'});
     res.end('Not found');
@@ -83,6 +131,18 @@ const server = http.createServer(async (req, res) => {
   fs.createReadStream(full).pipe(res);
 });
 
-server.listen(PORT, '127.0.0.1', () => {
-  console.log(`Insight faktagigi V2 realtime server running at http://localhost:${PORT}`);
+server.listen(PORT, HOST, () => {
+  console.log(`Insight faktagigi V2 server running at http://${HOST}:${PORT}`);
 });
+
+// 24/7 Safety-Net Poller (runs every 15 min when ENABLE_POLLER=1 on VPS, catches any delayed webhook)
+if (process.env.ENABLE_POLLER === '1') {
+  const INTERVAL_MS = Number(process.env.POLLER_INTERVAL_MS || 15 * 60 * 1000);
+  setInterval(() => {
+    const s = getSettings();
+    if (s.autopilot_primary) {
+      runBackfillAllUnanswered({delayMs: 3000}).catch(() => {});
+    }
+  }, INTERVAL_MS);
+  console.log(`Autopilot 24/7 safety-net poller active (interval=${Math.round(INTERVAL_MS / 60000)}m)`);
+}

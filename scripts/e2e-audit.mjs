@@ -134,6 +134,47 @@ try {
   if (badHostResp.status !== 400) fail(`Host allowlist expected 400, got ${badHostResp.status}`);
   else console.log('PASS: /api/media host allowlist blocks untrusted domain (400)');
 
+  // 1b. Autopilot PIN security, defaults, settings toggle, webhook test, & 9Router draft (zero emoji!)
+  const apUnauth = await fetch(`${BASE}/api/autopilot`);
+  if (apUnauth.status !== 401) fail(`/api/autopilot without PIN expected 401, got ${apUnauth.status}`);
+  else console.log('PASS: /api/autopilot rejects unauthenticated request (401)');
+
+  const apGet = await fetch(`${BASE}/api/autopilot`, {headers: {'x-admin-pin': adminPin}});
+  const apJson = await apGet.json();
+  if (!apGet.ok || !apJson.ok || apJson.settings?.autopilot_primary !== true || apJson.settings?.autopilot_subreply !== false || apJson.settings?.xray_autopilot !== true || apJson.settings?.xray_review_queue !== true) {
+    fail(`/api/autopilot defaults invalid: ${JSON.stringify(apJson.settings)}`);
+  } else {
+    console.log('PASS: /api/autopilot defaults verified (primary=ON, subreply=OFF, xray_auto=ON, xray_review=ON)');
+  }
+
+  const whPing = await fetch(`${BASE}/api/webhook/zernio`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({event: 'webhook.test'}),
+  });
+  if (!whPing.ok) fail(`/api/webhook/zernio ping failed (${whPing.status})`);
+  else console.log('PASS: /api/webhook/zernio ping OK (200)');
+
+  const draftResp = await fetch(`${BASE}/api/autopilot`, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json', 'x-admin-pin': adminPin},
+    body: JSON.stringify({
+      action: 'draft',
+      post_caption: 'Gigi bungsu dicabut semua biar aman? Belum tentu.',
+      platform: 'tiktok',
+      comment_kind: 'primary',
+      author: 'test_user',
+      comment_text: 'aku gigi bungsu miring tapi ga sakit kak, perlu cabut ga?',
+    }),
+  });
+  const draftJson = await draftResp.json();
+  const hasEmoji = /\p{Extended_Pictographic}/u.test(draftJson.reply || '');
+  if (!draftResp.ok || !draftJson.ok || !draftJson.reply || draftJson.reply.length < 20 || hasEmoji) {
+    fail(`9Router AI draft failed or contained emoji: ${JSON.stringify(draftJson)}`);
+  } else {
+    console.log(`PASS: 9Router live AI draft OK (${draftJson.modelUsed}, ${draftJson.reply.length} chars, 0 emoji)`);
+  }
+
   // 2. Launch Playwright Chromium (system Chrome)
   const browser = await chromium.launch({channel: 'chrome', headless: true});
 
@@ -182,11 +223,15 @@ try {
       await card.screenshot({path: path.join(SCREENSHOT_DIR, `follower-pie-${vp.name}.png`)});
     }
 
+    // Dismiss follower tooltip before testing daily chart bar
+    await page.click('header h1');
+
     // Test interactive daily chart hit bar
     const dailyHit = page.locator('#daily .daily-hit').first();
     if (await dailyHit.count()) {
       await dailyHit.scrollIntoViewIfNeeded();
-      await dailyHit.click({force: true});
+      if (vp.name === 'desktop') await dailyHit.hover({force: true});
+      else await dailyHit.click({force: true});
       const tipVis = await page.locator('#ctip:not([hidden])').isVisible();
       if (!tipVis) fail(`[${vp.name}] Daily chart click did not open tooltip`);
       else console.log(`PASS: Daily chart interactive tooltip works [${vp.name}]`);
@@ -217,6 +262,11 @@ try {
         await page.selectOption('#c-sort', 'comments');
         await page.click('#c-posts button.cpost >> nth=0');
         await page.waitForSelector('.comm-thread .citem', {timeout: 20000});
+        await page.waitForSelector('#auto-panel #auto-model', {timeout: 10000});
+        await page.waitForSelector('.cat-bar .cat-chip', {timeout: 10000});
+        const aiBtnCount = await page.locator('#c-detail button.ai-draft-btn').count();
+        if (aiBtnCount === 0) fail(`[${vp.name}:komentar] Missing Draft AI buttons`);
+        else console.log(`PASS: Autopilot panel, category chips & ${aiBtnCount} Draft AI buttons rendered [${vp.name}]`);
 
         // Wait for all comment images to finish loading (including HEIC->JPEG conversion via /api/media)
         await page.waitForFunction(() => {

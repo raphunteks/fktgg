@@ -552,12 +552,21 @@
     "week": 5,
     "alur": "Bongkar mitos",
     "audiens": "Dewasa, umum",
-    "bukti": "Diriset",
-    "nasional": "Dicari (SINTA/Garuda)",
-    "textbook": "Cohen's Pathways of the Pulp",
+    "bukti": "Ng dkk. 2010 (Int Endod J 43(3)); Burns dkk. 2022 (Int Endod J 55(7))",
+    "nasional": "Kalalo dkk. 2022 (e-GiGi 10(1)); Hutami & Muryani 2020 (JKG UNPAD 32(2))",
+    "textbook": "Berman LH, Hargreaves KM — Cohen's Pathways of the Pulp",
     "jadwal": "2026-12-17T20:15:00+08:00",
     "keyword": "perawatan saluran akar bikin",
-    "checks": {},
+    "checks": {
+      "riset": true,
+      "naskah": true,
+      "humanizer": true,
+      "vo": true,
+      "video": true,
+      "cover": true,
+      "jadwal": true,
+      "tayang": false
+    },
     "fyp": {}
   },
   {
