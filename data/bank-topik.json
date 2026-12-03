@@ -669,13 +669,15 @@
       "riset": true,
       "naskah": true,
       "humanizer": true,
-      "vo": false,
-      "video": false,
-      "cover": false,
-      "jadwal": false,
+      "vo": true,
+      "video": true,
+      "cover": true,
+      "jadwal": true,
       "tayang": false
     },
-    "fyp": {}
+    "fyp": {},
+    "zernioPostId": "6b10e66ccc91e9b25d12a700",
+    "zernioYtbFbPostId": "6b10e67505d21c9cefaacf6b"
   },
   {
     "id": "ep-22",
