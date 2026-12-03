@@ -660,12 +660,21 @@
     "week": 6,
     "alur": "Bongkar mitos",
     "audiens": "Umum",
-    "bukti": "Diriset",
-    "nasional": "Dicari (SINTA/Garuda)",
-    "textbook": "Burket's Oral Medicine",
+    "bukti": "Memon dkk. 2023 (Oral Diseases 29(4), DOI 10.1111/odi.14172); Renvert dkk. 2020 (CCIDE 12:251–262, DOI 10.2147/CCIDE.S253765)",
+    "nasional": "Sitompul dkk. 2025 (MKG Poltekkes Makassar 24(1), DOI 10.32382/mkg.v24i1.1125); Ragunathan dkk. 2020 (JRDI 3(3), DOI 10.32793/jrdi.v3i3.441); Widyastuti 2021 (JITEKGI 17(1))",
+    "textbook": "Newman & Carranza's Clinical Periodontology (13th Ed., Elsevier, 2018); Burket's Oral Medicine (13th Ed., 2021)",
     "jadwal": "2026-12-23T12:35:00+08:00",
     "keyword": "bau mulut berasal dari lambung",
-    "checks": {},
+    "checks": {
+      "riset": true,
+      "naskah": true,
+      "humanizer": true,
+      "vo": false,
+      "video": false,
+      "cover": false,
+      "jadwal": false,
+      "tayang": false
+    },
     "fyp": {}
   },
   {

@@ -53,7 +53,7 @@ function getDefaultSettings() {
     autopilot_tiktok: true,    // Aktif di TikTok Business (DEFAULT ON)
     autopilot_youtube: true,   // Aktif di YouTube Shorts (DEFAULT ON)
     autopilot_facebook: true,  // Aktif di Facebook Page Reels (DEFAULT ON)
-    auto_love_primary: true,   // Auto-love / tap love komentar utama IG/TikTok (DEFAULT ON)
+    auto_love_primary: true,   // Auto-love (IG/TikTok) & Auto-like (Facebook) komentar utama (DEFAULT ON)
     xray_autopilot: true,      // Sub-Opsi B2: Auto-balas foto rontgen dgn guardrail klinis ketat (DEFAULT ON)
     xray_review_queue: true,   // Sub-Opsi B1: Simpan antrean Review 1-Klik / audit rontgen (DEFAULT ON)
     ocr_enricher: true,        // Jalankan tesseract_ocr_tool.py lokal sebagai enricher teks gambar (DEFAULT ON)
@@ -489,14 +489,17 @@ function hasOwnerReplyOnThread(c) {
 }
 
 /**
- * Like/Love a primary comment via official Zernio API (TikTok Business + Instagram Facebook Login).
- * Graceful & non-blocking: records unsupported IG login errors cleanly without failing replies.
+ * Like/Love a primary comment via official Zernio API:
+ * - TikTok Business & Instagram (Facebook Login): Love/Like
+ * - Facebook Page: Like (jempol) via secondary Zernio workspace
+ * - YouTube: unsupported by YouTube API (skipped cleanly)
+ * Graceful & non-blocking: records unsupported errors cleanly without failing replies.
  * @param {{postId: string, accountId: string, commentId: string, platform: string}} target
  */
 export async function likePrimaryComment(target) {
   const plat = String(target.platform || '').toLowerCase();
-  if (plat === 'youtube' || plat === 'facebook') {
-    return {action: 'unsupported', error: `${plat} tidak mendukung API love komentar`};
+  if (plat === 'youtube') {
+    return {action: 'unsupported', error: 'youtube tidak mendukung API like komentar'};
   }
   const db = getDb();
   const existing = /** @type {{status: string} | undefined} */ (
@@ -511,11 +514,14 @@ export async function likePrimaryComment(target) {
     ON CONFLICT(comment_id) DO UPDATE SET status=excluded.status, error_msg=excluded.error_msg, liked_at=excluded.liked_at
   `);
   try {
-    await callZernioMcp('comments_like_inbox_comment', {
+    /** @type {Record<string, any>} */
+    const mcpArgs = {
       post_id: target.postId,
       account_id: target.accountId,
       comment_id: target.commentId,
-    });
+    };
+    if (plat === 'facebook') mcpArgs.workspace = 'ytb_fb';
+    await callZernioMcp('comments_like_inbox_comment', mcpArgs);
     save.run(target.commentId, target.postId, target.accountId, target.platform, 'liked', null, now);
     return {action: 'liked'};
   } catch (err) {
@@ -571,7 +577,11 @@ export async function runLoveAllPrimaryComments(opts = {}) {
       view: 'full',
     });
     const posts = (Array.isArray(postsRes?.data) ? postsRes.data : Array.isArray(postsRes) ? postsRes : [])
-      .filter((/** @type {any} */ p) => (p.commentCount || 0) > 0 && (!opts.postIdFilter || p.id === opts.postIdFilter));
+      .filter((/** @type {any} */ p) => (
+        (p.commentCount || 0) > 0 &&
+        String(p.platform || '').toLowerCase() !== 'youtube' &&
+        (!opts.postIdFilter || p.id === opts.postIdFilter)
+      ));
 
     /** @type {Array<{postId: string, accountId: string, commentId: string, platform: string, author: string}>} */
     const queue = [];
@@ -724,7 +734,7 @@ export async function processCommentAutopilot(item) {
           color: DISCORD_COLORS.ai_reply_sent,
           fields: [
             {name: 'Pengirim', value: `@${item.author || 'user'} (${item.commentKind})`, inline: true},
-            {name: 'Kategori', value: 'Emote/Tag · Auto-Love: ' + loveOutcome, inline: true},
+            {name: 'Kategori', value: `Emote/Tag · ${platKey === 'facebook' ? 'Auto-Like' : 'Auto-Love'}: ` + loveOutcome, inline: true},
             {name: 'Komentar', value: item.commentText || '(emote)'},
             {name: 'Balasan Terkirim', value: msgToSend},
           ],
@@ -811,7 +821,7 @@ export async function processCommentAutopilot(item) {
         fields: [
           {name: 'Pengirim', value: `@${item.author || 'user'} (${item.commentKind})`, inline: true},
           {name: 'Kategori & Model', value: `${category} · ${ai.modelUsed}${ai.usedVision ? ' (Vision)' : ''}`, inline: true},
-          {name: 'Auto-Love', value: loveOutcome, inline: true},
+          {name: platKey === 'facebook' ? 'Auto-Like' : 'Auto-Love', value: loveOutcome, inline: true},
           {name: 'Komentar Asli', value: item.commentText || '(lampiran gambar)'},
           {name: 'Balasan AI', value: messageToSend},
         ],

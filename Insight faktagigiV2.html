@@ -545,7 +545,7 @@ nav.tabs::-webkit-scrollbar{display:none}
             <span class="pill" id="auto-badge"><span class="dot"></span>Memuat…</span>
           </div>
           <div class="controls">
-            <button class="btn ghost" id="auto-love-all" type="button">Love Semua Utama</button>
+            <button class="btn ghost" id="auto-love-all" type="button">Love/Like Semua Utama</button>
             <button class="btn" id="auto-backfill" type="button">Balas Semua Belum Dibalas</button>
           </div>
         </div>
@@ -565,7 +565,7 @@ nav.tabs::-webkit-scrollbar{display:none}
         </div>
         <div class="auto-toggles">
           <label class="auto-tog"><input type="checkbox" id="t-primary" checked> Auto Komentar Utama</label>
-          <label class="auto-tog"><input type="checkbox" id="t-love" checked> Auto Love Utama (IG/TT)</label>
+          <label class="auto-tog"><input type="checkbox" id="t-love" checked> Auto Love/Like Utama (IG/TT/FB)</label>
           <label class="auto-tog"><input type="checkbox" id="t-subreply"> Auto Pereply (Sub)</label>
           <label class="auto-tog"><input type="checkbox" id="t-xray-auto" checked> Auto Foto Rontgen (Guardrail)</label>
           <label class="auto-tog"><input type="checkbox" id="t-xray-rev" checked> Antrean Review 1-Klik</label>
@@ -1780,15 +1780,15 @@ nav.tabs::-webkit-scrollbar{display:none}
 
       const lvBtn = /** @type {HTMLButtonElement} */ ($("auto-love-all"));
       lvBtn.disabled = Boolean(lv.running);
-      lvBtn.textContent = lv.running ? `Love ${lv.processed}/${lv.totalCandidates || "?"}…` : "Love Semua Utama";
+      lvBtn.textContent = lv.running ? `Love/Like ${lv.processed}/${lv.totalCandidates || "?"}…` : "Love/Like Semua Utama";
 
       const chainTxt = [s.model, s.fallback_1, s.fallback_2].filter(Boolean).join(" → ") || "Belum diatur";
       const visInfo = data.visionModelsCount ? ` · Vision Adapter: ${data.visionModelsCount} model` : "";
       $("auto-info").textContent = bf.running
         ? `Sedang membalas ${bf.lastItem || "…"} · Terkirim ${bf.sent}, Review ${bf.review}, Lewati ${bf.skipped}, Gagal ${bf.errors}`
         : lv.running
-          ? `Sedang Love ${lv.lastItem || "…"} · Berhasil ${lv.liked}, Sudah ${lv.skipped}, Terbatas ${lv.unsupported}`
-          : `Terkirim AI: ${st.sent || 0} · Di-Love: ${st.liked || 0} · Review: ${st.review || 0} · Rantai: ${chainTxt}${visInfo}`;
+          ? `Sedang Love/Like ${lv.lastItem || "…"} · Berhasil ${lv.liked}, Sudah ${lv.skipped}, Terbatas ${lv.unsupported}`
+          : `Terkirim AI: ${st.sent || 0} · Di-Love/Like: ${st.liked || 0} · Review: ${st.review || 0} · Rantai: ${chainTxt}${visInfo}`;
 
       const revWrap = $("auto-review-wrap");
       const rq = Array.isArray(data.reviewQueue) ? data.reviewQueue : [];
@@ -1979,7 +1979,7 @@ nav.tabs::-webkit-scrollbar{display:none}
           <div class="citem-actions">
             <button type="button" class="btn ghost open-reply" data-reply-id="${esc(c.id)}" style="padding:5px 12px;font-size:12px;min-height:34px">Balas ${esc(authorLabel)}</button>
             <button type="button" class="btn ghost ai-draft-btn" data-kind="primary" data-box-id="${esc(c.id)}" data-cid="${esc(c.id)}" data-author="${esc(who)}" style="padding:5px 12px;font-size:12px;min-height:34px">Draft AI</button>
-            ${(post.platform === "tiktok" || post.platform === "instagram") ? `<button type="button" class="btn ghost like-comm-btn" data-cid="${esc(c.id)}" style="padding:5px 12px;font-size:12px;min-height:34px">♥ Love</button>` : ""}
+            ${(post.platform === "tiktok" || post.platform === "instagram" || post.platform === "facebook") ? `<button type="button" class="btn ghost like-comm-btn" data-cid="${esc(c.id)}" style="padding:5px 12px;font-size:12px;min-height:34px">${post.platform === "facebook" ? "👍 Like" : "♥ Love"}</button>` : ""}
             ${post.platform === "tiktok" ? `<button type="button" class="btn ghost mod-comm-btn" data-mod="${c.isPinned ? "unpin" : "pin"}" data-cid="${esc(c.id)}" style="padding:5px 11px;font-size:12px;min-height:34px">${c.isPinned ? "Lepas Pin" : "Pin"}</button>` : ""}
             ${post.platform !== "youtube" ? `<button type="button" class="btn ghost mod-comm-btn" data-mod="${c.isHidden ? "unhide" : "hide"}" data-cid="${esc(c.id)}" style="padding:5px 11px;font-size:12px;min-height:34px">${c.isHidden ? "Tampilkan" : "Sembunyikan"}</button>` : ""}
           </div>
@@ -2016,7 +2016,7 @@ nav.tabs::-webkit-scrollbar{display:none}
       $("c-detail").innerHTML = `
         <div class="comm-head">
           <div style="min-width:0;flex:1">
-            <div><span class="tag">${post.platform === "instagram" ? "Instagram" : "TikTok"}</span><small class="m" style="display:inline">${esc(fmtDt(post.createdTime))}</small></div>
+            <div><span class="tag">${esc(pMeta(post.platform).name)}</span><small class="m" style="display:inline">${esc(fmtDt(post.createdTime))}</small></div>
             <div style="font-weight:800;margin-top:4px;overflow-wrap:anywhere">${esc(cap)}</div>
           </div>
           ${post.permalink ? `<a class="btn ghost" href="${esc(post.permalink)}" target="_blank" rel="noopener" style="text-decoration:none;white-space:nowrap">Buka asli ↗</a>` : ""}
@@ -2236,8 +2236,10 @@ nav.tabs::-webkit-scrollbar{display:none}
     }
     const likeBtn = /** @type {HTMLButtonElement | null} */ (t?.closest("button.like-comm-btn") || null);
     if (likeBtn && selectedPost && activePin) {
+      const isFb = selectedPost.platform === "facebook";
+      const ic = isFb ? "👍" : "♥";
       likeBtn.disabled = true;
-      likeBtn.textContent = "♥ …";
+      likeBtn.textContent = `${ic} …`;
       try {
         const lr = await callAutopilot("POST", {
           action: "like_comment",
@@ -2246,10 +2248,10 @@ nav.tabs::-webkit-scrollbar{display:none}
           comment_id: likeBtn.dataset.cid || "",
           platform: selectedPost.platform || "tiktok",
         }, activePin);
-        likeBtn.textContent = lr.ok ? "♥ Disukai" : "♥ Terbatas";
+        likeBtn.textContent = lr.ok ? (isFb ? "👍 Di-Like" : "♥ Disukai") : `${ic} Terbatas`;
         if (!lr.ok && lr.error) likeBtn.title = lr.error;
       } catch {
-        likeBtn.textContent = "♥ Gagal";
+        likeBtn.textContent = `${ic} Gagal`;
         likeBtn.disabled = false;
       }
       return;
