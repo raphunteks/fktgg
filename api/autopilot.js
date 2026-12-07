@@ -23,6 +23,67 @@ function parseModelList(raw) {
     .filter(Boolean);
 }
 
+/** @param {string | undefined} id */
+function isComboModel(id) {
+  return /combo/i.test(String(id || ''));
+}
+
+/**
+ * Build deduplicated fallback chain:
+ * Primary -> Fallback 1 -> Fallback 2 -> all combo models (*combo*) -> remaining NINE_ROUTER_MODELS.
+ * When an image is attached, Vision Adapter models are tried first before the text chain.
+ * @param {{
+ *   primaryModel?: string,
+ *   fallback1?: string,
+ *   fallback2?: string,
+ *   envModels?: string[],
+ *   visionModels?: string[],
+ *   hasImage?: boolean,
+ * }} opts
+ */
+export function buildAiFallbackChain(opts) {
+  const envModels = (opts.envModels || []).filter(Boolean);
+  const envCombos = envModels.filter((m) => isComboModel(m));
+  const envRest = envModels.filter((m) => !isComboModel(m));
+  const textChain = [
+    opts.primaryModel,
+    opts.fallback1,
+    opts.fallback2,
+    ...envCombos,
+    ...envRest,
+  ].map((s) => String(s || '').trim()).filter(Boolean);
+  const visionPool = (opts.visionModels || []).map((s) => String(s || '').trim()).filter(Boolean);
+  return [...new Set(opts.hasImage && visionPool.length ? [...visionPool, ...textChain] : textChain)];
+}
+
+/**
+ * Extract reply text from either standard JSON or SSE (text/event-stream) chat completion payload.
+ * @param {string} rawBody
+ */
+function extractChatCompletionText(rawBody) {
+  const trimmed = String(rawBody || '').trim();
+  if (!trimmed) return '';
+  if (trimmed.startsWith('data:')) {
+    let acc = '';
+    for (const line of trimmed.split(/\r?\n/)) {
+      if (!line.startsWith('data:')) continue;
+      const payload = line.slice(5).trim();
+      if (!payload || payload === '[DONE]') continue;
+      try {
+        const chunk = JSON.parse(payload);
+        const part = chunk?.choices?.[0]?.delta?.content ?? chunk?.choices?.[0]?.message?.content ?? '';
+        if (typeof part === 'string') acc += part;
+      } catch {
+        // Ignore malformed SSE keep-alive lines
+      }
+    }
+    return acc.trim();
+  }
+  const json = JSON.parse(trimmed);
+  const content = json?.choices?.[0]?.message?.content;
+  return typeof content === 'string' ? content.trim() : '';
+}
+
 /** Dynamically build allowed model options purely from environment variables (zero hardcoded private IDs). */
 export function getConfiguredModels() {
   const listed = parseModelList(process.env.NINE_ROUTER_MODELS);
@@ -43,9 +104,18 @@ export function getConfiguredModels() {
 
 function getDefaultSettings() {
   const configured = parseModelList(process.env.NINE_ROUTER_MODELS);
-  const primary = String(process.env.NINE_ROUTER_MODEL || configured[0] || '').trim();
-  const fb1 = String(process.env.NINE_ROUTER_FALLBACK_1 || configured[1] || '').trim();
-  const fb2 = String(process.env.NINE_ROUTER_FALLBACK_2 || configured[2] || '').trim();
+  const nonCombos = configured.filter((m) => !isComboModel(m));
+  const combos = configured.filter((m) => isComboModel(m));
+  // Prefer direct/primary models first and keep combo models as fallbacks when explicit slots are unset
+  const orderedDefaults = [...nonCombos, ...combos];
+  const primary = String(process.env.NINE_ROUTER_MODEL || orderedDefaults[0] || '').trim();
+  const fb1 = String(process.env.NINE_ROUTER_FALLBACK_1 || orderedDefaults.find((m) => m !== primary) || '').trim();
+  const fb2 = String(
+    process.env.NINE_ROUTER_FALLBACK_2 ||
+    combos.find((m) => m !== primary && m !== fb1) ||
+    orderedDefaults.find((m) => m !== primary && m !== fb1) ||
+    '',
+  ).trim();
   return {
     autopilot_primary: true,   // Auto-balas komentar utama (DEFAULT ON)
     autopilot_subreply: false, // Auto-balas pereply / sub-komentar (DEFAULT OFF)
@@ -339,11 +409,7 @@ export async function generateAiReply(ctx) {
   const settings = getSettings();
   const defs = getDefaultSettings();
   const primaryModel = ctx.model || settings.model || defs.model;
-  const textChain = [
-    primaryModel,
-    settings.fallback_1 || defs.fallback_1,
-    settings.fallback_2 || defs.fallback_2,
-  ].filter(Boolean);
+  const envModels = parseModelList(process.env.NINE_ROUTER_MODELS);
   const visionPool = parseModelList(process.env.NINE_ROUTER_VISION_MODELS);
 
   let dataUri = '';
@@ -361,10 +427,15 @@ export async function generateAiReply(ctx) {
     }
   }
 
-  // Use dedicated Vision Adapter pool first when an image is attached, then fall back to 3-slot chain
-  const fallbackChain = [...new Set(
-    (dataUri && visionPool.length ? [...visionPool, ...textChain] : textChain).filter(Boolean),
-  )];
+  // Fallback chain: Primary -> Fallback 1 -> Fallback 2 -> all *combo* models -> remaining NINE_ROUTER_MODELS
+  const fallbackChain = buildAiFallbackChain({
+    primaryModel,
+    fallback1: settings.fallback_1 || defs.fallback_1,
+    fallback2: settings.fallback_2 || defs.fallback_2,
+    envModels,
+    visionModels: visionPool,
+    hasImage: Boolean(dataUri),
+  });
   if (!fallbackChain.length) {
     throw new Error('Daftar model AI belum diatur di Environment Variables');
   }
@@ -412,7 +483,8 @@ export async function generateAiReply(ctx) {
       ]
     : textLines;
 
-  let lastErr = 'Tidak ada model yang merespons';
+  /** @type {string[]} */
+  const errors = [];
   for (const model of fallbackChain) {
     try {
       const resp = await fetch(`${baseUrl}/chat/completions`, {
@@ -424,6 +496,7 @@ export async function generateAiReply(ctx) {
         },
         body: JSON.stringify({
           model,
+          stream: false,
           temperature: 0.55,
           max_tokens: 260,
           messages: [
@@ -433,22 +506,23 @@ export async function generateAiReply(ctx) {
         }),
       });
       if (!resp.ok) {
-        const errBody = await resp.text().catch(() => '');
-        lastErr = `${model} HTTP ${resp.status}: ${errBody.slice(0, 120)}`;
+        const errBody = (await resp.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 120);
+        errors.push(`${model} HTTP ${resp.status}: ${errBody}`);
         continue;
       }
-      const json = await resp.json();
-      const rawReply = json?.choices?.[0]?.message?.content;
-      const clean = sanitizeReplyText(typeof rawReply === 'string' ? rawReply : '');
-      if (clean.length >= 12) {
+      const rawBody = await resp.text();
+      const rawReply = extractChatCompletionText(rawBody);
+      const clean = sanitizeReplyText(rawReply);
+      if (clean.length >= 12 && clean !== MANDATORY_CTA) {
         return {reply: clean, modelUsed: model, ocrText, usedVision: Boolean(dataUri)};
       }
-      lastErr = `${model} mengembalikan teks terlalu pendek`;
+      errors.push(`${model}: balasan kosong/terlalu pendek`);
     } catch (e) {
-      lastErr = `${model}: ${e instanceof Error ? e.message : String(e)}`;
+      errors.push(`${model}: ${e instanceof Error ? e.message : String(e)}`);
     }
   }
-  throw new Error(`Semua model AI gagal (${lastErr})`);
+  const summary = errors.length ? errors.join(' | ').slice(0, 600) : 'Tidak ada model yang merespons';
+  throw new Error(`Semua model AI gagal (${summary})`);
 }
 
 /**
