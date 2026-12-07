@@ -563,6 +563,19 @@ nav.tabs::-webkit-scrollbar{display:none}
             <select id="auto-fb2" aria-label="Model Fallback 2 AI"><option value="">Terkunci (butuh PIN)</option></select>
           </div>
         </div>
+        <details style="margin:6px 0 10px">
+          <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--muted)">Fallback 3–10 (8 Slot Cadangan Lanjutan)</summary>
+          <div class="auto-models" style="margin-top:8px">
+            <div class="auto-mfield"><label for="auto-fb3">Fallback 3</label><select id="auto-fb3" aria-label="Model Fallback 3 AI"><option value="">Terkunci</option></select></div>
+            <div class="auto-mfield"><label for="auto-fb4">Fallback 4</label><select id="auto-fb4" aria-label="Model Fallback 4 AI"><option value="">Terkunci</option></select></div>
+            <div class="auto-mfield"><label for="auto-fb5">Fallback 5</label><select id="auto-fb5" aria-label="Model Fallback 5 AI"><option value="">Terkunci</option></select></div>
+            <div class="auto-mfield"><label for="auto-fb6">Fallback 6</label><select id="auto-fb6" aria-label="Model Fallback 6 AI"><option value="">Terkunci</option></select></div>
+            <div class="auto-mfield"><label for="auto-fb7">Fallback 7</label><select id="auto-fb7" aria-label="Model Fallback 7 AI"><option value="">Terkunci</option></select></div>
+            <div class="auto-mfield"><label for="auto-fb8">Fallback 8</label><select id="auto-fb8" aria-label="Model Fallback 8 AI"><option value="">Terkunci</option></select></div>
+            <div class="auto-mfield"><label for="auto-fb9">Fallback 9</label><select id="auto-fb9" aria-label="Model Fallback 9 AI"><option value="">Terkunci</option></select></div>
+            <div class="auto-mfield"><label for="auto-fb10">Fallback 10</label><select id="auto-fb10" aria-label="Model Fallback 10 AI"><option value="">Terkunci</option></select></div>
+          </div>
+        </details>
         <div class="auto-toggles">
           <label class="auto-tog"><input type="checkbox" id="t-primary" checked> Auto Komentar Utama</label>
           <label class="auto-tog"><input type="checkbox" id="t-love" checked> Auto Love/Like Utama (IG/TT/FB)</label>
@@ -963,7 +976,7 @@ nav.tabs::-webkit-scrollbar{display:none}
     if ($("mentions-list")) $("mentions-list").innerHTML = "";
     if ($("c-posts")) $("c-posts").innerHTML = "";
     if ($("c-detail")) $("c-detail").innerHTML = '<div class="empty">Pilih salah satu konten untuk melihat dan membalas komentar live.</div>';
-    ["auto-model", "auto-fb1", "auto-fb2"].forEach((id) => {
+    ["auto-model", "auto-fb1", "auto-fb2", "auto-fb3", "auto-fb4", "auto-fb5", "auto-fb6", "auto-fb7", "auto-fb8", "auto-fb9", "auto-fb10"].forEach((id) => {
       const sel = $(id);
       if (sel) sel.innerHTML = '<option value="">Terkunci (butuh PIN)</option>';
     });
@@ -1759,13 +1772,17 @@ nav.tabs::-webkit-scrollbar{display:none}
       const optHtml = models.length
         ? models.map((/** @type {any} */ m) => `<option value="${esc(m.id)}">${esc(m.label || m.id)}</option>`).join("")
         : '<option value="">Belum diatur di .env</option>';
-      ["auto-model", "auto-fb1", "auto-fb2"].forEach((id) => {
-        const sel = /** @type {HTMLSelectElement} */ ($(id));
-        sel.innerHTML = optHtml;
+      const fbIds = ["auto-fb1", "auto-fb2", "auto-fb3", "auto-fb4", "auto-fb5", "auto-fb6", "auto-fb7", "auto-fb8", "auto-fb9", "auto-fb10"];
+      ["auto-model", ...fbIds].forEach((id) => {
+        const sel = /** @type {HTMLSelectElement | null} */ ($(id));
+        if (sel) sel.innerHTML = optHtml;
       });
       if (s.model) /** @type {HTMLSelectElement} */ ($("auto-model")).value = s.model;
-      if (s.fallback_1) /** @type {HTMLSelectElement} */ ($("auto-fb1")).value = s.fallback_1;
-      if (s.fallback_2) /** @type {HTMLSelectElement} */ ($("auto-fb2")).value = s.fallback_2;
+      fbIds.forEach((id, i) => {
+        const val = s[`fallback_${i + 1}`];
+        const sel = /** @type {HTMLSelectElement | null} */ ($(id));
+        if (sel && val) sel.value = val;
+      });
 
       const badge = $("auto-badge");
       badge.className = "pill " + (s.autopilot_primary ? "" : "flat");
@@ -1782,7 +1799,8 @@ nav.tabs::-webkit-scrollbar{display:none}
       lvBtn.disabled = Boolean(lv.running);
       lvBtn.textContent = lv.running ? `Love/Like ${lv.processed}/${lv.totalCandidates || "?"}…` : "Love/Like Semua Utama";
 
-      const chainTxt = [s.model, s.fallback_1, s.fallback_2].filter(Boolean).join(" → ") || "Belum diatur";
+      const extraFbCount = [s.fallback_3, s.fallback_4, s.fallback_5, s.fallback_6, s.fallback_7, s.fallback_8, s.fallback_9, s.fallback_10].filter(Boolean).length;
+      const chainTxt = ([s.model, s.fallback_1, s.fallback_2].filter(Boolean).join(" → ") || "Belum diatur") + (extraFbCount ? ` (+${extraFbCount} fallback)` : "");
       const visInfo = data.visionModelsCount ? ` · Vision Adapter: ${data.visionModelsCount} model` : "";
       $("auto-info").textContent = bf.running
         ? `Sedang membalas ${bf.lastItem || "…"} · Terkirim ${bf.sent}, Review ${bf.review}, Lewati ${bf.skipped}, Gagal ${bf.errors}`
@@ -1859,6 +1877,14 @@ nav.tabs::-webkit-scrollbar{display:none}
           model: /** @type {HTMLSelectElement} */ ($("auto-model")).value,
           fallback_1: /** @type {HTMLSelectElement} */ ($("auto-fb1")).value,
           fallback_2: /** @type {HTMLSelectElement} */ ($("auto-fb2")).value,
+          fallback_3: $("auto-fb3") ? /** @type {HTMLSelectElement} */ ($("auto-fb3")).value : "",
+          fallback_4: $("auto-fb4") ? /** @type {HTMLSelectElement} */ ($("auto-fb4")).value : "",
+          fallback_5: $("auto-fb5") ? /** @type {HTMLSelectElement} */ ($("auto-fb5")).value : "",
+          fallback_6: $("auto-fb6") ? /** @type {HTMLSelectElement} */ ($("auto-fb6")).value : "",
+          fallback_7: $("auto-fb7") ? /** @type {HTMLSelectElement} */ ($("auto-fb7")).value : "",
+          fallback_8: $("auto-fb8") ? /** @type {HTMLSelectElement} */ ($("auto-fb8")).value : "",
+          fallback_9: $("auto-fb9") ? /** @type {HTMLSelectElement} */ ($("auto-fb9")).value : "",
+          fallback_10: $("auto-fb10") ? /** @type {HTMLSelectElement} */ ($("auto-fb10")).value : "",
         },
       }, activePin);
       await loadAutopilotStatus();
@@ -2064,7 +2090,7 @@ nav.tabs::-webkit-scrollbar{display:none}
 
   $("c-lock").addEventListener("click", () => {
     if (backfillPollTimer) { clearTimeout(backfillPollTimer); backfillPollTimer = null; }
-    ["auto-model", "auto-fb1", "auto-fb2"].forEach((id) => {
+    ["auto-model", "auto-fb1", "auto-fb2", "auto-fb3", "auto-fb4", "auto-fb5", "auto-fb6", "auto-fb7", "auto-fb8", "auto-fb9", "auto-fb10"].forEach((id) => {
       const sel = $(id);
       if (sel) sel.innerHTML = '<option value="">Terkunci (butuh PIN)</option>';
     });
@@ -2079,7 +2105,7 @@ nav.tabs::-webkit-scrollbar{display:none}
     "t-xray-auto", "t-xray-rev", "t-ocr",
     "t-dc-on", "t-dc-comm", "t-dc-dm", "t-dc-ai", "t-dc-post", "t-dc-red",
     "t-c2dm", "c2dm-kw", "c2dm-msg",
-    "auto-model", "auto-fb1", "auto-fb2",
+    "auto-model", "auto-fb1", "auto-fb2", "auto-fb3", "auto-fb4", "auto-fb5", "auto-fb6", "auto-fb7", "auto-fb8", "auto-fb9", "auto-fb10",
   ].forEach((id) => {
     if ($(id)) $(id).addEventListener("change", saveAutopilotSettings);
   });

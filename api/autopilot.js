@@ -23,19 +23,30 @@ function parseModelList(raw) {
     .filter(Boolean);
 }
 
+const FALLBACK_KEYS = /** @type {const} */ ([
+  'fallback_1', 'fallback_2', 'fallback_3', 'fallback_4', 'fallback_5',
+  'fallback_6', 'fallback_7', 'fallback_8', 'fallback_9', 'fallback_10',
+]);
+
 /** @param {string | undefined} id */
 function isComboModel(id) {
   return /combo/i.test(String(id || ''));
 }
 
+/** @param {string | undefined} id */
+function supportsTemperature(id) {
+  return !/(?:^|[\/_-])(gpt-5|o1|o3|o4)(?:$|[\/._-])/i.test(String(id || ''));
+}
+
 /**
  * Build deduplicated fallback chain:
- * Primary -> Fallback 1 -> Fallback 2 -> all combo models (*combo*) -> remaining NINE_ROUTER_MODELS.
+ * Primary -> Fallback 1..10 -> remaining *combo* models -> remaining NINE_ROUTER_MODELS.
  * When an image is attached, Vision Adapter models are tried first before the text chain.
  * @param {{
  *   primaryModel?: string,
  *   fallback1?: string,
  *   fallback2?: string,
+ *   fallbacks?: string[],
  *   envModels?: string[],
  *   visionModels?: string[],
  *   hasImage?: boolean,
@@ -45,10 +56,12 @@ export function buildAiFallbackChain(opts) {
   const envModels = (opts.envModels || []).filter(Boolean);
   const envCombos = envModels.filter((m) => isComboModel(m));
   const envRest = envModels.filter((m) => !isComboModel(m));
+  const explicitFallbacks = Array.isArray(opts.fallbacks)
+    ? opts.fallbacks
+    : [opts.fallback1, opts.fallback2];
   const textChain = [
     opts.primaryModel,
-    opts.fallback1,
-    opts.fallback2,
+    ...explicitFallbacks,
     ...envCombos,
     ...envRest,
   ].map((s) => String(s || '').trim()).filter(Boolean);
@@ -90,10 +103,9 @@ export function getConfiguredModels() {
   const vision = parseModelList(process.env.NINE_ROUTER_VISION_MODELS);
   const defaults = [
     process.env.NINE_ROUTER_MODEL,
-    process.env.NINE_ROUTER_FALLBACK_1,
-    process.env.NINE_ROUTER_FALLBACK_2,
+    ...FALLBACK_KEYS.map((_, i) => process.env[`NINE_ROUTER_FALLBACK_${i + 1}`]),
   ].map((s) => String(s || '').trim()).filter(Boolean);
-  const merged = [...new Set([...listed, ...defaults, ...vision])];
+  const merged = [...new Set([...defaults, ...listed, ...vision])];
   const visionSet = new Set(vision);
   return merged.map((id) => ({
     id,
@@ -104,18 +116,17 @@ export function getConfiguredModels() {
 
 function getDefaultSettings() {
   const configured = parseModelList(process.env.NINE_ROUTER_MODELS);
-  const nonCombos = configured.filter((m) => !isComboModel(m));
-  const combos = configured.filter((m) => isComboModel(m));
-  // Prefer direct/primary models first and keep combo models as fallbacks when explicit slots are unset
-  const orderedDefaults = [...nonCombos, ...combos];
-  const primary = String(process.env.NINE_ROUTER_MODEL || orderedDefaults[0] || '').trim();
-  const fb1 = String(process.env.NINE_ROUTER_FALLBACK_1 || orderedDefaults.find((m) => m !== primary) || '').trim();
-  const fb2 = String(
-    process.env.NINE_ROUTER_FALLBACK_2 ||
-    combos.find((m) => m !== primary && m !== fb1) ||
-    orderedDefaults.find((m) => m !== primary && m !== fb1) ||
-    '',
-  ).trim();
+  const primary = String(process.env.NINE_ROUTER_MODEL || configured[0] || '').trim();
+  const used = new Set(primary ? [primary] : []);
+  /** @type {Record<string, string>} */
+  const fallbacks = {};
+  for (let i = 0; i < FALLBACK_KEYS.length; i++) {
+    const key = FALLBACK_KEYS[i];
+    const fromEnv = String(process.env[`NINE_ROUTER_FALLBACK_${i + 1}`] || '').trim();
+    const val = fromEnv || configured.find((m) => !used.has(m)) || '';
+    fallbacks[key] = val;
+    if (val) used.add(val);
+  }
   return {
     autopilot_primary: true,   // Auto-balas komentar utama (DEFAULT ON)
     autopilot_subreply: false, // Auto-balas pereply / sub-komentar (DEFAULT OFF)
@@ -137,8 +148,16 @@ function getDefaultSettings() {
     comment_to_dm_keyword: 'FAKTA',
     comment_to_dm_message: 'Halo kak, terima kasih sudah berkomentar di @faktagigi.id. Ini info edukasi lengkapnya ya.',
     model: primary,
-    fallback_1: fb1,
-    fallback_2: fb2,
+    fallback_1: fallbacks.fallback_1 || '',
+    fallback_2: fallbacks.fallback_2 || '',
+    fallback_3: fallbacks.fallback_3 || '',
+    fallback_4: fallbacks.fallback_4 || '',
+    fallback_5: fallbacks.fallback_5 || '',
+    fallback_6: fallbacks.fallback_6 || '',
+    fallback_7: fallbacks.fallback_7 || '',
+    fallback_8: fallbacks.fallback_8 || '',
+    fallback_9: fallbacks.fallback_9 || '',
+    fallback_10: fallbacks.fallback_10 || '',
   };
 }
 
@@ -229,6 +248,14 @@ export function getSettings() {
     model: map.model || defs.model,
     fallback_1: map.fallback_1 || defs.fallback_1,
     fallback_2: map.fallback_2 || defs.fallback_2,
+    fallback_3: map.fallback_3 || defs.fallback_3,
+    fallback_4: map.fallback_4 || defs.fallback_4,
+    fallback_5: map.fallback_5 || defs.fallback_5,
+    fallback_6: map.fallback_6 || defs.fallback_6,
+    fallback_7: map.fallback_7 || defs.fallback_7,
+    fallback_8: map.fallback_8 || defs.fallback_8,
+    fallback_9: map.fallback_9 || defs.fallback_9,
+    fallback_10: map.fallback_10 || defs.fallback_10,
   };
 }
 
@@ -248,7 +275,7 @@ export function updateSettings(patch) {
   for (const k of boolKeys) {
     if (typeof patch[k] === 'boolean') up.run(k, String(patch[k]));
   }
-  for (const mk of ['model', 'fallback_1', 'fallback_2']) {
+  for (const mk of ['model', ...FALLBACK_KEYS]) {
     if (typeof patch[mk] === 'string' && patch[mk].trim()) {
       up.run(mk, patch[mk].trim().slice(0, 120));
     }
@@ -427,11 +454,10 @@ export async function generateAiReply(ctx) {
     }
   }
 
-  // Fallback chain: Primary -> Fallback 1 -> Fallback 2 -> all *combo* models -> remaining NINE_ROUTER_MODELS
+  // Fallback chain: Primary -> Fallback 1..10 -> remaining *combo* models -> remaining NINE_ROUTER_MODELS
   const fallbackChain = buildAiFallbackChain({
     primaryModel,
-    fallback1: settings.fallback_1 || defs.fallback_1,
-    fallback2: settings.fallback_2 || defs.fallback_2,
+    fallbacks: FALLBACK_KEYS.map((k) => settings[k] || defs[k]),
     envModels,
     visionModels: visionPool,
     hasImage: Boolean(dataUri),
@@ -483,27 +509,30 @@ export async function generateAiReply(ctx) {
       ]
     : textLines;
 
+  const perModelTimeoutMs = Math.max(5000, Number(process.env.NINE_ROUTER_TIMEOUT_MS) || 15000);
   /** @type {string[]} */
   const errors = [];
   for (const model of fallbackChain) {
     try {
+      /** @type {Record<string, any>} */
+      const reqBody = {
+        model,
+        stream: false,
+        max_tokens: 260,
+        messages: [
+          {role: 'system', content: systemPrompt},
+          {role: 'user', content: userContent},
+        ],
+      };
+      if (supportsTemperature(model)) reqBody.temperature = 0.55;
       const resp = await fetch(`${baseUrl}/chat/completions`, {
         method: 'POST',
-        signal: AbortSignal.timeout(35000),
+        signal: AbortSignal.timeout(perModelTimeoutMs),
         headers: {
           'Content-Type': 'application/json',
           Authorization: `Bearer ${apiKey}`,
         },
-        body: JSON.stringify({
-          model,
-          stream: false,
-          temperature: 0.55,
-          max_tokens: 260,
-          messages: [
-            {role: 'system', content: systemPrompt},
-            {role: 'user', content: userContent},
-          ],
-        }),
+        body: JSON.stringify(reqBody),
       });
       if (!resp.ok) {
         const errBody = (await resp.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 120);
