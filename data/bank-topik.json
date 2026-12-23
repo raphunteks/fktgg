@@ -697,10 +697,10 @@
       "riset": true,
       "naskah": true,
       "humanizer": true,
-      "vo": false,
-      "video": false,
-      "cover": false,
-      "jadwal": false,
+      "vo": true,
+      "video": true,
+      "cover": true,
+      "jadwal": true,
       "tayang": false
     },
     "fyp": {}
