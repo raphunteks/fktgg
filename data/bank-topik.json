@@ -688,12 +688,21 @@
     "week": 6,
     "alur": "Perbandingan",
     "audiens": "Dewasa muda",
-    "bukti": "Diriset",
-    "nasional": "Dicari (SINTA/Garuda)",
-    "textbook": "Contemporary Oral and Maxillofacial Surgery (Hupp dkk., 7th Ed.)",
+    "bukti": "Ku dkk. 2021 (JCM 10(12), DOI 10.3390/jcm10122674); Noro dkk. 2023 (Acta Odontol Scand 81(8), DOI 10.1080/00016357.2023.2228882); Park dkk. 2024 (Sci Rep 14(1), DOI 10.1038/s41598-024-67045-2)",
+    "nasional": "Puspitasari dkk. 2019 (SONDE 4(2), DOI 10.28932/sod.v4i2.1913); Jayakusuma Amran dkk. 2024 (SMJ 6(2), DOI 10.33096/smj.v6i02.149); Gazali dkk. 2023 (e-GiGi 11(1), DOI 10.35790/eg.v11i1.44438)",
+    "textbook": "Hupp JR, Ellis E III, Tucker MR, Contemporary Oral and Maxillofacial Surgery (7th Ed., Elsevier, 2019)",
     "jadwal": "2026-12-25T09:15:00+08:00",
     "keyword": "cabut 4 gigi bungsu sekaligus",
-    "checks": {},
+    "checks": {
+      "riset": true,
+      "naskah": true,
+      "humanizer": true,
+      "vo": false,
+      "video": false,
+      "cover": false,
+      "jadwal": false,
+      "tayang": false
+    },
     "fyp": {}
   },
   {
