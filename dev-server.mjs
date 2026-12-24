@@ -127,7 +127,9 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   const ext = path.extname(full);
-  res.writeHead(200, {'Content-Type': MIME[ext] || 'application/octet-stream'});
+  const headers = {'Content-Type': MIME[ext] || 'application/octet-stream'};
+  if (ext === '.json' || ext === '.html') headers['Cache-Control'] = 'no-cache, must-revalidate';
+  res.writeHead(200, headers);
   fs.createReadStream(full).pipe(res);
 });
 

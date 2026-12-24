@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Insight faktagigi V2</title>
+<title>Insight faktagigi · Pusat Kendali 4-Platform</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="theme-color" content="#0E3B43">
@@ -113,6 +113,10 @@ small.m{display:block;color:var(--muted);font-weight:500}
 .score.hi{background:var(--mint);color:#06302A} .score.mid{background:color-mix(in srgb,var(--sun) 45%,transparent)}
 td.ep{font-family:var(--display);font-weight:900;font-size:20px;white-space:nowrap}
 .bidang{display:inline-block;font-size:11.5px;font-weight:800;padding:3px 9px;border-radius:999px;white-space:nowrap;color:#0B2B30}
+.layer-badge{display:inline-block;font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:999px;white-space:nowrap;margin-top:4px;border:1px solid var(--line)}
+.layer-badge.l-bridge{background:color-mix(in srgb,var(--mint) 16%,transparent);border-color:color-mix(in srgb,var(--mint) 45%,transparent);color:var(--ink)}
+.layer-badge.l-clinical{background:color-mix(in srgb,var(--sun) 26%,transparent);border-color:color-mix(in srgb,var(--sun) 55%,transparent);color:var(--ink)}
+.layer-badge.l-spec{background:color-mix(in srgb,var(--violet) 18%,transparent);border-color:color-mix(in srgb,var(--violet) 45%,transparent);color:var(--ink)}
 .steps{display:flex;flex-wrap:wrap;gap:5px}
 .step{all:unset;cursor:pointer;font-size:11.5px;font-weight:700;padding:3px 9px;border-radius:999px;border:1.5px solid var(--line);color:var(--muted)}
 .step[aria-pressed="true"]{background:var(--mint);border-color:var(--mint);color:#06302A}
@@ -726,6 +730,12 @@ nav.tabs::-webkit-scrollbar{display:none}
       <div class="filters">
         <select id="f-week" aria-label="Filter minggu"><option value="">Semua minggu</option></select>
         <select id="f-bidang" aria-label="Filter bidang"><option value="">Semua bidang</option></select>
+        <select id="f-layer" aria-label="Filter layer konten">
+          <option value="">Semua layer (60/30/10)</option>
+          <option value="bridge_60">60% Bridge (Awam + Viral)</option>
+          <option value="clinical_30">30% Clinical (Klinis + Koas)</option>
+          <option value="specialist_10">10% Specialist (Mendalam)</option>
+        </select>
         <select id="f-status" aria-label="Filter status"><option value="">Semua status</option><option value="todo">Belum terjadwal</option><option value="sched">Terjadwal</option><option value="live">Tayang</option></select>
       </div>
       <div class="tbl" id="plan"><div class="skel"></div><div class="skel"></div></div>
@@ -757,7 +767,7 @@ nav.tabs::-webkit-scrollbar{display:none}
         <li>Judul sampul = kata kunci yang dicari orang (3–5 kata).</li>
         <li>Kalimat pertama caption memuat kata kunci (≤ 150 karakter).</li>
         <li>3–5 hashtag: 1 kata kunci, 1–2 niche, #faktagigi.</li>
-        <li>Unggah di 3 Jendela Emas WITA: <b>Rabu 12:30</b> · <b>Jumat 09:15</b> · <b>Minggu 12:15 WITA</b> (cadangan Sabtu 16:30 WITA; hindari Prime Malam 19:00–22:00).</li>
+        <li>Unggah di slot aktif WITA: <b>Rabu 12:30</b> · <b>Jumat 09:15 / 19:50</b> · <b>Minggu 12:15 / 19:50 WITA</b> (cadangan Sabtu 16:30 WITA; sesuaikan dengan heatmap Zernio).</li>
       </ol></section>
       <section class="card"><h3>Satu jam pertama</h3><ol>
         <li>Balas semua komentar dengan jawaban yang berisi.</li>
@@ -857,22 +867,22 @@ nav.tabs::-webkit-scrollbar{display:none}
         </ul></section>
       </div>
     </section>
-    <section class="card"><div class="wfwrap"><svg class="wf" viewBox="0 0 1000 1028" role="img" aria-label="Diagram alur produksi faktagigi.id dalam enam fase: rencana, riset, naskah, produksi, publikasi, evaluasi"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ahead"/></marker></defs><text class="h" x="14" y="34">Alur produksi @faktagigi.id</text><text class="t2" x="14" y="54">Satu episode, dari tren sampai evaluasi. Aturan tetap: jurnal internasional + nasional + textbook → humanizer.</text><rect class="band" x="8" y="92" width="958" height="116" rx="18"/><text class="bnum" x="30" y="146.0">1</text><text class="bname" x="30" y="168.0">Rencana</text><g class="n-c"><title>Claude: Tren 30 hari, last30days · WebSearch</title><rect class="box" x="132.0" y="114" width="186.5" height="72" rx="12"/><rect class="tick" x="132.0" y="114" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="138">Tren 30 hari</text><text class="t2" x="146.0" y="156">last30days · WebSearch</text></g><g class="n-c"><title>Claude: Bank topik, rotasi 3–5 bidang/minggu</title><rect class="box" x="340.5" y="114" width="186.5" height="72" rx="12"/><rect class="tick" x="340.5" y="114" width="6" height="72" rx="3"/><text class="t1" x="354.5" y="138">Bank topik</text><text class="t2" x="354.5" y="156">rotasi 3–5 bidang/minggu</text></g><g class="n-t"><title>Otomatis: Cek duplikat, penjaga mitos di dashboard</title><rect class="box" x="549.0" y="114" width="186.5" height="72" rx="12"/><rect class="tick" x="549.0" y="114" width="6" height="72" rx="3"/><text class="t1" x="563.0" y="138">Cek duplikat</text><text class="t2" x="563.0" y="156">penjaga mitos di dashboard</text></g><g class="n-u"><title>Kamu: Pilih episode, topik + audiens</title><rect class="box" x="757.5" y="114" width="186.5" height="72" rx="12"/><rect class="tick" x="757.5" y="114" width="6" height="72" rx="3"/><text class="t1" x="771.5" y="138">Pilih episode</text><text class="t2" x="771.5" y="156">topik + audiens</text></g><rect class="band" x="8" y="242" width="958" height="116" rx="18"/><text class="bnum" x="30" y="296.0">2</text><text class="bname" x="30" y="318.0">Riset</text><g class="n-c"><title>Claude: Jurnal internasional, PubMed · ScienceDirect · EBSCOhost Unhas · SciSpace</title><rect class="box" x="132.0" y="264" width="186.5" height="72" rx="12"/><rect class="tick" x="132.0" y="264" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="288">Jurnal internasional</text><text class="t2" x="146.0" y="306">PubMed · ScienceDirect ·</text><text class="t2" x="146.0" y="319.5">EBSCOhost Unhas · SciSpace</text></g><g class="n-c"><title>Claude: Jurnal nasional, SINTA · Garuda · OJS kampus</title><rect class="box" x="340.5" y="264" width="186.5" height="72" rx="12"/><rect class="tick" x="340.5" y="264" width="6" height="72" rx="3"/><text class="t1" x="354.5" y="288">Jurnal nasional</text><text class="t2" x="354.5" y="306">SINTA · Garuda · OJS</text><text class="t2" x="354.5" y="319.5">kampus</text></g><g class="n-c"><title>Claude: Textbook, edisi · bab · halaman</title><rect class="box" x="549.0" y="264" width="186.5" height="72" rx="12"/><rect class="tick" x="549.0" y="264" width="6" height="72" rx="3"/><text class="t1" x="563.0" y="288">Textbook</text><text class="t2" x="563.0" y="306">edisi · bab · halaman</text></g><g class="n-c"><title>Claude: Tabel Bukti, klaim ↔ DOI ↔ angka</title><rect class="box" x="757.5" y="264" width="186.5" height="72" rx="12"/><rect class="tick" x="757.5" y="264" width="6" height="72" rx="3"/><text class="t1" x="771.5" y="288">Tabel Bukti</text><text class="t2" x="771.5" y="306">klaim ↔ DOI ↔ angka</text></g><rect class="band" x="8" y="392" width="958" height="116" rx="18"/><text class="bnum" x="30" y="446.0">3</text><text class="bname" x="30" y="468.0">Naskah</text><g class="n-c"><title>Claude: Alur dinamis, dari bentuk bukti</title><rect class="box" x="132.0" y="414" width="144.8" height="72" rx="12"/><rect class="tick" x="132.0" y="414" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="438">Alur dinamis</text><text class="t2" x="146.0" y="456">dari bentuk bukti</text></g><g class="n-c"><title>Claude: Naskah VO, ≈2,35 kata/detik</title><rect class="box" x="298.8" y="414" width="144.8" height="72" rx="12"/><rect class="tick" x="298.8" y="414" width="6" height="72" rx="3"/><text class="t1" x="312.8" y="438">Naskah VO</text><text class="t2" x="312.8" y="456">≈2,35 kata/detik</text></g><g class="n-c"><title>Claude: Humanizer, angka &amp; klaim tetap</title><rect class="box" x="465.6" y="414" width="144.8" height="72" rx="12"/><rect class="tick" x="465.6" y="414" width="6" height="72" rx="3"/><text class="t1" x="479.6" y="438">Humanizer</text><text class="t2" x="479.6" y="456">angka &amp; klaim tetap</text></g><g class="n-c"><title>Claude: Caption FYP, keyword ≤150 karakter</title><rect class="box" x="632.4" y="414" width="144.8" height="72" rx="12"/><rect class="tick" x="632.4" y="414" width="6" height="72" rx="3"/><text class="t1" x="646.4" y="438">Caption FYP</text><text class="t2" x="646.4" y="456">keyword ≤150</text><text class="t2" x="646.4" y="469.5">karakter</text></g><g class="n-g"><title>Gerbang: Kamu setujui, gerbang 1</title><rect class="box" x="799.2" y="414" width="144.8" height="72" rx="12"/><rect class="tick" x="799.2" y="414" width="6" height="72" rx="3"/><text class="t1" x="813.2" y="438">Kamu setujui</text><text class="t2" x="813.2" y="456">gerbang 1</text></g><rect class="band" x="8" y="542" width="958" height="116" rx="18"/><text class="bnum" x="30" y="596.0">4</text><text class="bname" x="30" y="618.0">Produksi</text><g class="n-u"><title>Kamu: VO Selina, kirim MP3</title><rect class="box" x="132.0" y="564" width="144.8" height="72" rx="12"/><rect class="tick" x="132.0" y="564" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="588">VO Selina</text><text class="t2" x="146.0" y="606">kirim MP3</text></g><g class="n-t"><title>Otomatis: Sinkron per kata, silencedetect + DP</title><rect class="box" x="298.8" y="564" width="144.8" height="72" rx="12"/><rect class="tick" x="298.8" y="564" width="6" height="72" rx="3"/><text class="t1" x="312.8" y="588">Sinkron per kata</text><text class="t2" x="312.8" y="606">silencedetect + DP</text></g><g class="n-c"><title>Claude: Remotion 2.5D, 9:16 · 60–120 dtk</title><rect class="box" x="465.6" y="564" width="144.8" height="72" rx="12"/><rect class="tick" x="465.6" y="564" width="6" height="72" rx="3"/><text class="t1" x="479.6" y="588">Remotion 2.5D</text><text class="t2" x="479.6" y="606">9:16 · 60–120 dtk</text></g><g class="n-t"><title>Otomatis: QA terukur, contact sheet · −14 LUFS</title><rect class="box" x="632.4" y="564" width="144.8" height="72" rx="12"/><rect class="tick" x="632.4" y="564" width="6" height="72" rx="3"/><text class="t1" x="646.4" y="588">QA terukur</text><text class="t2" x="646.4" y="606">contact sheet · −14</text><text class="t2" x="646.4" y="619.5">LUFS</text></g><g class="n-t"><title>Otomatis: Render + sampul, MP4 · 720p · cover</title><rect class="box" x="799.2" y="564" width="144.8" height="72" rx="12"/><rect class="tick" x="799.2" y="564" width="6" height="72" rx="3"/><text class="t1" x="813.2" y="588">Render + sampul</text><text class="t2" x="813.2" y="606">MP4 · 720p · cover</text></g><rect class="band" x="8" y="692" width="958" height="116" rx="18"/><text class="bnum" x="30" y="746.0">5</text><text class="bname" x="30" y="768.0">Publikasi</text><g class="n-g"><title>Gerbang: Kamu konfirmasi, akun · caption · jam</title><rect class="box" x="132.0" y="714" width="186.5" height="72" rx="12"/><rect class="tick" x="132.0" y="714" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="738">Kamu konfirmasi</text><text class="t2" x="146.0" y="756">akun · caption · jam</text></g><g class="n-t"><title>Otomatis: Zernio, IG + TikTok · sampul · label AI</title><rect class="box" x="340.5" y="714" width="186.5" height="72" rx="12"/><rect class="tick" x="340.5" y="714" width="6" height="72" rx="3"/><text class="t1" x="354.5" y="738">Zernio</text><text class="t2" x="354.5" y="756">IG + TikTok · sampul ·</text><text class="t2" x="354.5" y="769.5">label AI</text></g><g class="n-t"><title>Otomatis: Tayang, 5–15 mnt sebelum jam ramai</title><rect class="box" x="549.0" y="714" width="186.5" height="72" rx="12"/><rect class="tick" x="549.0" y="714" width="6" height="72" rx="3"/><text class="t1" x="563.0" y="738">Tayang</text><text class="t2" x="563.0" y="756">5–15 mnt sebelum jam ramai</text></g><g class="n-u"><title>Kamu: Satu jam pertama, balas · sematkan sumber</title><rect class="box" x="757.5" y="714" width="186.5" height="72" rx="12"/><rect class="tick" x="757.5" y="714" width="6" height="72" rx="3"/><text class="t1" x="771.5" y="738">Satu jam pertama</text><text class="t2" x="771.5" y="756">balas · sematkan sumber</text></g><rect class="band" x="8" y="842" width="958" height="116" rx="18"/><text class="bnum" x="30" y="896.0">6</text><text class="bname" x="30" y="918.0">Evaluasi</text><g class="n-t"><title>Otomatis: Dashboard 48 jam, Skor FYP · simpan · bagikan</title><rect class="box" x="132.0" y="864" width="256.0" height="72" rx="12"/><rect class="tick" x="132.0" y="864" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="888">Dashboard 48 jam</text><text class="t2" x="146.0" y="906">Skor FYP · simpan · bagikan</text></g><g class="n-c"><title>Claude: Analisis Claude, apa berhasil, apa lemah</title><rect class="box" x="410.0" y="864" width="256.0" height="72" rx="12"/><rect class="tick" x="410.0" y="864" width="6" height="72" rx="3"/><text class="t1" x="424.0" y="888">Analisis Claude</text><text class="t2" x="424.0" y="906">apa berhasil, apa lemah</text></g><g class="n-u"><title>Kamu: Keputusan, lanjutan · uji hook · jam lain</title><rect class="box" x="688.0" y="864" width="256.0" height="72" rx="12"/><rect class="tick" x="688.0" y="864" width="6" height="72" rx="3"/><text class="t1" x="702.0" y="888">Keputusan</text><text class="t2" x="702.0" y="906">lanjutan · uji hook · jam lain</text></g><path class="arr" d="M320.5 150.0 L337.5 150.0"/><path class="arr" d="M529.0 150.0 L546.0 150.0"/><path class="arr" d="M737.5 150.0 L754.5 150.0"/><path class="arr" d="M320.5 300.0 L337.5 300.0"/><path class="arr" d="M529.0 300.0 L546.0 300.0"/><path class="arr" d="M737.5 300.0 L754.5 300.0"/><path class="arr" d="M278.8 450.0 L295.8 450.0"/><path class="arr" d="M445.6 450.0 L462.6 450.0"/><path class="arr" d="M612.4 450.0 L629.4 450.0"/><path class="arr" d="M779.2 450.0 L796.2 450.0"/><path class="arr" d="M278.8 600.0 L295.8 600.0"/><path class="arr" d="M445.6 600.0 L462.6 600.0"/><path class="arr" d="M612.4 600.0 L629.4 600.0"/><path class="arr" d="M779.2 600.0 L796.2 600.0"/><path class="arr" d="M320.5 750.0 L337.5 750.0"/><path class="arr" d="M529.0 750.0 L546.0 750.0"/><path class="arr" d="M737.5 750.0 L754.5 750.0"/><path class="arr" d="M390.0 900.0 L407.0 900.0"/><path class="arr" d="M668.0 900.0 L685.0 900.0"/><path class="arr" d="M850.8 188 L850.8 225.0 L225.2 225.0 L225.2 261"/><path class="arr" d="M850.8 338 L850.8 375.0 L204.4 375.0 L204.4 411"/><path class="arr" d="M871.6 488 L871.6 525.0 L204.4 525.0 L204.4 561"/><path class="arr" d="M871.6 638 L871.6 675.0 L225.2 675.0 L225.2 711"/><path class="arr" d="M850.8 788 L850.8 825.0 L260.0 825.0 L260.0 861"/><path class="loop" d="M946.0 900.0 L988 900.0 L988 80 L225.2 80 L225.2 111"/><text class="looplbl" x="978" y="490.0" transform="rotate(-90 978 490.0)" text-anchor="middle">umpan balik → topik berikutnya</text><g class="n-c"><rect class="box" x="14" y="984" width="22" height="16" rx="5"/><rect class="tick" x="14" y="984" width="5" height="16" rx="2"/></g><text class="t2" x="44" y="996">Claude</text><g class="n-u"><rect class="box" x="134" y="984" width="22" height="16" rx="5"/><rect class="tick" x="134" y="984" width="5" height="16" rx="2"/></g><text class="t2" x="164" y="996">Kamu</text><g class="n-t"><rect class="box" x="254" y="984" width="22" height="16" rx="5"/><rect class="tick" x="254" y="984" width="5" height="16" rx="2"/></g><text class="t2" x="284" y="996">Otomatis</text><g class="n-g"><rect class="box" x="374" y="984" width="22" height="16" rx="5"/><rect class="tick" x="374" y="984" width="5" height="16" rx="2"/></g><text class="t2" x="404" y="996">Gerbang</text></svg></div></section>
+    <section class="card"><div class="wfwrap"><svg class="wf" viewBox="0 0 1000 1028" role="img" aria-label="Diagram alur produksi faktagigi.id dalam enam fase: rencana, riset, naskah, produksi, publikasi, evaluasi"><defs><marker id="ah" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 L10 5 L0 10 z" class="ahead"/></marker></defs><text class="h" x="14" y="34">Alur produksi @faktagigi.id</text><text class="t2" x="14" y="54">Satu episode, dari tren sampai evaluasi. Aturan tetap: jurnal internasional + nasional + textbook → humanizer.</text><rect class="band" x="8" y="92" width="958" height="116" rx="18"/><text class="bnum" x="30" y="146.0">1</text><text class="bname" x="30" y="168.0">Rencana</text><g class="n-c"><title>Claude: Tren 30 hari, last30days · WebSearch</title><rect class="box" x="132.0" y="114" width="186.5" height="72" rx="12"/><rect class="tick" x="132.0" y="114" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="138">Tren 30 hari</text><text class="t2" x="146.0" y="156">last30days · WebSearch</text></g><g class="n-c"><title>Claude: Bank topik, rotasi 3–5 bidang/minggu</title><rect class="box" x="340.5" y="114" width="186.5" height="72" rx="12"/><rect class="tick" x="340.5" y="114" width="6" height="72" rx="3"/><text class="t1" x="354.5" y="138">Bank topik</text><text class="t2" x="354.5" y="156">rotasi 3–5 bidang/minggu</text></g><g class="n-t"><title>Otomatis: Cek duplikat, penjaga mitos di dashboard</title><rect class="box" x="549.0" y="114" width="186.5" height="72" rx="12"/><rect class="tick" x="549.0" y="114" width="6" height="72" rx="3"/><text class="t1" x="563.0" y="138">Cek duplikat</text><text class="t2" x="563.0" y="156">penjaga mitos di dashboard</text></g><g class="n-u"><title>Kamu: Pilih episode, topik + audiens</title><rect class="box" x="757.5" y="114" width="186.5" height="72" rx="12"/><rect class="tick" x="757.5" y="114" width="6" height="72" rx="3"/><text class="t1" x="771.5" y="138">Pilih episode</text><text class="t2" x="771.5" y="156">topik + audiens</text></g><rect class="band" x="8" y="242" width="958" height="116" rx="18"/><text class="bnum" x="30" y="296.0">2</text><text class="bname" x="30" y="318.0">Riset</text><g class="n-c"><title>Claude: Jurnal internasional, PubMed · ScienceDirect · EBSCOhost Unhas · SciSpace</title><rect class="box" x="132.0" y="264" width="186.5" height="72" rx="12"/><rect class="tick" x="132.0" y="264" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="288">Jurnal internasional</text><text class="t2" x="146.0" y="306">PubMed · ScienceDirect ·</text><text class="t2" x="146.0" y="319.5">EBSCOhost Unhas · SciSpace</text></g><g class="n-c"><title>Claude: Jurnal nasional, SINTA · Garuda · OJS kampus</title><rect class="box" x="340.5" y="264" width="186.5" height="72" rx="12"/><rect class="tick" x="340.5" y="264" width="6" height="72" rx="3"/><text class="t1" x="354.5" y="288">Jurnal nasional</text><text class="t2" x="354.5" y="306">SINTA · Garuda · OJS</text><text class="t2" x="354.5" y="319.5">kampus</text></g><g class="n-c"><title>Claude: Textbook, edisi · bab · halaman</title><rect class="box" x="549.0" y="264" width="186.5" height="72" rx="12"/><rect class="tick" x="549.0" y="264" width="6" height="72" rx="3"/><text class="t1" x="563.0" y="288">Textbook</text><text class="t2" x="563.0" y="306">edisi · bab · halaman</text></g><g class="n-c"><title>Claude: Tabel Bukti, klaim ↔ DOI ↔ angka</title><rect class="box" x="757.5" y="264" width="186.5" height="72" rx="12"/><rect class="tick" x="757.5" y="264" width="6" height="72" rx="3"/><text class="t1" x="771.5" y="288">Tabel Bukti</text><text class="t2" x="771.5" y="306">klaim ↔ DOI ↔ angka</text></g><rect class="band" x="8" y="392" width="958" height="116" rx="18"/><text class="bnum" x="30" y="446.0">3</text><text class="bname" x="30" y="468.0">Naskah</text><g class="n-c"><title>Claude: Alur dinamis, dari bentuk bukti</title><rect class="box" x="132.0" y="414" width="144.8" height="72" rx="12"/><rect class="tick" x="132.0" y="414" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="438">Alur dinamis</text><text class="t2" x="146.0" y="456">dari bentuk bukti</text></g><g class="n-c"><title>Claude: Naskah VO, ≈2,35 kata/detik</title><rect class="box" x="298.8" y="414" width="144.8" height="72" rx="12"/><rect class="tick" x="298.8" y="414" width="6" height="72" rx="3"/><text class="t1" x="312.8" y="438">Naskah VO</text><text class="t2" x="312.8" y="456">≈2,35 kata/detik</text></g><g class="n-c"><title>Claude: Humanizer, angka &amp; klaim tetap</title><rect class="box" x="465.6" y="414" width="144.8" height="72" rx="12"/><rect class="tick" x="465.6" y="414" width="6" height="72" rx="3"/><text class="t1" x="479.6" y="438">Humanizer</text><text class="t2" x="479.6" y="456">angka &amp; klaim tetap</text></g><g class="n-c"><title>Claude: Caption FYP, keyword ≤150 karakter</title><rect class="box" x="632.4" y="414" width="144.8" height="72" rx="12"/><rect class="tick" x="632.4" y="414" width="6" height="72" rx="3"/><text class="t1" x="646.4" y="438">Caption FYP</text><text class="t2" x="646.4" y="456">keyword ≤150</text><text class="t2" x="646.4" y="469.5">karakter</text></g><g class="n-g"><title>Gerbang: Kamu setujui, gerbang 1</title><rect class="box" x="799.2" y="414" width="144.8" height="72" rx="12"/><rect class="tick" x="799.2" y="414" width="6" height="72" rx="3"/><text class="t1" x="813.2" y="438">Kamu setujui</text><text class="t2" x="813.2" y="456">gerbang 1</text></g><rect class="band" x="8" y="542" width="958" height="116" rx="18"/><text class="bnum" x="30" y="596.0">4</text><text class="bname" x="30" y="618.0">Produksi</text><g class="n-u"><title>Kamu: VO Selina, kirim MP3</title><rect class="box" x="132.0" y="564" width="144.8" height="72" rx="12"/><rect class="tick" x="132.0" y="564" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="588">VO Selina</text><text class="t2" x="146.0" y="606">kirim MP3</text></g><g class="n-t"><title>Otomatis: Sinkron per kata, silencedetect + DP</title><rect class="box" x="298.8" y="564" width="144.8" height="72" rx="12"/><rect class="tick" x="298.8" y="564" width="6" height="72" rx="3"/><text class="t1" x="312.8" y="588">Sinkron per kata</text><text class="t2" x="312.8" y="606">silencedetect + DP</text></g><g class="n-c"><title>Claude: Remotion 2.5D, 9:16 · 60–120 dtk</title><rect class="box" x="465.6" y="564" width="144.8" height="72" rx="12"/><rect class="tick" x="465.6" y="564" width="6" height="72" rx="3"/><text class="t1" x="479.6" y="588">Remotion 2.5D</text><text class="t2" x="479.6" y="606">9:16 · 60–120 dtk</text></g><g class="n-t"><title>Otomatis: QA terukur, contact sheet · −14 LUFS</title><rect class="box" x="632.4" y="564" width="144.8" height="72" rx="12"/><rect class="tick" x="632.4" y="564" width="6" height="72" rx="3"/><text class="t1" x="646.4" y="588">QA terukur</text><text class="t2" x="646.4" y="606">contact sheet · −14</text><text class="t2" x="646.4" y="619.5">LUFS</text></g><g class="n-t"><title>Otomatis: Render + sampul, MP4 · 720p · cover</title><rect class="box" x="799.2" y="564" width="144.8" height="72" rx="12"/><rect class="tick" x="799.2" y="564" width="6" height="72" rx="3"/><text class="t1" x="813.2" y="588">Render + sampul</text><text class="t2" x="813.2" y="606">MP4 · 720p · cover</text></g><rect class="band" x="8" y="692" width="958" height="116" rx="18"/><text class="bnum" x="30" y="746.0">5</text><text class="bname" x="30" y="768.0">Publikasi</text><g class="n-g"><title>Gerbang: Kamu konfirmasi, akun · caption · jam</title><rect class="box" x="132.0" y="714" width="186.5" height="72" rx="12"/><rect class="tick" x="132.0" y="714" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="738">Kamu konfirmasi</text><text class="t2" x="146.0" y="756">akun · caption · jam</text></g><g class="n-t"><title>Otomatis: Zernio, IG · TT · YT · FB · sampul · label AI</title><rect class="box" x="340.5" y="714" width="186.5" height="72" rx="12"/><rect class="tick" x="340.5" y="714" width="6" height="72" rx="3"/><text class="t1" x="354.5" y="738">Zernio</text><text class="t2" x="354.5" y="756">IG · TT · YT · FB · sampul</text><text class="t2" x="354.5" y="769.5">· label AI</text></g><g class="n-t"><title>Otomatis: Tayang, 5–15 mnt sebelum jam ramai</title><rect class="box" x="549.0" y="714" width="186.5" height="72" rx="12"/><rect class="tick" x="549.0" y="714" width="6" height="72" rx="3"/><text class="t1" x="563.0" y="738">Tayang</text><text class="t2" x="563.0" y="756">5–15 mnt sebelum jam ramai</text></g><g class="n-u"><title>Kamu: Satu jam pertama, balas · sematkan sumber</title><rect class="box" x="757.5" y="714" width="186.5" height="72" rx="12"/><rect class="tick" x="757.5" y="714" width="6" height="72" rx="3"/><text class="t1" x="771.5" y="738">Satu jam pertama</text><text class="t2" x="771.5" y="756">balas · sematkan sumber</text></g><rect class="band" x="8" y="842" width="958" height="116" rx="18"/><text class="bnum" x="30" y="896.0">6</text><text class="bname" x="30" y="918.0">Evaluasi</text><g class="n-t"><title>Otomatis: Dashboard 48 jam, Skor FYP · simpan · bagikan</title><rect class="box" x="132.0" y="864" width="256.0" height="72" rx="12"/><rect class="tick" x="132.0" y="864" width="6" height="72" rx="3"/><text class="t1" x="146.0" y="888">Dashboard 48 jam</text><text class="t2" x="146.0" y="906">Skor FYP · simpan · bagikan</text></g><g class="n-c"><title>Claude: Analisis Claude, apa berhasil, apa lemah</title><rect class="box" x="410.0" y="864" width="256.0" height="72" rx="12"/><rect class="tick" x="410.0" y="864" width="6" height="72" rx="3"/><text class="t1" x="424.0" y="888">Analisis Claude</text><text class="t2" x="424.0" y="906">apa berhasil, apa lemah</text></g><g class="n-u"><title>Kamu: Keputusan, lanjutan · uji hook · jam lain</title><rect class="box" x="688.0" y="864" width="256.0" height="72" rx="12"/><rect class="tick" x="688.0" y="864" width="6" height="72" rx="3"/><text class="t1" x="702.0" y="888">Keputusan</text><text class="t2" x="702.0" y="906">lanjutan · uji hook · jam lain</text></g><path class="arr" d="M320.5 150.0 L337.5 150.0"/><path class="arr" d="M529.0 150.0 L546.0 150.0"/><path class="arr" d="M737.5 150.0 L754.5 150.0"/><path class="arr" d="M320.5 300.0 L337.5 300.0"/><path class="arr" d="M529.0 300.0 L546.0 300.0"/><path class="arr" d="M737.5 300.0 L754.5 300.0"/><path class="arr" d="M278.8 450.0 L295.8 450.0"/><path class="arr" d="M445.6 450.0 L462.6 450.0"/><path class="arr" d="M612.4 450.0 L629.4 450.0"/><path class="arr" d="M779.2 450.0 L796.2 450.0"/><path class="arr" d="M278.8 600.0 L295.8 600.0"/><path class="arr" d="M445.6 600.0 L462.6 600.0"/><path class="arr" d="M612.4 600.0 L629.4 600.0"/><path class="arr" d="M779.2 600.0 L796.2 600.0"/><path class="arr" d="M320.5 750.0 L337.5 750.0"/><path class="arr" d="M529.0 750.0 L546.0 750.0"/><path class="arr" d="M737.5 750.0 L754.5 750.0"/><path class="arr" d="M390.0 900.0 L407.0 900.0"/><path class="arr" d="M668.0 900.0 L685.0 900.0"/><path class="arr" d="M850.8 188 L850.8 225.0 L225.2 225.0 L225.2 261"/><path class="arr" d="M850.8 338 L850.8 375.0 L204.4 375.0 L204.4 411"/><path class="arr" d="M871.6 488 L871.6 525.0 L204.4 525.0 L204.4 561"/><path class="arr" d="M871.6 638 L871.6 675.0 L225.2 675.0 L225.2 711"/><path class="arr" d="M850.8 788 L850.8 825.0 L260.0 825.0 L260.0 861"/><path class="loop" d="M946.0 900.0 L988 900.0 L988 80 L225.2 80 L225.2 111"/><text class="looplbl" x="978" y="490.0" transform="rotate(-90 978 490.0)" text-anchor="middle">umpan balik → topik berikutnya</text><g class="n-c"><rect class="box" x="14" y="984" width="22" height="16" rx="5"/><rect class="tick" x="14" y="984" width="5" height="16" rx="2"/></g><text class="t2" x="44" y="996">Claude</text><g class="n-u"><rect class="box" x="134" y="984" width="22" height="16" rx="5"/><rect class="tick" x="134" y="984" width="5" height="16" rx="2"/></g><text class="t2" x="164" y="996">Kamu</text><g class="n-t"><rect class="box" x="254" y="984" width="22" height="16" rx="5"/><rect class="tick" x="254" y="984" width="5" height="16" rx="2"/></g><text class="t2" x="284" y="996">Otomatis</text><g class="n-g"><rect class="box" x="374" y="984" width="22" height="16" rx="5"/><rect class="tick" x="374" y="984" width="5" height="16" rx="2"/></g><text class="t2" x="404" y="996">Gerbang</text></svg></div></section>
     <div class="port">
-      <section class="card"><h3>Pakai di akun Claude lain</h3><ul>
-        <li><b>Skill</b>: unggah <span class="mono">faktagigi-motion.zip</span> di Customize → Skills (Free &amp; Pro bisa; code execution harus aktif).</li>
-        <li><b>Project</b>: buat Project "EDUKASI MOTION", unggah isi folder <span class="mono">project-docs</span>, tempel <span class="mono">INSTRUKSI-PROJECT.md</span>. Free maks. 5 project.</li>
-        <li><b>Konteks</b>: tempel <span class="mono">KONTEKS-MEMORI.md</span> ke memori/preferensi akun itu.</li>
+      <section class="card"><h3>Strategi Layer 60/30/10</h3><ul>
+        <li><b>60% Bridge</b>: mitos harian &amp; hook awam agar jangkauan &amp; share tinggi.</li>
+        <li><b>30% Clinical</b>: mekanisme medis &amp; bukti jurnal untuk pasien + mahasiswa FKG/koas.</li>
+        <li><b>10% Specialist</b>: topik mendalam (radiologi, forensik, kasus lanjutan) untuk otoritas.</li>
       </ul></section>
-      <section class="card"><h3>Konektor</h3><ul>
-        <li>Zernio, ElevenLabs, PubMed disambungkan ulang per akun.</li>
-        <li>Akun Free dibatasi 1 konektor kustom: pilih Zernio (jadwal + insight).</li>
-        <li>Dashboard ini membaca Zernio milik yang membuka; bagikan lewat menu Share.</li>
+      <section class="card"><h3>Arsitektur Dual-Zernio</h3><ul>
+        <li><b>Workspace 1</b>: Instagram Reels + TikTok Business (analitik, jadwal, komentar, DM).</li>
+        <li><b>Workspace 2</b>: YouTube Shorts + Facebook Page Reels (analitik, jadwal, komentar, FB Messenger).</li>
+        <li>Sinkronisasi status episode berjalan otomatis lewat <span class="mono">/api/zernio</span> dan <span class="mono">/data/bank-topik.json</span>.</li>
       </ul></section>
-      <section class="card"><h3>Semua ada di folder</h3><ul>
-        <li><span class="mono">EDUKASI GIGI (MOTION)/KIT-PINDAH-AKUN/</span></li>
-        <li>Mulai dari <span class="mono">00-MULAI-DI-SINI.md</span>.</li>
-        <li>Kode Remotion, logo, sampul, otomasi tetap di folder masing-masing.</li>
+      <section class="card"><h3>Standar Produksi</h3><ul>
+        <li>Semua data bank topik dibaca dinamis dari <span class="mono">/data/bank-topik.json</span> tanpa hardcode jumlah episode.</li>
+        <li>Naskah wajib berbasis jurnal internasional + nasional + textbook, lolos humanizer &amp; QA audio −14 LUFS.</li>
+        <li>Autopilot komentar &amp; notifikasi Discord 4-platform dikelola langsung dari tab <a href="#komentar"><b>Komentar</b></a>.</li>
       </ul></section>
     </div>
   </section>
@@ -882,7 +892,7 @@ nav.tabs::-webkit-scrollbar{display:none}
 <script>
 (() => {
   const TZ = "Asia/Makassar";
-  const STORAGE_KEY = "faktagigi_plan_v2_state";
+  const STORAGE_KEY = "faktagigi_plan_v3_state";
   const THEME_KEY = "faktagigi_theme_v2";
   const $ = /** @type {(id: string) => any} */ ((id) => document.getElementById(id));
   function isCurrentlyDark() {
@@ -1421,6 +1431,15 @@ nav.tabs::-webkit-scrollbar{display:none}
   const status = (r) => (r.checks?.tayang || autoLive(r)) ? "live" : (r.checks?.jadwal || autoSched(r)) ? "sched" : "todo";
   const whenTxt = (r) => r.jadwal ? new Date(r.jadwal).toLocaleString("id-ID", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " WITA" : "—";
   const bidangPill = (b) => `<span class="bidang" style="background:${bcol(b)}">${esc(b || "—")}</span>`;
+  const LAYER_META = {
+    bridge_60: { label: "60% Bridge", cls: "l-bridge" },
+    clinical_30: { label: "30% Clinical", cls: "l-clinical" },
+    specialist_10: { label: "10% Specialist", cls: "l-spec" },
+  };
+  const layerBadge = (l) => {
+    const m = LAYER_META[String(l || "")];
+    return m ? `<span class="layer-badge ${m.cls}">${esc(m.label)}</span>` : "";
+  };
   function chips(r, list, field) {
     const c = r[field] || {}, hit = field === "checks" ? autoLive(r) : null;
     const schedHit = field === "checks" ? autoSched(r) : false;
@@ -1455,14 +1474,20 @@ nav.tabs::-webkit-scrollbar{display:none}
   }
   function renderPlan() {
     if (!plan.length) { $("plan").innerHTML = '<div class="empty">Belum ada rencana konten.</div>'; return; }
-    const fw = $("f-week").value, fb = $("f-bidang").value, fs = $("f-status").value;
-    const rows = plan.filter((r) => (!fw || String(r.week) === fw) && (!fb || r.bidang === fb) && (!fs || status(r) === fs));
-    const counts = { live: 0, sched: 0, todo: 0 }; plan.forEach((r) => counts[status(r)]++);
-    $("plan-sum").innerHTML = `<span class="pill"><span class="dot"></span>${counts.live} tayang</span><span class="pill warn"><span class="dot"></span>${counts.sched} terjadwal</span><span class="pill flat"><span class="dot"></span>${counts.todo} dalam pengerjaan</span><span class="note">${plan.length} topik total · Matriks 4 Platform (IG · TT · YT · FB)</span>`;
-    $("plan").innerHTML = rows.length ? `<table class="t" style="min-width:1040px"><thead><tr><th>Ep</th><th>Topik &amp; 4 Platform</th><th>Bidang</th><th>Minggu</th><th>Jadwal</th><th>Checklist produksi</th></tr></thead><tbody>` + rows.map((r) => {
+    const fw = $("f-week").value, fb = $("f-bidang").value, fl = $("f-layer")?.value || "", fs = $("f-status").value;
+    const rows = plan.filter((r) => (!fw || String(r.week) === fw) && (!fb || r.bidang === fb) && (!fl || r.layer === fl) && (!fs || status(r) === fs));
+    const counts = { live: 0, sched: 0, todo: 0 };
+    const lCounts = { bridge_60: 0, clinical_30: 0, specialist_10: 0 };
+    plan.forEach((r) => {
+      counts[status(r)]++;
+      if (r.layer && lCounts[r.layer] != null) lCounts[r.layer]++;
+    });
+    const lNote = `60/30/10: ${lCounts.bridge_60} Bridge · ${lCounts.clinical_30} Clinical · ${lCounts.specialist_10} Specialist`;
+    $("plan-sum").innerHTML = `<span class="pill"><span class="dot"></span>${counts.live} tayang</span><span class="pill warn"><span class="dot"></span>${counts.sched} terjadwal</span><span class="pill flat"><span class="dot"></span>${counts.todo} dalam pengerjaan</span><span class="note">${plan.length} topik total · ${lNote}</span>`;
+    $("plan").innerHTML = rows.length ? `<table class="t" style="min-width:1040px"><thead><tr><th>Ep</th><th>Topik &amp; 4 Platform</th><th>Bidang &amp; Layer</th><th>Minggu</th><th>Jadwal</th><th>Checklist produksi</th></tr></thead><tbody>` + rows.map((r) => {
       const c = r.checks || {}, hit = autoLive(r);
       const done = STEPS.filter(([k]) => k === "tayang" ? (c.tayang || hit) : c[k]).length;
-      return `<tr class="${status(r) === "live" ? "done" : ""}"><td class="ep">${String(r.ep).padStart(2, "0")}</td><td><b>${esc(r.judul)}</b><small class="m">${esc(r.alur || "")} · ${esc(r.audiens || "")}</small><div class="plat-matrix">${episodePlatforms(r)}</div></td><td>${bidangPill(r.bidang)}</td><td><small class="m" style="color:var(--ink)">${esc(r.minggu || "—")}</small></td><td style="white-space:nowrap">${esc(whenTxt(r))}${hit?.platformPostUrl ? `<small class="m"><a href="${esc(hit.platformPostUrl)}" target="_blank" rel="noopener">lihat postingan</a></small>` : ""}</td><td><div class="steps">${chips(r, STEPS, "checks")}</div><div class="bar"><i style="width:${Math.round((done / STEPS.length) * 100)}%"></i></div></td></tr>`;
+      return `<tr class="${status(r) === "live" ? "done" : ""}"><td class="ep">${String(r.ep).padStart(2, "0")}</td><td><b>${esc(r.judul)}</b><small class="m">${esc(r.alur || "")} · ${esc(r.audiens || "")}</small><div class="plat-matrix">${episodePlatforms(r)}</div></td><td>${bidangPill(r.bidang)}${r.layer ? `<br>${layerBadge(r.layer)}` : ""}</td><td><small class="m" style="color:var(--ink)">${esc(r.minggu || "—")}</small></td><td style="white-space:nowrap">${esc(whenTxt(r))}${hit?.platformPostUrl ? `<small class="m"><a href="${esc(hit.platformPostUrl)}" target="_blank" rel="noopener">lihat postingan</a></small>` : ""}</td><td><div class="steps">${chips(r, STEPS, "checks")}</div><div class="bar"><i style="width:${Math.round((done / STEPS.length) * 100)}%"></i></div></td></tr>`;
     }).join("") + "</tbody></table>" : '<div class="empty">Tidak ada topik yang cocok dengan filter.</div>';
   }
   function renderUpcoming() {
@@ -1477,6 +1502,7 @@ nav.tabs::-webkit-scrollbar{display:none}
   function dupes() {
     const out = [];
     for (let i = 0; i < plan.length; i++) for (let j = i + 1; j < plan.length; j++) {
+      if (status(plan[i]) !== "todo" && status(plan[j]) !== "todo") continue;
       const a = words(plan[i].judul), b = words(plan[j].judul);
       const inter = [...a].filter((w) => b.has(w));
       if (a.size && b.size && inter.length / Math.min(a.size, b.size) >= 0.6) out.push([plan[i], plan[j]]);
@@ -1494,7 +1520,7 @@ nav.tabs::-webkit-scrollbar{display:none}
       const locked = rows.every((r) => status(r) !== "todo");
       const okCount = locked || (uniq.size >= 3 && uniq.size <= 5), okDistinct = locked || uniq.size === bid.length;
       if (!okCount || !okDistinct) warn.push(`${rows[0].minggu || "Minggu " + w}: ${uniq.size} bidang${okDistinct ? "" : ", ada bidang dobel"}`);
-      return `<div class="week"><h4>${esc(rows[0].minggu || "Minggu " + w)}</h4><span class="pill ${locked ? "flat" : okCount && okDistinct ? "" : "warn"}"><span class="dot"></span>${uniq.size} bidang${locked ? " · sudah terjadwal" : okDistinct ? "" : " · ada yang dobel"}</span><ul>${rows.map((r) => `<li><b>${String(r.ep).padStart(2, "0")}</b><div>${esc(r.judul)}<br>${bidangPill(r.bidang)} <small class="m" style="display:inline">${status(r) === "live" ? "tayang" : status(r) === "sched" ? "terjadwal" : ""}</small></div></li>`).join("")}</ul></div>`;
+      return `<div class="week"><h4>${esc(rows[0].minggu || "Minggu " + w)}</h4><span class="pill ${locked ? "flat" : okCount && okDistinct ? "" : "warn"}"><span class="dot"></span>${uniq.size} bidang${locked ? " · sudah terjadwal" : okDistinct ? "" : " · ada yang dobel"}</span><ul>${rows.map((r) => `<li><b>${String(r.ep).padStart(2, "0")}</b><div>${esc(r.judul)}<br>${bidangPill(r.bidang)} ${layerBadge(r.layer)} <small class="m" style="display:inline">${status(r) === "live" ? "tayang" : status(r) === "sched" ? "terjadwal" : ""}</small></div></li>`).join("")}</ul></div>`;
     }).join("");
     const d = dupes();
     $("guard").innerHTML = (d.length ? d.map(([a, b]) => `<span class="pill bad"><span class="dot"></span>Mirip: Ep.${a.ep} "${esc(a.judul)}" ↔ Ep.${b.ep} "${esc(b.judul)}"</span>`).join("") : '<span class="pill"><span class="dot"></span>Tidak ada mitos duplikat</span>')
@@ -1506,7 +1532,7 @@ nav.tabs::-webkit-scrollbar{display:none}
       const years = (String(v || "").match(/\b(19|20)\d{2}\b/g) || []).map(Number);
       if (!years.length) return "";
       const latest = Math.max(...years);
-      const age = 2026 - latest;
+      const age = new Date().getFullYear() - latest;
       return age <= 8
         ? ` <span class="pm-chip on" title="Jurnal terbaru (${latest})">${latest} ✓</span>`
         : ` <span class="pm-chip" title="Terbit ${latest} (>8 th)">${latest}</span>`;
@@ -1529,7 +1555,7 @@ nav.tabs::-webkit-scrollbar{display:none}
     keep("f-bidang", bids.map((b) => `<option>${esc(b)}</option>`).join(""), "Semua bidang");
   }
   function renderPlanAll() { renderPlan(); renderUpcoming(); renderBank(); renderFyp(); }
-  ["f-week", "f-bidang", "f-status"].forEach((id) => $(id).addEventListener("change", renderPlan));
+  ["f-week", "f-bidang", "f-layer", "f-status"].forEach((id) => { if ($(id)) $(id).addEventListener("change", renderPlan); });
 
   const loadLocal = () => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || "{}"); } catch { return {}; } };
   const saveLocal = (o) => localStorage.setItem(STORAGE_KEY, JSON.stringify(o));
@@ -1541,22 +1567,45 @@ nav.tabs::-webkit-scrollbar{display:none}
     const next = { ...(row[f] || {}) }; next[k] = b.getAttribute("aria-pressed") !== "true";
     row[f] = next;
     const saved = loadLocal();
-    saved[id] = { ...(saved[id] || {}), [f]: next };
+    saved[id] = { ...(saved[id] || {}), judul: row.judul, [f]: next };
     saveLocal(saved);
     renderPlanAll();
   });
 
   async function bootPlan() {
     try {
-      const resp = await fetch("/data/bank-topik.json");
+      const resp = await fetch("/data/bank-topik.json", { cache: "no-store" });
       const raw = await resp.json();
       const saved = loadLocal();
-      plan = raw.map((r) => ({
-        ...r,
-        checks: { ...(r.checks || {}), ...(saved[r.id]?.checks || {}) },
-        fyp: { ...(r.fyp || {}), ...(saved[r.id]?.fyp || {}) },
-      }));
+      plan = raw.map((r) => {
+        const s = saved[r.id];
+        const match = s && (!s.judul || s.judul === r.judul);
+        return {
+          ...r,
+          checks: { ...(r.checks || {}), ...(match ? (s.checks || {}) : {}) },
+          fyp: { ...(r.fyp || {}), ...(match ? (s.fyp || {}) : {}) },
+        };
+      });
       fillFilters(); renderPlanAll();
+      // Auto-populate YouTube Shorts generator with next active episode (replaces stale EP 20 default)
+      const nextEp = plan.find((r) => status(r) === "todo") || plan[plan.length - 1];
+      if (nextEp && $("yt-ep-num") && $("yt-hook-in")) {
+        /** @type {HTMLInputElement} */ ($("yt-ep-num")).value = String(nextEp.ep);
+        /** @type {HTMLInputElement} */ ($("yt-hook-in")).value = String(nextEp.judul || "").slice(0, 65);
+        const kwTags = String(nextEp.keyword || "")
+          .toLowerCase()
+          .replace(/[^a-z0-9\s]/g, "")
+          .split(/\s+/)
+          .filter((w) => w.length >= 4)
+          .slice(0, 3)
+          .join(" ");
+        if (kwTags && $("yt-tags-in")) /** @type {HTMLInputElement} */ ($("yt-tags-in")).value = kwTags;
+        const srcParts = [nextEp.bukti, nextEp.nasional]
+          .filter((v) => v && !/diriset|dicari/i.test(v))
+          .map((v) => String(v).replace(/,?\s*DOI\s+\S+/gi, "").trim());
+        if (srcParts.length && $("yt-src-in")) /** @type {HTMLInputElement} */ ($("yt-src-in")).value = srcParts.join("; ");
+        updateYtGenerator();
+      }
     } catch {
       ["plan", "weeks", "fyplist"].forEach((id) => ($(id).innerHTML = '<div class="empty">Rencana konten belum termuat (/data/bank-topik.json).</div>'));
     }
@@ -1586,7 +1635,7 @@ nav.tabs::-webkit-scrollbar{display:none}
       ...next.map((r, i) => `   ${i + 1}. Ep.${String(r.ep).padStart(2, "0")} "${r.judul}" (${r.bidang}) — ide hook: langsung tampilkan konsekuensi nyata 2 detik pertama + angka jurnal.`),
       ``,
       `4. Rekomendasi jadwal minggu depan (WITA):`,
-      `   • Slot terbaik Zernio saat ini: ${slots.length ? slots.join(" · ") : "Rabu 12:30 WITA · Jumat 09:15 WITA · Minggu 12:15 WITA (cadangan Sabtu 16:30 WITA)"}.`,
+      `   • Slot terbaik Zernio saat ini: ${slots.length ? slots.join(" · ") : "Rabu 12:30 WITA · Jumat 09:15 / 19:50 WITA · Minggu 12:15 / 19:50 WITA (cadangan Sabtu 16:30 WITA)"}.`,
     ].join("\n");
   });
 

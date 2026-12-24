@@ -805,20 +805,26 @@
     "bukti": "Jeon HH, Teixeira H, Tsai A (2021). Journal of Clinical Medicine 10(8):1733, DOI 10.3390/jcm10081733",
     "nasional": "Nafila I dkk. (2020). JKG UNPAD 32(3):193-198, DOI 10.24198/jkg.v32i3.27923",
     "textbook": "Contemporary Orthodontics (Proffit WR dkk., 6th Ed., Elsevier, 2019)",
-    "jadwal": "2027-01-01T09:15:00+08:00",
+    "jadwal": "2027-01-01T19:50:00+08:00",
     "keyword": "kawat gigi behel menggerakkan tulang rahang",
     "checks": {
       "riset": true,
       "naskah": true,
       "humanizer": true,
       "vo": true,
-      "video": false,
-      "cover": false,
-      "jadwal": false,
+      "video": true,
+      "cover": true,
+      "jadwal": true,
       "tayang": false
     },
     "fyp": {},
-    "layer": "bridge_60"
+    "layer": "bridge_60",
+    "zernioPostIds": {
+      "tiktok": "6b2d5b6a425dd8bddcca79c4",
+      "instagram": "6b2d5b6c5222271c1f06fe09",
+      "youtube": "6b2d5b6f5222271c1f06fe1d",
+      "facebook": "6b2d5b725222271c1f06fe2c"
+    }
   },
   {
     "id": "ep-26",
@@ -2223,5 +2229,32 @@
     "checks": {},
     "fyp": {},
     "layer": "bridge_60"
+  },
+  {
+    "id": "ep-104",
+    "ep": 104,
+    "judul": "Cabut gigi pakai forceps bukan modal tenaga, tapi Fisika! Ini 3 prinsip mekaniknya",
+    "bidang": "Bedah Mulut & Maksilofasial",
+    "minggu": "Minggu 33 · 28 Jun–4 Jul 2027",
+    "week": 33,
+    "alur": "Edukasi mekanisme",
+    "audiens": "Pasien, mahasiswa FKG/koas, & dokter gigi",
+    "bukti": "Hupp JR, Ellis E III, Tucker MR (2019). Contemporary Oral and Maxillofacial Surgery 7th Ed., Elsevier",
+    "nasional": "Puspitasari NVA dkk. (2019). SONDE 4(2):12-23, DOI 10.28932/sod.v4i2.1913",
+    "textbook": "Contemporary Oral and Maxillofacial Surgery (Hupp dkk., 7th Ed., Elsevier, 2019)",
+    "jadwal": "2027-07-04T12:15:00+08:00",
+    "keyword": "prinsip mekanik forceps cabut gigi",
+    "checks": {
+      "riset": false,
+      "naskah": false,
+      "humanizer": false,
+      "vo": false,
+      "video": false,
+      "cover": false,
+      "jadwal": false,
+      "tayang": false
+    },
+    "fyp": {},
+    "layer": "clinical_30"
   }
 ]
