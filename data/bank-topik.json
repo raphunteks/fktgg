@@ -909,10 +909,20 @@
     "checks": {
       "riset": true,
       "naskah": true,
-      "humanizer": true
+      "humanizer": true,
+      "vo": true,
+      "video": true,
+      "cover": true,
+      "jadwal": true
     },
     "fyp": {},
-    "layer": "specialist_10"
+    "layer": "specialist_10",
+    "zernioPostIds": {
+      "tiktok": "6b2db19183045a4da3551df8",
+      "instagram": "6b2db1920734e7468c0c33ea",
+      "youtube": "6b2db1970e5f98223c07e309",
+      "facebook": "6b2db199ffd340e6faeddb7f"
+    }
   },
   {
     "id": "ep-29",
