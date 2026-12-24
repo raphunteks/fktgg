@@ -1409,24 +1409,101 @@ nav.tabs::-webkit-scrollbar{display:none}
   // ---------- plan (bank-topik.json + localStorage + Zernio auto-live) ----------
   const STEPS = [["riset", "Riset"], ["naskah", "Naskah"], ["humanizer", "Humanizer"], ["vo", "VO"], ["video", "Video"], ["cover", "Sampul"], ["jadwal", "Jadwal"], ["tayang", "Tayang"]];
   const FYP = [["hook", "Hook ≤2 dtk"], ["kunci", "Kata kunci"], ["hashtag", "3–5 hashtag"], ["jam", "Jam ramai"], ["balas", "Balas ≤1 jam"], ["sematan", "Komentar sematan"], ["eval", "Evaluasi 48 jam"]];
-  const autoLive = (r) => {
-    const ps = state.planSync?.episodes?.[r.id];
-    if (ps?.anyPublished) return { platformPostUrl: ps.primaryUrl || "" };
-    const kw = String(r.keyword || "").trim().toLowerCase();
-    if (!kw) return null;
-    const schedMs = r.jadwal ? new Date(r.jadwal).getTime() : NaN;
-    const MAX_DIFF_MS = 14 * 864e5;
-    return (state.posts?.posts || []).find((p) => {
-      if (p.mediaProductType === "STORY") return false;
-      const txt = String(p.content || "").toLowerCase();
-      if (!txt.includes(kw)) return false;
-      if (!r.checks?.tayang && !isNaN(schedMs) && p.publishedAt) {
-        const pubMs = new Date(p.publishedAt).getTime();
-        if (!isNaN(pubMs) && Math.abs(pubMs - schedMs) > MAX_DIFF_MS) return false;
+  /** @type {{ postsRef: any, syncRef: any, planLen: number, map: Record<string, { platformPostUrl: string } | null> }} */
+  const autoLiveCache = { postsRef: null, syncRef: null, planLen: -1, map: {} };
+  function resolveAutoLiveMap() {
+    if (autoLiveCache.postsRef === state.posts && autoLiveCache.syncRef === state.planSync && autoLiveCache.planLen === plan.length) {
+      return autoLiveCache.map;
+    }
+    /** @type {Record<string, { platformPostUrl: string } | null>} */
+    const out = {};
+    const syncEpisodes = state.planSync?.episodes || null;
+    const posts = (state.posts?.posts || []).filter((p) => p.mediaProductType !== "STORY" && (!p.status || p.status === "published"));
+    const sorted = [...plan].sort((a, b) => Number(a.ep || 0) - Number(b.ep || 0));
+
+    /** @type {Map<string, string>} */
+    const reservedPostIds = new Map();
+    for (const r of sorted) {
+      if (r.zernioPostId) reservedPostIds.set(String(r.zernioPostId).trim(), r.id);
+      if (r.zernioPostIds && typeof r.zernioPostIds === "object") {
+        for (const id of Object.values(r.zernioPostIds)) {
+          const cleanId = String(id || "").trim();
+          if (cleanId) reservedPostIds.set(cleanId, r.id);
+        }
       }
-      return true;
-    }) || null;
-  };
+    }
+
+    /** @type {Set<string>} */
+    const usedPostIds = new Set();
+    const MAX_DIFF_MS = 14 * 864e5;
+
+    for (const r of sorted) {
+      if (syncEpisodes && Object.prototype.hasOwnProperty.call(syncEpisodes, r.id)) {
+        const ps = syncEpisodes[r.id];
+        out[r.id] = ps?.anyPublished ? { platformPostUrl: ps.primaryUrl || "" } : null;
+        continue;
+      }
+
+      const epNum = Number(r.ep);
+      const legacyId = r.zernioPostId ? String(r.zernioPostId).trim() : "";
+      /** @type {Record<string, string>} */
+      const explicitByPlat = {};
+      if (r.zernioPostIds && typeof r.zernioPostIds === "object") {
+        for (const [k, v] of Object.entries(r.zernioPostIds)) {
+          const cleanId = String(v || "").trim();
+          if (cleanId) explicitByPlat[String(k).toLowerCase()] = cleanId;
+        }
+      }
+      const explicitPlatforms = new Set(Object.keys(explicitByPlat));
+
+      // Priority 1: Strict exact Post ID match
+      let hit = posts.find((p) => {
+        const pid = String(p._id || p.id || p.postId || "").trim();
+        if (!pid) return false;
+        const pl = String(p.platform || "").toLowerCase();
+        return (explicitByPlat[pl] && pid === explicitByPlat[pl]) || (legacyId && pid === legacyId);
+      }) || null;
+
+      // Priority 2 & 3: #EPS<M> guard + fuzzy keyword fallback only for non-explicit platforms
+      if (!hit) {
+        const kw = String(r.keyword || "").trim().toLowerCase();
+        const schedMs = r.jadwal ? new Date(r.jadwal).getTime() : NaN;
+        hit = posts.find((p) => {
+          const pl = String(p.platform || "").toLowerCase();
+          if (explicitPlatforms.has(pl)) return false;
+          const pid = String(p._id || p.id || p.postId || "").trim();
+          if (pid && reservedPostIds.has(pid) && reservedPostIds.get(pid) !== r.id) return false;
+          if (pid && usedPostIds.has(pid)) return false;
+
+          const txt = `${p.title || ""} ${p.content || ""}`.toLowerCase();
+          const epTag = txt.match(/#eps\s*0?(\d+)\b/i);
+          if (epTag) return epNum > 0 && Number(epTag[1]) === epNum;
+
+          if (!kw || !txt.includes(kw)) return false;
+          if (!r.checks?.tayang && !isNaN(schedMs) && p.publishedAt) {
+            const pubMs = new Date(p.publishedAt).getTime();
+            if (!isNaN(pubMs) && Math.abs(pubMs - schedMs) > MAX_DIFF_MS) return false;
+          }
+          return true;
+        }) || null;
+      }
+
+      if (hit) {
+        const pid = String(hit._id || hit.id || hit.postId || "").trim();
+        if (pid) usedPostIds.add(pid);
+        out[r.id] = { platformPostUrl: String(hit.platformPostUrl || "") };
+      } else {
+        out[r.id] = null;
+      }
+    }
+
+    autoLiveCache.postsRef = state.posts;
+    autoLiveCache.syncRef = state.planSync;
+    autoLiveCache.planLen = plan.length;
+    autoLiveCache.map = out;
+    return out;
+  }
+  const autoLive = (r) => resolveAutoLiveMap()[r.id] || null;
   const autoSched = (r) => Boolean(state.planSync?.episodes?.[r.id]?.anyScheduled);
   const status = (r) => (r.checks?.tayang || autoLive(r)) ? "live" : (r.checks?.jadwal || autoSched(r)) ? "sched" : "todo";
   const whenTxt = (r) => r.jadwal ? new Date(r.jadwal).toLocaleString("id-ID", { timeZone: TZ, weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) + " WITA" : "—";

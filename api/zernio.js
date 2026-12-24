@@ -565,44 +565,52 @@ async function syncPlanStatusFromZernio() {
   const RANK = {published: 3, scheduled: 2, failed: 1};
   /** @type {Record<string, any>} */
   const episodes = {};
+  const sortedPlan = [...plan].sort((a, b) => Number(a.ep || 0) - Number(b.ep || 0));
 
-  for (const r of plan) {
+  // Reserve explicit post IDs so no other episode can fuzzy-claim them
+  /** @type {Map<string, string>} */
+  const reservedPostIds = new Map();
+  for (const r of sortedPlan) {
+    if (r.zernioPostId) reservedPostIds.set(String(r.zernioPostId).trim(), r.id);
+    if (r.zernioPostIds && typeof r.zernioPostIds === 'object') {
+      for (const id of Object.values(r.zernioPostIds)) {
+        const cleanId = String(id || '').trim();
+        if (cleanId) reservedPostIds.set(cleanId, r.id);
+      }
+    }
+  }
+
+  /** @type {Set<string>} */
+  const usedPostIds = new Set();
+  /** @type {Set<string>} */
+  const usedUrls = new Set();
+
+  for (const r of sortedPlan) {
     const epNum = Number(r.ep);
-    const epRegex = new RegExp(`#eps\\s*0?${epNum}(?!\\d)`, 'i');
     const schedMs = r.jadwal ? new Date(r.jadwal).getTime() : NaN;
     const kwRaw = String(r.keyword || '').trim().toLowerCase();
     const titleTokens = meaningfulTokens(`${r.judul || ''} ${kwRaw}`);
 
+    const legacyPostId = r.zernioPostId ? String(r.zernioPostId).trim() : '';
+    /** @type {Record<string, string>} */
+    const explicitByPlat = {};
+    if (r.zernioPostIds && typeof r.zernioPostIds === 'object') {
+      for (const [k, v] of Object.entries(r.zernioPostIds)) {
+        const cleanId = String(v || '').trim();
+        if (cleanId) explicitByPlat[String(k).toLowerCase()] = cleanId;
+      }
+    }
+    const explicitPlatforms = new Set(Object.keys(explicitByPlat));
+
     /** @type {Record<string, {status: string, postId: string, url: string, when: string}>} */
     const platMap = {};
+    /** @type {Set<string>} */
+    const epClaimedIds = new Set();
+    /** @type {Set<string>} */
+    const epClaimedUrls = new Set();
 
-    for (const e of entries) {
-      // 1. Direct zernioPostId match
-      let matched = Boolean(r.zernioPostId && e.postId && e.postId === String(r.zernioPostId));
-      // 2. Explicit #EPS<N> tag match
-      if (!matched && epNum > 0 && epRegex.test(e.text)) {
-        matched = true;
-      }
-      // 3. Exact scheduled/published timestamp match (±20 min)
-      if (!matched && !Number.isNaN(schedMs) && !Number.isNaN(e.whenMs) && Math.abs(e.whenMs - schedMs) <= 20 * 60 * 1000) {
-        matched = true;
-      }
-      // 4. Keyword exact substring OR ≥65% meaningful token overlap (guards against cross-episode collision via #EPS check)
-      if (!matched) {
-        const otherEp = e.text.match(/#eps\s*0?(\d+)/i);
-        if (!otherEp || Number(otherEp[1]) === epNum) {
-          if (kwRaw && kwRaw.length >= 6 && e.text.includes(kwRaw)) {
-            matched = true;
-          } else if (titleTokens.length >= 2) {
-            const hits = titleTokens.filter((tok) => e.text.includes(tok)).length;
-            if (hits / titleTokens.length >= 0.65) {
-              matched = true;
-            }
-          }
-        }
-      }
-
-      if (!matched) continue;
+    /** @param {(typeof entries)[number]} e */
+    const recordHit = (e) => {
       const prev = platMap[e.platform];
       if (!prev || RANK[e.status] > RANK[/** @type {'published'|'scheduled'|'failed'} */ (prev.status)] || (!prev.url && e.url)) {
         platMap[e.platform] = {
@@ -612,12 +620,60 @@ async function syncPlanStatusFromZernio() {
           when: e.whenIso || prev?.when || '',
         };
       }
+      if (e.postId) epClaimedIds.add(e.postId);
+      if (e.url) epClaimedUrls.add(e.url);
+    };
+
+    // Priority 1: Exact Post ID match (zernioPostIds per-platform map or legacy zernioPostId)
+    for (const e of entries) {
+      if (!e.postId) continue;
+      const wantPlatId = explicitByPlat[e.platform];
+      if ((wantPlatId && e.postId === wantPlatId) || (legacyPostId && e.postId === legacyPostId)) {
+        recordHit(e);
+      }
     }
+
+    // Priority 2 & 3: #EPS<M> strict tag match & fuzzy fallback (ONLY for platforms not explicitly mapped)
+    for (const e of entries) {
+      if (explicitPlatforms.has(e.platform)) continue;
+      if (e.postId && reservedPostIds.has(e.postId) && reservedPostIds.get(e.postId) !== r.id) continue;
+      if ((e.postId && usedPostIds.has(e.postId)) || (e.url && usedUrls.has(e.url))) continue;
+
+      const epTag = e.text.match(/#eps\s*0?(\d+)\b/i);
+      if (epTag) {
+        if (epNum > 0 && Number(epTag[1]) === epNum) {
+          recordHit(e);
+        }
+        continue;
+      }
+
+      let matched = false;
+      // Exact scheduled/published timestamp match (±20 min)
+      if (!Number.isNaN(schedMs) && !Number.isNaN(e.whenMs) && Math.abs(e.whenMs - schedMs) <= 20 * 60 * 1000) {
+        matched = true;
+      }
+      // Keyword exact substring OR ≥65% meaningful token overlap
+      if (!matched) {
+        if (kwRaw && kwRaw.length >= 6 && e.text.includes(kwRaw)) {
+          matched = true;
+        } else if (titleTokens.length >= 2) {
+          const hits = titleTokens.filter((tok) => e.text.includes(tok)).length;
+          if (hits / titleTokens.length >= 0.65) {
+            matched = true;
+          }
+        }
+      }
+
+      if (matched) recordHit(e);
+    }
+
+    for (const id of epClaimedIds) usedPostIds.add(id);
+    for (const url of epClaimedUrls) usedUrls.add(url);
 
     const vals = Object.values(platMap);
     const anyPublished = vals.some((v) => v.status === 'published');
     const anyScheduled = vals.some((v) => v.status === 'scheduled' || v.status === 'published');
-    const primaryUrl = vals.find((v) => v.url)?.url || '';
+    const primaryUrl = vals.find((v) => v.status === 'published' && v.url)?.url || '';
 
     episodes[r.id] = {
       ep: epNum,
