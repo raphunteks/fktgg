@@ -31,7 +31,8 @@
       "balas": true,
       "sematan": true,
       "eval": true
-    }
+    },
+    "layer": "bridge_60"
   },
   {
     "id": "ep-02",
@@ -65,7 +66,8 @@
       "balas": true,
       "sematan": true,
       "eval": true
-    }
+    },
+    "layer": "bridge_60"
   },
   {
     "id": "ep-03",
@@ -99,7 +101,8 @@
       "balas": true,
       "sematan": true,
       "eval": true
-    }
+    },
+    "layer": "bridge_60"
   },
   {
     "id": "ep-04",
@@ -133,7 +136,8 @@
       "balas": true,
       "sematan": true,
       "eval": true
-    }
+    },
+    "layer": "clinical_30"
   },
   {
     "id": "ep-05",
@@ -167,7 +171,8 @@
       "balas": true,
       "sematan": true,
       "eval": true
-    }
+    },
+    "layer": "bridge_60"
   },
   {
     "id": "ep-06",
@@ -201,7 +206,8 @@
       "balas": true,
       "sematan": true,
       "eval": true
-    }
+    },
+    "layer": "bridge_60"
   },
   {
     "id": "ep-07",
@@ -235,7 +241,8 @@
       "balas": true,
       "sematan": true,
       "eval": true
-    }
+    },
+    "layer": "bridge_60"
   },
   {
     "id": "ep-08",
@@ -269,7 +276,8 @@
       "balas": false,
       "sematan": false,
       "eval": false
-    }
+    },
+    "layer": "bridge_60"
   },
   {
     "id": "ep-09",
@@ -303,7 +311,8 @@
       "balas": false,
       "sematan": false,
       "eval": false
-    }
+    },
+    "layer": "bridge_60"
   },
   {
     "id": "ep-10",
@@ -337,7 +346,8 @@
       "balas": false,
       "sematan": false,
       "eval": false
-    }
+    },
+    "layer": "bridge_60"
   },
   {
     "id": "ep-11",
@@ -371,7 +381,8 @@
       "balas": true,
       "sematan": false,
       "eval": false
-    }
+    },
+    "layer": "bridge_60"
   },
   {
     "id": "ep-12",
@@ -405,7 +416,8 @@
       "balas": false,
       "sematan": false,
       "eval": false
-    }
+    },
+    "layer": "clinical_30"
   },
   {
     "id": "ep-13",
@@ -439,7 +451,8 @@
       "balas": false,
       "sematan": false,
       "eval": false
-    }
+    },
+    "layer": "clinical_30"
   },
   {
     "id": "ep-14",
@@ -473,7 +486,8 @@
       "balas": false,
       "sematan": false,
       "eval": false
-    }
+    },
+    "layer": "bridge_60"
   },
   {
     "id": "ep-15",
@@ -507,7 +521,8 @@
       "balas": true,
       "sematan": false,
       "eval": false
-    }
+    },
+    "layer": "clinical_30"
   },
   {
     "id": "ep-16",
@@ -541,7 +556,8 @@
       "balas": false,
       "sematan": false,
       "eval": false
-    }
+    },
+    "layer": "bridge_60"
   },
   {
     "id": "ep-17",
@@ -567,7 +583,8 @@
       "jadwal": true,
       "tayang": true
     },
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-18",
@@ -594,7 +611,8 @@
       "tayang": true
     },
     "fyp": {},
-    "zernioPostId": "6b0fa4d95a2bb9465b32d650"
+    "zernioPostId": "6b0fa4d95a2bb9465b32d650",
+    "layer": "clinical_30"
   },
   {
     "id": "ep-19",
@@ -621,7 +639,8 @@
       "tayang": true
     },
     "fyp": {},
-    "zernioPostId": "6b0fad2b3d58337e633258e3"
+    "zernioPostId": "6b0fad2b3d58337e633258e3",
+    "layer": "clinical_30"
   },
   {
     "id": "ep-20",
@@ -649,7 +668,8 @@
     },
     "fyp": {},
     "zernioPostId": "6b101fc3e3d8f09cb1066b5c",
-    "zernioYtbFbPostId": "6b101fca0915d0268b1181c2"
+    "zernioYtbFbPostId": "6b101fca0915d0268b1181c2",
+    "layer": "clinical_30"
   },
   {
     "id": "ep-21",
@@ -677,7 +697,8 @@
     },
     "fyp": {},
     "zernioPostId": "6b10e66ccc91e9b25d12a700",
-    "zernioYtbFbPostId": "6b10e67505d21c9cefaacf6b"
+    "zernioYtbFbPostId": "6b10e67505d21c9cefaacf6b",
+    "layer": "bridge_60"
   },
   {
     "id": "ep-22",
@@ -703,7 +724,8 @@
       "jadwal": true,
       "tayang": false
     },
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-23",
@@ -735,7 +757,8 @@
       "instagram": "6b2d5317a418d40c5dfcd6f2",
       "youtube": "6b2d531b095e2ee2a51d50a5",
       "facebook": "6b2d531ccd1ab271d06e626e"
-    }
+    },
+    "layer": "bridge_60"
   },
   {
     "id": "ep-24",
@@ -767,7 +790,8 @@
       "instagram": "6b2d4d3543d2b3763bd87f76",
       "youtube": "6b2d4d3728ad31399e58d0c2",
       "facebook": "6b2d4d3af08dba54fd3ffd3a"
-    }
+    },
+    "layer": "clinical_30"
   },
   {
     "id": "ep-25",
@@ -784,7 +808,8 @@
     "jadwal": "2027-01-01T09:15:00+08:00",
     "keyword": "cabut gigi atas bikin buta",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-26",
@@ -801,7 +826,8 @@
     "jadwal": "2027-01-03T12:15:00+08:00",
     "keyword": "kumur setelah sikat gigi",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-27",
@@ -818,7 +844,8 @@
     "jadwal": "2027-01-06T12:30:00+08:00",
     "keyword": "scaling tambal operasi gigi bungsu bpjs",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "specialist_10"
   },
   {
     "id": "ep-28",
@@ -835,7 +862,8 @@
     "jadwal": "2027-01-08T09:15:00+08:00",
     "keyword": "bahaya behel tukang gigi",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-29",
@@ -852,7 +880,8 @@
     "jadwal": "2027-01-10T12:15:00+08:00",
     "keyword": "obat sakit gigi bawang putih cengkeh",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-30",
@@ -869,7 +898,8 @@
     "jadwal": "2027-01-13T12:30:00+08:00",
     "keyword": "tonsil stone batu putih bau mulut",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-31",
@@ -886,7 +916,8 @@
     "jadwal": "2027-01-15T09:15:00+08:00",
     "keyword": "benjolan nanah di gusi abses",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-32",
@@ -903,7 +934,8 @@
     "jadwal": "2027-01-17T12:15:00+08:00",
     "keyword": "karang gigi copot sendiri saat makan",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-33",
@@ -920,7 +952,8 @@
     "jadwal": "2027-01-20T12:30:00+08:00",
     "keyword": "risiko cabut gigi bungsu mati rasa",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-34",
@@ -937,7 +970,8 @@
     "jadwal": "2027-01-22T09:15:00+08:00",
     "keyword": "tambal gigi sementara sendiri di rumah",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-35",
@@ -954,7 +988,8 @@
     "jadwal": "2027-01-24T12:15:00+08:00",
     "keyword": "gigi anak tumbuh dua baris gigi hiu",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-36",
@@ -971,7 +1006,8 @@
     "jadwal": "2027-01-27T12:30:00+08:00",
     "keyword": "bahaya gigi palsu tukang gigi",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-37",
@@ -988,7 +1024,8 @@
     "jadwal": "2027-01-29T09:15:00+08:00",
     "keyword": "penyebab sariawan bukan panas dalam",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-38",
@@ -1005,7 +1042,8 @@
     "jadwal": "2027-01-31T12:15:00+08:00",
     "keyword": "hamil menyusui bikin gigi keropos",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-39",
@@ -1022,7 +1060,8 @@
     "jadwal": "2027-02-03T12:30:00+08:00",
     "keyword": "veneer gigi murah tukang gigi",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-40",
@@ -1039,7 +1078,8 @@
     "jadwal": "2027-02-05T09:15:00+08:00",
     "keyword": "gigi kuning padahal rajin sikat",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-41",
@@ -1056,7 +1096,8 @@
     "jadwal": "2027-02-07T12:15:00+08:00",
     "keyword": "gusi turun karena sikat",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-42",
@@ -1073,7 +1114,8 @@
     "jadwal": "2027-02-10T12:30:00+08:00",
     "keyword": "tusuk gigi vs benang gigi",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-43",
@@ -1090,7 +1132,8 @@
     "jadwal": "2027-02-12T09:15:00+08:00",
     "keyword": "tidur mangap ngorok gigi berlubang",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-44",
@@ -1107,7 +1150,8 @@
     "jadwal": "2027-02-14T12:15:00+08:00",
     "keyword": "gigi berlubang besar ditambal atau dicabut",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-45",
@@ -1124,7 +1168,8 @@
     "jadwal": "2027-02-17T12:30:00+08:00",
     "keyword": "cabut gigi susu pakai benang",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-46",
@@ -1141,7 +1186,8 @@
     "jadwal": "2027-02-19T09:15:00+08:00",
     "keyword": "kopi teh es batu merusak gigi",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-47",
@@ -1158,7 +1204,8 @@
     "jadwal": "2027-02-21T12:15:00+08:00",
     "keyword": "rahang bunyi klik bruxism",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-48",
@@ -1175,7 +1222,8 @@
     "jadwal": "2027-02-24T12:30:00+08:00",
     "keyword": "habis ditambal gigi makin ngilu",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-49",
@@ -1192,7 +1240,8 @@
     "jadwal": "2027-02-26T09:15:00+08:00",
     "keyword": "selesai behel gigi rapi",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-50",
@@ -1209,7 +1258,8 @@
     "jadwal": "2027-02-28T12:15:00+08:00",
     "keyword": "obat sakit gigi warung bahaya",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-51",
@@ -1226,7 +1276,8 @@
     "jadwal": "2027-03-03T12:30:00+08:00",
     "keyword": "gigi ngilu kena dingin",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-52",
@@ -1243,7 +1294,8 @@
     "jadwal": "2027-03-05T09:15:00+08:00",
     "keyword": "gigi goyang pada orang dewasa",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-53",
@@ -1260,7 +1312,8 @@
     "jadwal": "2027-03-07T12:15:00+08:00",
     "keyword": "lidah putih tanda sakit",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-54",
@@ -1277,7 +1330,8 @@
     "jadwal": "2027-03-10T12:30:00+08:00",
     "keyword": "gigi keropos karena keturunan",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-55",
@@ -1294,7 +1348,8 @@
     "jadwal": "2027-03-12T09:15:00+08:00",
     "keyword": "arang aktif baking soda memutihkan gigi",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-56",
@@ -1311,7 +1366,8 @@
     "jadwal": "2027-03-14T12:15:00+08:00",
     "keyword": "mewing dan mouth taping bahaya atau efektif",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-57",
@@ -1328,7 +1384,8 @@
     "jadwal": "2027-03-17T12:30:00+08:00",
     "keyword": "darah tinggi diabetes cabut gigi",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-58",
@@ -1345,7 +1402,8 @@
     "jadwal": "2027-03-19T09:15:00+08:00",
     "keyword": "obat kumur dipakai setiap hari",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-59",
@@ -1362,7 +1420,8 @@
     "jadwal": "2027-03-21T12:15:00+08:00",
     "keyword": "pasang behel harus cabut gigi",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-60",
@@ -1379,7 +1438,8 @@
     "jadwal": "2027-03-24T12:30:00+08:00",
     "keyword": "langsung sikat gigi habis makan asam",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-61",
@@ -1396,7 +1456,8 @@
     "jadwal": "2027-03-26T09:15:00+08:00",
     "keyword": "sikat gigi bulu keras lebih bersih",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-62",
@@ -1413,7 +1474,8 @@
     "jadwal": "2027-03-28T12:15:00+08:00",
     "keyword": "alat pembersih karang gigi online",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-63",
@@ -1430,7 +1492,8 @@
     "jadwal": "2027-03-31T12:30:00+08:00",
     "keyword": "mulut tidak bisa dibuka lebar trismus",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-64",
@@ -1447,7 +1510,8 @@
     "jadwal": "2027-04-02T09:15:00+08:00",
     "keyword": "gigi depan patah tambal atau crown",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-65",
@@ -1464,7 +1528,8 @@
     "jadwal": "2027-04-04T12:15:00+08:00",
     "keyword": "gusi hitam padahal tidak merokok",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-66",
@@ -1481,7 +1546,8 @@
     "jadwal": "2027-04-07T12:30:00+08:00",
     "keyword": "umur 30 40 tahun pasang behel",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-67",
@@ -1498,7 +1564,8 @@
     "jadwal": "2027-04-09T09:15:00+08:00",
     "keyword": "gigi palsu lepasan vs permanen",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-68",
@@ -1515,7 +1582,8 @@
     "jadwal": "2027-04-11T12:15:00+08:00",
     "keyword": "ngedot susu sampai tertidur",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-69",
@@ -1532,7 +1600,8 @@
     "jadwal": "2027-04-14T12:30:00+08:00",
     "keyword": "sudut bibir pecah luka angular cheilitis",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-70",
@@ -1549,7 +1618,8 @@
     "jadwal": "2027-04-16T09:15:00+08:00",
     "keyword": "kenapa dokter gigi minta rontgen",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-71",
@@ -1566,7 +1636,8 @@
     "jadwal": "2027-04-18T12:15:00+08:00",
     "keyword": "gigi utuh saat kebakaran forensik",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "specialist_10"
   },
   {
     "id": "ep-72",
@@ -1583,7 +1654,8 @@
     "jadwal": "2027-04-21T12:30:00+08:00",
     "keyword": "vape rokok elektrik merusak gigi",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-73",
@@ -1600,7 +1672,8 @@
     "jadwal": "2027-04-23T09:15:00+08:00",
     "keyword": "rahang geser menguap tidak bisa tutup",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-74",
@@ -1617,7 +1690,8 @@
     "jadwal": "2027-04-25T12:15:00+08:00",
     "keyword": "gigi depan menghitam habis terbentur",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-75",
@@ -1634,7 +1708,8 @@
     "jadwal": "2027-04-28T12:30:00+08:00",
     "keyword": "gusi tumbuh menebal hiperplasia gusi",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-76",
@@ -1651,7 +1726,8 @@
     "jadwal": "2027-04-30T09:15:00+08:00",
     "keyword": "gigi depan renggang tambal atau behel",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-77",
@@ -1668,7 +1744,8 @@
     "jadwal": "2027-05-02T12:15:00+08:00",
     "keyword": "gigi palsu boleh dipakai saat tidur",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-78",
@@ -1685,7 +1762,8 @@
     "jadwal": "2027-05-05T12:30:00+08:00",
     "keyword": "gigi susu copot terlalu cepat",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-79",
@@ -1702,7 +1780,8 @@
     "jadwal": "2027-05-07T09:15:00+08:00",
     "keyword": "mulut kering terus gigi berlubang",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-80",
@@ -1719,7 +1798,8 @@
     "jadwal": "2027-05-09T12:15:00+08:00",
     "keyword": "bahaya radiasi rontgen gigi",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-81",
@@ -1736,7 +1816,8 @@
     "jadwal": "2027-05-12T12:30:00+08:00",
     "keyword": "tebak umur dari foto gigi forensik",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "specialist_10"
   },
   {
     "id": "ep-82",
@@ -1753,7 +1834,8 @@
     "jadwal": "2027-05-14T09:15:00+08:00",
     "keyword": "oil pulling minyak kelapa gigi",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-83",
@@ -1770,7 +1852,8 @@
     "jadwal": "2027-05-16T12:15:00+08:00",
     "keyword": "gigi copot jatuh bisa dipasang lagi",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-84",
@@ -1787,7 +1870,8 @@
     "jadwal": "2027-05-19T12:30:00+08:00",
     "keyword": "pinggiran tambalan gigi menghitam",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-85",
@@ -1804,7 +1888,8 @@
     "jadwal": "2027-05-21T09:15:00+08:00",
     "keyword": "gummy smile senyum kelihatan gusi",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-86",
@@ -1821,7 +1906,8 @@
     "jadwal": "2027-05-23T12:15:00+08:00",
     "keyword": "pasang behel bikin wajah berubah",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-87",
@@ -1838,7 +1924,8 @@
     "jadwal": "2027-05-26T12:30:00+08:00",
     "keyword": "gigi hilang tidak perlu diganti",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-88",
@@ -1855,7 +1942,8 @@
     "jadwal": "2027-05-28T09:15:00+08:00",
     "keyword": "cara aman redakan nyeri tumbuh gigi anak",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-89",
@@ -1872,7 +1960,8 @@
     "jadwal": "2027-05-30T12:15:00+08:00",
     "keyword": "lenting air di bibir herpes labialis",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-90",
@@ -1889,7 +1978,8 @@
     "jadwal": "2027-06-02T12:30:00+08:00",
     "keyword": "ibu hamil boleh rontgen gigi",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-91",
@@ -1906,7 +1996,8 @@
     "jadwal": "2027-06-04T09:15:00+08:00",
     "keyword": "bekas gigitan gigi unik seperti sidik jari",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "specialist_10"
   },
   {
     "id": "ep-92",
@@ -1923,7 +2014,8 @@
     "jadwal": "2027-06-06T12:15:00+08:00",
     "keyword": "pasta gigi tanpa sls vs biasa",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-93",
@@ -1940,7 +2032,8 @@
     "jadwal": "2027-06-09T12:30:00+08:00",
     "keyword": "sakit gigi bengkak ke leher angina ludwig",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-94",
@@ -1957,7 +2050,8 @@
     "jadwal": "2027-06-11T09:15:00+08:00",
     "keyword": "gigi retak halus ngilu saat gigit",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-95",
@@ -1974,7 +2068,8 @@
     "jadwal": "2027-06-13T12:15:00+08:00",
     "keyword": "karang gigi di bawah gusi subgingiva",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-96",
@@ -1991,7 +2086,8 @@
     "jadwal": "2027-06-16T12:30:00+08:00",
     "keyword": "gigi gingsul dicabut atau dirapikan",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-97",
@@ -2008,7 +2104,8 @@
     "jadwal": "2027-06-18T09:15:00+08:00",
     "keyword": "lem perekat gigi palsu longgar",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-98",
@@ -2025,7 +2122,8 @@
     "jadwal": "2027-06-20T12:15:00+08:00",
     "keyword": "anak takut ke dokter gigi",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   },
   {
     "id": "ep-99",
@@ -2042,7 +2140,8 @@
     "jadwal": "2027-06-23T12:30:00+08:00",
     "keyword": "bercak putih merah di mulut tidak hilang",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "clinical_30"
   },
   {
     "id": "ep-100",
@@ -2059,7 +2158,8 @@
     "jadwal": "2027-06-25T09:15:00+08:00",
     "keyword": "beda rontgen panoramik dan cbct gigi",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "specialist_10"
   },
   {
     "id": "ep-101",
@@ -2076,7 +2176,8 @@
     "jadwal": "2027-06-27T12:15:00+08:00",
     "keyword": "rekam medis gigi identifikasi forensik dvi",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "specialist_10"
   },
   {
     "id": "ep-102",
@@ -2093,6 +2194,7 @@
     "jadwal": "2027-06-30T12:30:00+08:00",
     "keyword": "kontrol dokter gigi 6 bulan sekali",
     "checks": {},
-    "fyp": {}
+    "fyp": {},
+    "layer": "bridge_60"
   }
 ]
