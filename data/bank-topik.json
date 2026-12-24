@@ -835,14 +835,29 @@
     "week": 7,
     "alur": "Bongkar mitos",
     "audiens": "Umum",
-    "bukti": "Diriset",
-    "nasional": "Dicari (SINTA/Garuda)",
+    "bukti": "Guichaoua dkk. 2024 (JOMOS, DOI 10.1051/mbcb/2024007); Romano dkk. 2022 (IJOHNS, DOI 10.1007/s12070-021-02576-y)",
+    "nasional": "Bhakta Dental Journal 2024 (DOI 10.56710/bhaktadent.v2i1.40); MKGI UGM 2019 (Orbital cellulitis odontogenic)",
     "textbook": "Contemporary Oral and Maxillofacial Surgery (Hupp dkk., 7th Ed.)",
-    "jadwal": "2027-01-03T12:15:00+08:00",
+    "jadwal": "2027-01-03T19:50:00+08:00",
     "keyword": "cabut gigi atas bikin buta",
-    "checks": {},
+    "checks": {
+      "riset": true,
+      "naskah": true,
+      "humanizer": true,
+      "vo": true,
+      "video": true,
+      "cover": true,
+      "jadwal": true,
+      "tayang": false
+    },
     "fyp": {},
-    "layer": "bridge_60"
+    "layer": "bridge_60",
+    "zernioPostIds": {
+      "tiktok": "6b2da1c3dcbd5398d6fea409",
+      "instagram": "6b2da1c50503e7317c4f330c",
+      "youtube": "6b2da1c70503e7317c4f3318",
+      "facebook": "6b2da1c85c0380688aff5678"
+    }
   },
   {
     "id": "ep-27",
