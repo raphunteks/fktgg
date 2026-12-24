@@ -868,14 +868,29 @@
     "week": 8,
     "alur": "Bongkar mitos",
     "audiens": "Umum",
-    "bukti": "Diriset",
-    "nasional": "Dicari (SINTA/Garuda)",
+    "bukti": "BMC Oral Health 2022 (RCT, DOI 10.1186/s12903-022-02086-5); UK OHID Delivering Better Oral Health 2021",
+    "nasional": "Pedoman Klinis PDGI & literatur remineralisasi fluorapatit (Garuda / FKG UGM)",
     "textbook": "Sturdevant's Art and Science of Operative Dentistry (7th Ed.)",
-    "jadwal": "2027-01-06T12:30:00+08:00",
+    "jadwal": "2027-01-06T19:50:00+08:00",
     "keyword": "kumur setelah sikat gigi",
-    "checks": {},
+    "checks": {
+      "riset": true,
+      "naskah": true,
+      "humanizer": true,
+      "vo": true,
+      "video": true,
+      "cover": true,
+      "jadwal": true,
+      "tayang": false
+    },
     "fyp": {},
-    "layer": "bridge_60"
+    "layer": "bridge_60",
+    "zernioPostIds": {
+      "tiktok": "6b2da8aa68f5a9f6c7e167d8",
+      "instagram": "6b2da8ac83cc47e6c16a3b52",
+      "youtube": "6b2da8ad9f43e0aa5ba684dc",
+      "facebook": "6b2da8af4095747c9560fef1"
+    }
   },
   {
     "id": "ep-28",
@@ -886,12 +901,16 @@
     "week": 8,
     "alur": "Jawab komentar",
     "audiens": "Umum",
-    "bukti": "Regulasi JKN / BPJS Kesehatan RI",
-    "nasional": "Dicari (SINTA/Garuda)",
+    "bukti": "Perpres No. 82 Tahun 2018; Permenkes No. 3 Tahun 2023 (Pasal 3: FKTP, scaling gingivitis akut, rujukan FKRTL)",
+    "nasional": "Panduan Praktis Pelayanan Kesehatan Gigi & Mulut BPJS Kesehatan RI & PDGI",
     "textbook": "Burt and Eklund's Dentistry, Dental Practice, and the Community (7th Ed.)",
     "jadwal": "2027-01-08T09:15:00+08:00",
     "keyword": "scaling tambal operasi gigi bungsu bpjs",
-    "checks": {},
+    "checks": {
+      "riset": true,
+      "naskah": true,
+      "humanizer": true
+    },
     "fyp": {},
     "layer": "specialist_10"
   },
