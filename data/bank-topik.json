@@ -938,9 +938,24 @@
     "textbook": "Contemporary Orthodontics (Proffit dkk., 6th Ed.)",
     "jadwal": "2027-01-10T12:15:00+08:00",
     "keyword": "bahaya behel tukang gigi",
-    "checks": {},
+    "checks": {
+      "riset": true,
+      "naskah": true,
+      "humanizer": true,
+      "vo": true,
+      "video": true,
+      "cover": true,
+      "jadwal": true,
+      "tayang": false
+    },
     "fyp": {},
-    "layer": "clinical_30"
+    "layer": "clinical_30",
+    "zernioPostIds": {
+      "tiktok": "6b2dd654bbaea3c5d17500e9",
+      "instagram": "6b2dd6567c53385c8228078d",
+      "youtube": "6b2dd6586b59f9780b65df13",
+      "facebook": "6b2dd65a7c53385c822807aa"
+    }
   },
   {
     "id": "ep-30",
