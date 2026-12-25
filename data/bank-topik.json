@@ -904,7 +904,7 @@
     "bukti": "Perpres No. 82 Tahun 2018; Permenkes No. 3 Tahun 2023 (Pasal 3: FKTP, scaling gingivitis akut, rujukan FKRTL)",
     "nasional": "Panduan Praktis Pelayanan Kesehatan Gigi & Mulut BPJS Kesehatan RI & PDGI",
     "textbook": "Burt and Eklund's Dentistry, Dental Practice, and the Community (7th Ed.)",
-    "jadwal": "2027-01-08T09:15:00+08:00",
+    "jadwal": "2027-01-08T19:50:00+08:00",
     "keyword": "scaling tambal operasi gigi bungsu bpjs",
     "checks": {
       "riset": true,
@@ -936,7 +936,7 @@
     "bukti": "Diriset",
     "nasional": "Dicari (SINTA/Garuda)",
     "textbook": "Contemporary Orthodontics (Proffit dkk., 6th Ed.)",
-    "jadwal": "2027-01-10T12:15:00+08:00",
+    "jadwal": "2027-01-10T19:50:00+08:00",
     "keyword": "bahaya behel tukang gigi",
     "checks": {
       "riset": true,
@@ -969,11 +969,26 @@
     "bukti": "Diriset",
     "nasional": "Dicari (SINTA/Garuda)",
     "textbook": "Pharmacology and Therapeutics for Dentistry (Dowd dkk., 7th Ed.)",
-    "jadwal": "2027-01-13T12:30:00+08:00",
+    "jadwal": "2027-01-13T19:50:00+08:00",
     "keyword": "obat sakit gigi bawang putih cengkeh",
-    "checks": {},
+    "checks": {
+      "riset": true,
+      "naskah": true,
+      "humanizer": true,
+      "vo": true,
+      "video": true,
+      "cover": true,
+      "jadwal": true,
+      "tayang": false
+    },
     "fyp": {},
-    "layer": "bridge_60"
+    "layer": "bridge_60",
+    "zernioPostIds": {
+      "tiktok": "6b2ddc6230f81982142bb843",
+      "instagram": "6b2ddc65e1ac3d505626eb14",
+      "youtube": "6b2ddc6745afbcfac39f4892",
+      "facebook": "6b2ddc69e1ac3d505626eb22"
+    }
   },
   {
     "id": "ep-31",
